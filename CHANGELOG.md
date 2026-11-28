@@ -2,6 +2,11 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.0.1 (2026-11-28)
+
+- Highest rated: Movies and Series have a Sort menu that lists titles by viewer score, best first, overall or inside any genre and year.
+- Website: 308 features listed.
+
 ## Web app 3.0.0 (2026-11-28)
 
 - Pick for us: three questions, a coin toss, a knockout, or only what ends by a time you pick.

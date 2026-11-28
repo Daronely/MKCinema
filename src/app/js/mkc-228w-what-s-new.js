@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.0.1', date: '2026-11-28', items: [
+    ['new', 'Highest rated, when you want it', 'Movies and Series have a Sort menu. Pick Highest rated to see the best scored titles first, overall or inside any genre and year.'],
+  ] },
   { v: '3.0.0', date: '2026-11-28', items: [
     ['new', 'Pick for us', 'Can’t decide? Three questions, a coin toss, a knockout, or only what ends before a time you pick. Menu › Pick for us.'],
     ['new', 'Play a list in order', 'Library › any list › Play in order or Shuffle. Films play one after another and the list remembers where you stopped.'],

@@ -1,0 +1,23 @@
+
+/* 3.1.2 native feel: press, select, drag and scroll like an installed app */
+html,body{overscroll-behavior-y:contain}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none}
+input,textarea,select,[contenteditable],[contenteditable] *,pre,code,kbd,samp{-webkit-user-select:text;user-select:text}
+img,a,[data-card]{-webkit-touch-callout:none}
+img,a{-webkit-user-drag:none}
+[draggable=true]{-webkit-user-drag:element}
+@supports (-webkit-touch-callout:none){input,textarea,select{font-size:max(16px,1em)!important}}
+@media (hover:none){html:not(.tv) :is(button,.btn,.chip,.tab,[role=button]:not([data-card])):not(:disabled):active{opacity:.7}}
+html.mk-kb #mkPill,html.mk-kb #mkPillTog,html.mk-kb #mikoFab{visibility:hidden!important}
+/* flat network logos: same look, no 3D layer for every logo (phones, tablets, computers) */
+html:not(.tv) .net-tile .net-logo{transform:translate(var(--px,0px),var(--py,0px)) scaleY(.97)}
+html:not(.tv) .net-tile:focus-visible .net-logo,html:not(.tv) .net-tile.nav-focus .net-logo{transform:translate(var(--px,0px),calc(var(--py,0px) - 8px)) scale(1.1)}
+@media (hover:hover){html:not(.tv) .net-tile:hover .net-logo{transform:translate(var(--px,0px),calc(var(--py,0px) - 8px)) scale(1.1)}}
+html.lite .net-logo{transform:none!important}
+html:not(.tv) .rail{isolation:isolate}
+/* looping shine stops while it is off screen */
+.mk-off .cta-ring:before,.mk-off .btn-bolt.cta:after,.mk-off .btn-bolt.cta>svg.lucide,.mk-off .mk-lfx-w,.mk-off .mk-lfx-w img,.mk-off .t10n:after,.mk-off .t10n .t10s .t10g{animation:none!important}
+#mkSwipe{position:fixed;left:0;top:50%;z-index:2147483000;width:44px;height:44px;margin:-22px 0 0 -52px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,22,.82);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translateX(var(--sx,0px));will-change:transform,opacity}
+#mkSwipe svg{width:22px;height:22px}
+#mkSwipe.go{background:rgba(216,178,90,.95);color:#111}

@@ -2,6 +2,11 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.2.1 (2026-11-29)
+
+- Feels more like an app: smoother scrolling on Home, swipe from the left edge to go back on iPhone and iPad, and no stray text highlighting, image dragging or zooming.
+- Website: 328 features listed.
+
 ## Web app 3.2.0 (2026-11-29)
 
 - Downloads on iPhone and iPad: save films and episodes in the app and watch them with no internet (keep MKCinema open while it downloads).

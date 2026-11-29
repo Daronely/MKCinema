@@ -1,11 +1,11 @@
 // MKCinema MDBList relay on Supabase Edge Functions (deploy with verify_jwt off). Relay protocol v2.
 // MDBList's API does not answer the browser's CORS pre-check, so a page can only send it plain-text bodies. The app tries that
 // first and comes here only when MDBList refuses it. This forwards only POST to api.mdblist.com/scrobble/{start,pause,stop}
-// and /sync/watched, only from MKCinema's own sites. The user's own API key arrives in x-mdb-key; it is not stored or logged.
+// and /sync/watched, and (v3) adding a title to one of your own lists (/lists/{id}/items/add), only from MKCinema's own sites. The user's own API key arrives in x-mdb-key; it is not stored or logged.
 //
 // Calls must send the project's publishable key in `apikey` (one of KEYS).
 // A self-hosted project whose key is not in KEYS sets the secret MKC_RELAY_KEYS (comma separated).
-const VERSION = 2;
+const VERSION = 3;
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?mkcinema\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?mkcinema\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const METHODS = ['POST'];
 const RATE = { limit: 60, windowMs: 60_000 }; // per client IP, per isolate (best effort)
@@ -50,7 +50,7 @@ export async function handle(req: Request): Promise<Response> {
   if (key ? !KEYS.has(key) : REQUIRE_KEY) return json(401, { error: 'relay key missing or wrong' });
   if (!okOrigin) return json(403, { error: 'relay is for MKCinema only' });
   const path = self.searchParams.get('path') || '';
-  if (!PATHS.has(path)) return json(403, { error: 'only MDBList scrobbling and watched sync are relayed' });
+  if (!PATHS.has(path) && !/^\/lists\/\d{1,12}\/items\/add$/.test(path)) return json(403, { error: 'only MDBList scrobbling, watched sync and adding to your lists are relayed' });
   const mk = (req.headers.get('x-mdb-key') || '').trim();
   if (!/^[A-Za-z0-9_-]{8,128}$/.test(mk)) return json(400, { error: 'MDBList API key missing' });
   const u = new URL(`https://api.mdblist.com${path}`); u.searchParams.set('apikey', mk);

@@ -27,8 +27,8 @@ const S = {
   tvFilter: '',
 };
 const remember = (m) => { if (m && m.id) S.metas.set(m.id, { ...(S.metas.get(m.id) || {}), ...m }); return m; };
-const metaPoster = (m) => m.poster || (String(m.id).startsWith('tt') ? `https://images.metahub.space/poster/medium/${m.id}/img` : null);
-const metaBg = (m) => m.background || (String(m.id).startsWith('tt') ? `https://images.metahub.space/background/medium/${m.id}/img` : null);
+const metaPoster = (m) => (window.MkArt && MkArt.poster(m)) || m.poster || (String(m.id).startsWith('tt') ? `https://images.metahub.space/poster/medium/${m.id}/img` : null);
+const metaBg = (m) => (window.MkArt && MkArt.bg(m)) || m.background || (String(m.id).startsWith('tt') ? `https://images.metahub.space/background/medium/${m.id}/img` : null);
 const metaLogo = (m) => (window.MkLangArt && MkLangArt.logo(m)) || m.logo || (String(m.id).startsWith('tt') ? `https://images.metahub.space/logo/medium/${m.id}/img` : null);
 const yearOf = (m) => String(m.releaseInfo || m.year || '').slice(0, 9);
 const genresOf = (m) => (m.genres || m.genre || []).filter(Boolean);

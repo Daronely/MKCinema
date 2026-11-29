@@ -726,8 +726,8 @@ function renderDetail(loading) {
     <div class="d-body">
       <div class="d-grid${seasons.length ? ' solo' : ''}">
         <div style="min-width:0">
-          ${loading ? '<div class="status-line"><span class="spin"></span>Loading full details…</div>' : ''}
           <p class="d-desc">${esc(m.description || 'No synopsis available.')}</p>
+          ${loading ? '<div class="status-line d-loadline"><span class="spin"></span>Loading full details…</div>' : ''}
           <div class="credits">${directors && directors.length ? `<b>Director</b><span>${esc(directors.slice(0, 3).join(', '))}</span>` : ''}${writers && writers.length ? `<b>Writers</b><span>${esc(writers.slice(0, 3).join(', '))}</span>` : ''}${cast && cast.length ? `<b>Cast</b><span>${esc(cast.slice(0, 8).join(', '))}</span>` : ''}${m.country ? `<b>Country</b><span>${esc(m.country)}</span>` : ''}${m.awards ? `<b>Awards</b><span>${esc(m.awards)}</span>` : ''}</div>
           <button class="chip d-about" type="button" data-nav id="dAbout"><i data-lucide="info"></i>About this title</button>
           ${seasons.length ? `<h3 class="sec-title"><i data-lucide="list-video"></i>Episodes<button class="chip sg-chip ${CFG.spoilerGuard ? 'on' : ''}" type="button" id="dSpoil" data-nav title="Blur episodes you have not watched"><i data-lucide="${CFG.spoilerGuard ? 'eye-off' : 'eye'}"></i>Spoiler Guard</button></h3>

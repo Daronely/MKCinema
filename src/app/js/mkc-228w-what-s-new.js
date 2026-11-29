@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.0.4', date: '2026-11-29', items: [
+    ['better', 'Downloads on phones', 'Download opens as its own sheet, shows progress, and tells you if a download cannot start.'],
+  ] },
   { v: '3.0.1', date: '2026-11-28', items: [
     ['new', 'Highest rated, when you want it', 'Movies and Series have a Sort menu. Pick Highest rated to see the best scored titles first, overall or inside any genre and year.'],
   ] },

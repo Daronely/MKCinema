@@ -759,12 +759,25 @@ class StremioEngine {
     const cands = this.addons.filter((a) => this.supports(a, 'meta', type, id));
     let lastErr, answered = false;
     for (const a of cands) {
-      try { const r = await this.call(a, 'meta', type, id); if (r && r.meta && typeof r.meta === 'object' && !Array.isArray(r.meta)) return { ...r.meta, type: r.meta.type || type, _addon: a.manifest.name }; answered = true; }
+      try { const r = await this.call(a, 'meta', type, id); if (r && r.meta && typeof r.meta === 'object' && !Array.isArray(r.meta)) return this.deEntMeta({ ...r.meta, type: r.meta.type || type, _addon: a.manifest.name }); answered = true; }
       catch (e) { lastErr = e; }
     }
     // an addon that answered "not mine" counts; throw only when every addon failed
     if (lastErr && !answered) throw lastErr;
     return null;
+  }
+
+  /* 3.0.5: names and text that arrive with HTML entities in them (O&apos;Guin) are decoded once, so they don't show as code */
+  deEntMeta(m) {
+    const ENT = /&(?:amp|apos|quot|lt|gt|#39|#x27|#\d{2,5});/;
+    const de = (v) => (typeof v === 'string' && ENT.test(v) ? v.replace(/&(amp|apos|quot|lt|gt|#39|#x27|#(\d{2,5}));/g, (x, k, n) => (n ? String.fromCharCode(Number(n)) : { amp: '&', apos: "'", quot: '"', lt: '<', gt: '>', '#39': "'", '#x27': "'" }[k])) : v);
+    try {
+      ['name', 'description', 'director', 'releaseInfo', 'country', 'awards'].forEach((k) => { m[k] = Array.isArray(m[k]) ? m[k].map(de) : de(m[k]); });
+      ['cast', 'writer', 'genres', 'genre'].forEach((k) => { if (Array.isArray(m[k])) m[k] = m[k].map(de); });
+      if (Array.isArray(m.links)) m.links = m.links.map((l) => (l && typeof l.name === 'string' && ENT.test(l.name) ? { ...l, name: de(l.name) } : l));
+      if (Array.isArray(m.videos)) m.videos.forEach((v) => { if (v && typeof v === 'object') { if (typeof v.name === 'string') v.name = de(v.name); if (typeof v.title === 'string') v.title = de(v.title); if (typeof v.overview === 'string') v.overview = de(v.overview); } });
+    } catch (e) { /* keep as sent */ }
+    return m;
   }
 
   /* ---------- Streams (parallel aggregation) ---------- */

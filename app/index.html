@@ -3024,7 +3024,7 @@ const Usage = {
   q: new Map(), stack: [], lastIn: 0, party: null, started: false,
   HOSTS: /^(mkcinema\.pages\.dev|app\.mkcinema\.app)$/,
   SENS: /name|key|url|token|pin|code|pass|mail|addon|secret|host|server|proxy|list|ip$|user|id$|word|text|term|note|label|nick|title|query|search|bio|msg|tag|phrase/i,
-  on() { try { return CFG.anonStats !== false && this.HOSTS.test(location.hostname); } catch (e) { return false; } },
+  on() { try { return CFG.anonStats !== false && !navigator.webdriver && this.HOSTS.test(location.hostname); } catch (e) { return false; } }, // 3.1.2: test browsers are not counted
   clean(k) { return String(k == null ? '' : k).replace(/[^A-Za-z0-9_.:=/+-]/g, '_').slice(0, 64); },
   add(ev, k, n = 1, secs = 0) {
     if (!this.on()) return;
@@ -3114,6 +3114,7 @@ const Usage = {
   },
   rowKind(sec) {
     const rk = sec.dataset.rk || '';
+    const cur = sec.dataset.curate || ''; if (/^[a-z0-9]{2,20}$/.test(cur)) return `cur:${cur}`; // 3.1.2
     if (rk.startsWith('cat:')) { const t = rk.slice(4).split('/')[1]; return `cat:${/^[a-z]{2,12}$/.test(t || '') ? t : 'other'}`; }
     if (rk && /^[a-z][a-z0-9_-]{1,30}$/i.test(rk)) return rk;
     if (sec.id && /^[A-Za-z_-]{2,30}$/.test(sec.id)) return sec.id;
@@ -3939,12 +3940,25 @@ class StremioEngine {
     const cands = this.addons.filter((a) => this.supports(a, 'meta', type, id));
     let lastErr, answered = false;
     for (const a of cands) {
-      try { const r = await this.call(a, 'meta', type, id); if (r && r.meta && typeof r.meta === 'object' && !Array.isArray(r.meta)) return { ...r.meta, type: r.meta.type || type, _addon: a.manifest.name }; answered = true; }
+      try { const r = await this.call(a, 'meta', type, id); if (r && r.meta && typeof r.meta === 'object' && !Array.isArray(r.meta)) return this.deEntMeta({ ...r.meta, type: r.meta.type || type, _addon: a.manifest.name }); answered = true; }
       catch (e) { lastErr = e; }
     }
     // an addon that answered "not mine" counts; throw only when every addon failed
     if (lastErr && !answered) throw lastErr;
     return null;
+  }
+
+  /* 3.0.5: names and text that arrive with HTML entities in them (O&apos;Guin) are decoded once, so they don't show as code */
+  deEntMeta(m) {
+    const ENT = /&(?:amp|apos|quot|lt|gt|#39|#x27|#\d{2,5});/;
+    const de = (v) => (typeof v === 'string' && ENT.test(v) ? v.replace(/&(amp|apos|quot|lt|gt|#39|#x27|#(\d{2,5}));/g, (x, k, n) => (n ? String.fromCharCode(Number(n)) : { amp: '&', apos: "'", quot: '"', lt: '<', gt: '>', '#39': "'", '#x27': "'" }[k])) : v);
+    try {
+      ['name', 'description', 'director', 'releaseInfo', 'country', 'awards'].forEach((k) => { m[k] = Array.isArray(m[k]) ? m[k].map(de) : de(m[k]); });
+      ['cast', 'writer', 'genres', 'genre'].forEach((k) => { if (Array.isArray(m[k])) m[k] = m[k].map(de); });
+      if (Array.isArray(m.links)) m.links = m.links.map((l) => (l && typeof l.name === 'string' && ENT.test(l.name) ? { ...l, name: de(l.name) } : l));
+      if (Array.isArray(m.videos)) m.videos.forEach((v) => { if (v && typeof v === 'object') { if (typeof v.name === 'string') v.name = de(v.name); if (typeof v.title === 'string') v.title = de(v.title); if (typeof v.overview === 'string') v.overview = de(v.overview); } });
+    } catch (e) { /* keep as sent */ }
+    return m;
   }
 
   /* ---------- Streams (parallel aggregation) ---------- */
@@ -12394,7 +12408,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -19911,6 +19925,30 @@ const BackNav = {
 BackNav.init();
 
 </script>
+<script id="mkc-311kidcat">
+/* 3.1.1 kids seats never see adult add-on catalogs. Cards were already hidden (kidSafe fails closed), but a catalog's
+   row title showed while it loaded and its name could appear in catalog lists. On a kids seat, engine.catalogs() now
+   keeps only movie and series catalogs from add-ons not marked adult, with no adult word in the add-on or catalog
+   name, id or type; fetchCatalog answers nothing for any other. Every place that lists catalogs goes through these. */
+const KidCats = {
+  BAD: /porn|xxx|nsfw|hentai|erotic|adult|sex|18\s*\+|onlyfans|jav\b|camgirl|nude|playboy/i,
+  ok(c) {
+    if (!c || !c.addon || !c.addon.manifest) return false;
+    const m = c.addon.manifest;
+    if (m.behaviorHints && m.behaviorHints.adult) return false;
+    if (!/^(movie|series)$/.test(String(c.type || ''))) return false;
+    return ![m.id, m.name, c.id, c.name, c.type].some((x) => this.BAD.test(String(x || '')));
+  },
+  init() {
+    try { if (typeof Seats === 'undefined' || !Seats.kids() || typeof engine === 'undefined') return; } catch (e) { return; }
+    const cats = engine.catalogs.bind(engine), fetchCat = engine.fetchCatalog.bind(engine);
+    engine.catalogs = (o) => cats(o).filter((c) => KidCats.ok(c));
+    engine.fetchCatalog = (cat, extra) => (KidCats.ok(cat) ? fetchCat(cat, extra) : Promise.resolve([]));
+  },
+};
+KidCats.init();
+</script>
+
 <style id="mkc-214css">
 /* 2.14.0 Offline downloads */
 #dDl{display:none}html.can-dl:not(.tv) #dDl{display:inline-flex}
@@ -20481,6 +20519,33 @@ PcShare.init();
 #dlSheet .dls-act{display:flex;gap:10px;justify-content:flex-end;padding:14px 12px 4px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){#dlSheet .dls,#dlSheet .dls-bg{transition:none}}
 </style>
+<style id="mkc-305compact-css">
+/* 3.0.5 sheet compact: the Download sheet was roomier than the app's other menus (58 px rows, a 3rd line per source) */
+#dlSheet .dls{max-height:min(70vh,560px);border-radius:18px 18px 0 0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#dlSheet .dls-grab{width:34px;height:4px;margin:6px auto 0}
+#dlSheet .dls-top{padding:4px 8px 2px 16px;gap:8px}
+#dlSheet .dls-top .dl-pop-h{font-size:calc(11px * var(--ts,1));letter-spacing:.07em}
+#dlSheet .dls-top .ibtn{width:32px;height:32px}
+#dlSheet .dls-top .ibtn svg{width:15px;height:15px}
+#dlSheet .dls-body{padding:0 6px}
+#dlSheet .dlx-where{padding:0 10px 8px;margin:0 4px 4px;gap:6px}
+#dlSheet .dlx-where small,#dlSheet .dls-keep{font-size:calc(12px * var(--ts,1))}
+#dlSheet .dls-list{gap:0}
+#dlSheet .dls-list button{min-height:0;padding:8px 10px;gap:10px;font-size:calc(13.5px * var(--ts,1))}
+#dlSheet .dls-list button>svg{width:15px;height:15px;flex:none;opacity:.8}
+#dlSheet .dls-list button>span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+#dlSheet .dls-list button>span>b{display:block;overflow:hidden;text-overflow:ellipsis}
+#dlSheet .dls-list button>span>small{display:inline;font-size:calc(12px * var(--ts,1))}
+#dlSheet .dls-list button>span>.dlx-fit{display:inline;margin:0 0 0 8px;font-size:calc(12px * var(--ts,1))}
+#dlSheet .dls-prog{padding:6px 10px 2px;gap:5px}
+#dlSheet .dls-prog b{font-size:calc(14px * var(--ts,1))}
+#dlSheet .dls-prog .dl-bar{height:4px}
+#dlSheet .dls-act{padding:10px 10px 2px;gap:8px}
+#dlSheet .dls-msg{margin:0 10px 6px;padding:8px 10px}
+#dlSheet .dls-wait{padding:14px 10px 16px}
+@media (min-width:721px) and (pointer:fine){#dlSheet .dls{max-width:420px;border-radius:16px}}
+</style>
+
 <script id="mkc-304dl">
 /* 3.0.4 phone downloads: the Download list opens as its own sheet over the title page (phones) or a small window
    (computers). Before, it was put inside the title's button row: on phones it squeezed Play and ran off the right edge,
@@ -20616,6 +20681,204 @@ const DlSheet = {
 };
 DlSheet.init();
 </script>
+<style id="mkc-305ios-css">
+#dlSheet .dls-keep{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:calc(12px * var(--ts,1));line-height:1.4}
+#dlSheet .dls-keep svg{width:14px;height:14px;flex:none}
+#dlSheet .dls-prog .dls-keep{margin-top:2px}
+</style>
+<script id="mkc-305ios">
+/* 3.0.5 iPhone downloads: the iPhone and iPad app (a page saved to the Home Screen) has no download manager, so films are
+   saved here, in this app's own storage on the device, in 4 MB pieces. iPhone pauses a page that isn't on screen, so a
+   download runs while MKCinema is open and picks up from the last saved piece the next time. Only servers that let web
+   pages read their files (CORS) can be saved; others say so at once. Saved MP4 files play in the browser's player; MKV
+   and others play through the play-anything engine, which reads the saved file instead of the network. */
+const IosDl = {
+  CH: 4 * 1048576,
+  recs: null, cur: '', ctl: null, live: {}, last: 0, free: -1, lock: null, blobUrl: '',
+  on() { return !IS_TV && PLATFORM === 'ios' && !!window.indexedDB && !!window.ReadableStream && typeof fetch === 'function'; },
+  here() { return /iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && !/iPhone/.test(navigator.userAgent)) ? 'this iPad' : 'this iPhone'; },
+  /* ---- storage: IndexedDB "mkc-dl": recs {id,...}, parts [id, n] -> Blob ---- */
+  dbP: null,
+  db() {
+    return this.dbP || (this.dbP = new Promise((res, rej) => {
+      const q = indexedDB.open('mkc-dl', 1);
+      q.onupgradeneeded = () => { const d = q.result; if (!d.objectStoreNames.contains('recs')) d.createObjectStore('recs', { keyPath: 'id' }); if (!d.objectStoreNames.contains('parts')) d.createObjectStore('parts'); };
+      q.onsuccess = () => res(q.result);
+      q.onerror = () => { this.dbP = null; rej(q.error || new Error('storage isn’t available')); };
+    }));
+  },
+  async op(store, mode, fn) {
+    const d = await this.db();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, mode), r = fn(t.objectStore(store)); let out;
+      if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out);
+      t.onerror = t.onabort = () => rej(t.error || new Error('storage error'));
+    });
+  },
+  range(id) { return IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]); },
+  async load() { if (!this.recs) { try { this.recs = (await this.op('recs', 'readonly', (s) => s.getAll())) || []; } catch (e) { this.recs = []; } } return this.recs; },
+  save(r) { return this.op('recs', 'readwrite', (s) => s.put(r)); },
+  async room() {
+    try { const e = await navigator.storage.estimate(); if (e && e.quota) this.free = Math.max(0, e.quota - (e.usage || 0)); } catch (e) { /* unknown */ }
+    return this.free;
+  },
+  async blob(id) {
+    const r = (await this.load()).find((x) => x.id === id);
+    const parts = await this.op('parts', 'readonly', (s) => s.getAll(this.range(id)));
+    if (!parts || !parts.length) throw new Error('the file is missing');
+    return new Blob(parts, { type: (r && r.type) || 'video/mp4' });
+  },
+  /* ---- the download itself ---- */
+  why(e, got) {
+    if (e && e.name === 'QuotaExceededError') return 'not enough free space';
+    if (e && e.http) return e.http === 416 ? '' : `the link stopped working (error ${e.http}). Debrid links expire: download it again`;
+    return got ? '' : 'this server doesn’t let MKCinema save its files on this device. Pick another source';
+  },
+  async pull(r, res) {
+    const ctl = this.ctl;
+    let from = (r.n || 0) * this.CH;
+    if (!res) {
+      const h = Object.assign({}, r.headers || {}); if (from) h.Range = `bytes=${from}-`;
+      res = await fetch(r.url, { headers: h, signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    }
+    if (res.status === 416 && from && r.size > 0 && from >= r.size) { r.done = true; r.got = r.size; return; }
+    if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.http = res.status; throw e; }
+    if (from && res.status === 200) { // the server started over from the beginning: so do we
+      await this.op('parts', 'readwrite', (s) => s.delete(this.range(r.id))); r.n = 0; from = 0;
+    }
+    const cr = res.headers.get('content-range') || '', m = cr.match(/\/(\d+)\s*$/), len = Number(res.headers.get('content-length')) || 0;
+    const total = m ? Number(m[1]) : len ? from + len : 0;
+    if (total > 0) r.size = total;
+    if (!r.type) { const ct = res.headers.get('content-type') || ''; r.type = /video|matroska|mp4/i.test(ct) ? ct.split(';')[0] : /\.(mp4|m4v|mov)$/i.test(r.file) ? 'video/mp4' : 'video/x-matroska'; }
+    await this.save(r);
+    const rd = res.body.getReader();
+    let buf = [], have = 0;
+    const flush = async (all) => {
+      while (have >= this.CH || (all && have > 0)) {
+        const b = new Blob(buf), piece = b.slice(0, Math.min(this.CH, have));
+        await this.op('parts', 'readwrite', (s) => s.put(piece, [r.id, r.n]));
+        r.n = (r.n || 0) + 1;
+        const rest = b.slice(piece.size); buf = rest.size ? [rest] : []; have = rest.size;
+        from += piece.size; r.got = from; await this.save(r);
+      }
+    };
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      buf.push(value); have += value.length; this.live[r.id] = from + have; this.last = Date.now();
+      if (have >= this.CH) await flush(false);
+    }
+    await flush(true);
+    if (r.size > 0 && from < r.size) throw new Error('the connection broke');
+    r.done = true; r.size = from; r.got = from; r.err = '';
+  },
+  async run() {
+    if (this.cur || document.hidden) return;
+    const r = (await this.load()).filter((x) => !x.done && !x.failed).sort((a, b) => a.created - b.created)[0];
+    if (!r || this.cur) return;
+    this.go(r, null);
+  },
+  async go(r, res) {
+    this.cur = r.id; this.last = Date.now(); this.awake(true);
+    if (!res) this.ctl = new AbortController();
+    try { await this.pull(r, res); }
+    catch (e) {
+      const why = e && e.name === 'AbortError' ? '' : this.why(e, (r.n || 0) > 0 || (this.live[r.id] || 0) > 0);
+      if (why) { r.failed = true; r.err = why; r.n = 0; r.got = 0; try { await this.op('parts', 'readwrite', (s) => s.delete(this.range(r.id))); } catch (e2) { /* freed later */ } }
+    }
+    delete this.live[r.id];
+    if (this.recs && this.recs.includes(r)) { try { await this.save(r); } catch (e) { r.failed = true; r.err = 'not enough free space'; } }
+    this.cur = ''; this.ctl = null; this.awake(false);
+    if (navigator.onLine && !document.hidden) setTimeout(() => this.run(), r.failed || r.done ? 300 : 4000);
+  },
+  awake(on) {
+    try {
+      if (on && !this.lock && navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then((l) => { this.lock = l; l.addEventListener('release', () => { this.lock = null; }); }).catch(() => {});
+      if (!on && this.lock) { this.lock.release().catch(() => {}); this.lock = null; }
+    } catch (e) { /* no wake lock here */ }
+  },
+  api() {
+    const self = this;
+    return {
+      platform: 'ios', native: false, here: this.here(),
+      async start(o) {
+        const free = await self.room(), need = Number(o.size) || 0;
+        if (need > 0 && free >= 0 && free < need + 268435456) throw new Error(`it needs ${fmtBytes(need)} and only ${fmtBytes(free)} of space is left here`);
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* fine */ }
+        await self.load();
+        // the first request now, so a server that won't let the app save its files says so in the list right away
+        const ctl = new AbortController(); let res;
+        try { res = await fetch(o.url, { headers: o.headers || {}, signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+        catch (e) { throw new Error(self.why(e, 0)); }
+        if (!res.ok) { try { ctl.abort(); } catch (e) { /* gone */ } throw new Error(`the link answered ${res.status}. Pick another source`); }
+        const r = { id: `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, url: o.url, headers: o.headers || {}, file: o.file || 'MKCinema.mkv', meta: o.meta || {}, size: need || -1, got: 0, n: 0, created: Date.now(), type: '' };
+        self.recs.push(r); await self.save(r);
+        if (self.cur) { try { ctl.abort(); } catch (e) { /* queued */ } return r.id; }
+        self.ctl = ctl; self.go(r, res);
+        return r.id;
+      },
+      async list() {
+        const all = await self.load(); self.room();
+        return all.map((r) => ({
+          id: r.id, meta: r.meta, file: r.file, created: r.created, size: r.size > 0 ? r.size : -1,
+          got: r.done ? r.size : Math.max(r.got || 0, self.live[r.id] || 0),
+          state: r.done ? 'done' : r.failed ? 'failed' : self.cur === r.id ? 'running' : document.hidden ? 'paused' : 'queued',
+          err: r.failed ? r.err : self.cur === r.id ? '' : (r.n ? 'Paused. It continues while MKCinema is open' : ''),
+        })).sort((a, b) => b.created - a.created);
+      },
+      async remove(id) {
+        if (self.cur === id && self.ctl) { try { self.ctl.abort(); } catch (e) { /* gone */ } }
+        await self.load(); self.recs = self.recs.filter((r) => r.id !== id);
+        await self.op('parts', 'readwrite', (s) => s.delete(self.range(id)));
+        await self.op('recs', 'readwrite', (s) => s.delete(id));
+        return true;
+      },
+      url: async (id) => URL.createObjectURL(await self.blob(id)),
+      open: null, folder: null,
+    };
+  },
+  init() {
+    if (!this.on() || Offline.api) return;
+    const st = Offline.setup; Offline.setup = () => this.api();
+    try { Offline.init(); } finally { Offline.setup = st; }
+    if (!Offline.api) return;
+    // saved films: MP4 in the browser's own player, MKV and others through the engine reading the saved file
+    const play = Offline.play.bind(Offline);
+    Offline.play = async function (r) {
+      if (!Offline.api || Offline.api.platform !== 'ios') return play(r);
+      const ctx = this.ctxOf(r), pr = S.progress[(r.meta || {}).key], startAt = pr && pr.t > 20 && pr.d && pr.t < pr.d * 0.95 ? pr.t : 0;
+      let blob; try { blob = await IosDl.blob(r.id); } catch (e) { toast('This download could not open', 'err'); return; }
+      const mp4 = /\.(mp4|m4v|mov)$/i.test(r.file || '') || /mp4/i.test(blob.type);
+      if (IosDl.blobUrl) { try { URL.revokeObjectURL(IosDl.blobUrl); } catch (e) { /* gone */ } IosDl.blobUrl = ''; }
+      const url = mp4 ? (IosDl.blobUrl = URL.createObjectURL(blob)) : new URL(`__mkdl/${encodeURIComponent(r.id)}/${encodeURIComponent(r.file || 'film.mkv')}`, location.href).href;
+      P.force = true;
+      playStream(ctx, { url, name: 'Downloaded', title: `${(r.meta || {}).name || ''}\n${fmtBytes(r.size || 0)}`, _local: true, _blob: mp4 ? undefined : blob, _dl: r.id, _addon: `On ${Offline.api.here}`, behaviorHints: { filename: r.file || '' } }, { startAt });
+    };
+    // the Download sheet: room left here and a reminder to keep the app open
+    if (typeof DlSheet !== 'undefined') {
+      const keep = () => `<small class="dls-keep"><i data-lucide="smartphone"></i><span>${this.free >= 0 ? `<span>${fmtBytes(this.free)} of space left on ${esc(this.here())}.</span> ` : ''}<span>Keep MKCinema open while it downloads.</span></span></small>`;
+      const pl = DlSheet.paintList.bind(DlSheet);
+      DlSheet.paintList = function (msg) { pl(msg); const b = this.el && $('.dls-body', this.el); if (b && $('[data-dlsi]', b) && !$('.dls-keep', b)) { b.insertAdjacentHTML('afterbegin', `<div class="dlx-where">${keep()}</div>`); icons(); } };
+      const pp = DlSheet.paintProg.bind(DlSheet);
+      DlSheet.paintProg = function (first) {
+        pp(first); const g = this.el && $('.dls-prog', this.el); if (!g) return;
+        const r = Offline.recs.find((x) => String(x.id) === this.recId), k = $('.dls-keep', g), busy = !!(r && r.state !== 'done' && r.state !== 'failed');
+        if (busy && !k) { g.insertAdjacentHTML('beforeend', keep()); icons(); } else if (!busy && k) k.remove();
+      };
+      const op = DlSheet.open.bind(DlSheet);
+      DlSheet.open = function (btn) { IosDl.room(); return op(btn); };
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.awake(false); else { this.awake(!!this.cur); this.run(); } });
+    addEventListener('online', () => this.run());
+    // a read that stopped (iPhone paused the page, the network dropped) starts again from the last saved piece
+    setInterval(() => { if (this.cur && this.ctl && Date.now() - this.last > 25000) { try { this.ctl.abort(); } catch (e) { /* gone */ } } }, 5000);
+    setTimeout(() => this.run(), 2500);
+  },
+};
+IosDl.init();
+</script>
+
 
 <script id="mkc-215">
 /* ---------------- 2.15.0 Interface languages ----------------
@@ -25872,6 +26135,15 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.2.0', date: '2026-11-29', items: [
+    ['new', 'Downloads on iPhone and iPad', 'Save films and episodes in the app and watch them with no internet. Keep MKCinema open while it downloads.'],
+    ['new', 'Subtitles after a short rewind', 'With subtitles off, go back 30 seconds or less and they show until you catch up. Settings › Subtitles.'],
+    ['new', 'Even loudness', 'A new sound mode raises quietly mixed films to an even level and never turns anything down.'],
+    ['new', 'Top menu style', 'Floating, Tabline or Full width, in Settings › Appearance.'],
+    ['new', 'Hide descriptions', 'Go in blind: hide the story on film pages, series pages, episodes or the banner.'],
+    ['better', 'Title pages and links', 'Full release dates on title pages, and links that open Settings, Search, a title, Live TV or Library.'],
+    ['better', 'Small improvements', 'Two-finger tap to pause on phones, stats with graphs, and the TV guide pages through channels when you hold the arrow.'],
+  ] },
   { v: '3.1.0', date: '2026-11-29', items: [
     ['new', 'Sound strength', 'Clear voices and Night now have five steps. Clear voices also lifts the dialogue channel of surround sound.'],
     ['new', 'Ratings grid', 'Series pages show every episode as a coloured square by viewer score. Press one to open it.'],
@@ -37992,6 +38264,10 @@ const TourDeep = {
         lede: 'Turn Clear voices or Night up or down, see each source’s bitrate before it plays, and give any title the poster you like.',
         pts: [['audio-lines', 'Sound strength', 'Clear voices and Night have five steps. Clear voices lifts the dialogue channel of surround sound.'], ['grid-3x3', 'Ratings grid', 'Every episode of a series as a coloured square, best to weakest. Press one to open it.'], ['image', 'Your own picture', 'More › Change picture gives a film or series the poster and background you like.'], ['link', 'Watch from a link', 'Paste a video link and it plays in the MKCinema player.']],
         where: 'Player › Audio, a series page, More on a title page, and Menu › Watch from a link' },
+      { id: 'closer-look', ch: 'watch', t: 'The small things, done right', art: 'closer',
+        lede: 'Go back a few seconds and the line you missed is there to read. Quiet films come up to an even level, and the menu can look the way you like.',
+        pts: [['captions', 'Subtitles after a short rewind', 'With subtitles off, go back 30 seconds or less and they show until you catch up.'], ['audio-waveform', 'Even loudness', 'A sound mode that raises quietly mixed films and never turns anything down.'], ['panel-top', 'Top menu style', 'Floating, Tabline or Full width.'], ['eye-off', 'Hide descriptions', 'Go in blind: hide the story on film pages, series pages, episodes or the banner.']],
+        where: 'Settings › Subtitles, player › Audio, and Settings › Appearance' },
       { id: 'title', ch: 'discover', t: 'Everything about a title', art: 'title',
         lede: 'Every film and series page brings together the trailer, the cast, scores and where it is streaming in your region.',
         pts: [['star', 'Scores from other sites', 'TMDB, Rotten Tomatoes, Metacritic, Trakt and Letterboxd next to IMDb, with a free MDBList key.'], ['globe', 'Where to watch', 'The services that have it in your region, with no key needed.'], ['eye-off', 'Spoiler Guard', 'Hides the synopsis of episodes you haven’t seen yet.']],
@@ -64875,6 +65151,380 @@ const PlayLink = {
 };
 PlayLink.init();
 window.MkPlayLink = PlayLink;
+</script>
+<style id="mk-32-css">#pxStats .pxg-row{display:flex!important;justify-content:flex-end;margin:0 0 4px;height:24px;color:var(--gold,#d8c29a);opacity:.9}
+#pxStats .pxg-row svg{display:block;flex:0 0 180px;width:180px;height:22px}
+.ev-lv .ev-b{display:flex;gap:6px;flex:1}
+#optMenu .ev-lv .ev-b button,.ev-lv .ev-b button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 14px;border-radius:999px;font-size:calc(13px * var(--ts,1));color:var(--mute);background:rgba(var(--kffffff-c,255,255,255),.06);border:1px solid rgba(var(--kffffff-c,255,255,255),.08);transition:background .2s ease,color .2s ease}
+#optMenu .ev-lv .ev-b button.on,.ev-lv .ev-b button.on{color:#141210;background:var(--gold,#d8c29a);border-color:transparent;font-weight:600}
+.ev-lv .ev-b button:hover,.ev-lv .ev-b button.nav-focus,.ev-lv .ev-b button:focus-visible{outline:2px solid rgba(var(--kffffff-c,255,255,255),.6);outline-offset:2px}
+html.mk-hd-movie #detailPanel[data-mtype="movie"] .d-desc,html.mk-hd-series #detailPanel[data-mtype="series"] .d-desc{display:none}
+html.mk-hd-episode .eps .ep p,html.mk-hd-episode .ep-sheet .ep p{display:none}
+html.mk-hd-banner .hero-desc{display:none}
+/* Top menu styles (top menu only; the side menu and phone bars keep their look) */
+html.mk-bar-tabline:not(.nav-side) .dock-wrap{background:linear-gradient(180deg,rgba(var(--n000000-c,0,0,0),.82),rgba(var(--n000000-c,0,0,0),0))!important}
+html.mk-bar-tabline:not(.nav-side) #tabs,html.mk-bar-solid:not(.nav-side) #tabs{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.mk-bar-tabline:not(.nav-side) #tabs::before,html.mk-bar-tabline:not(.nav-side) #tabs::after,html.mk-bar-solid:not(.nav-side) #tabs::before,html.mk-bar-solid:not(.nav-side) #tabs::after{display:none!important}
+html.mk-bar-tabline:not(.nav-side) #tabs .tab{border-radius:0!important;padding-inline:13px}
+html.mk-bar-tabline:not(.nav-side) #tabs .tab.on .lbl{color:var(--kffffff,#fff)!important;-webkit-text-fill-color:currentColor!important;background:none!important;text-shadow:none!important}
+html.mk-bar-tabline:not(.nav-side) #tabs .tab.on{color:var(--kffffff,#fff)!important;-webkit-text-fill-color:currentColor!important;background:none!important;box-shadow:none!important;font-weight:600}
+html.mk-bar-tabline:not(.nav-side) #tabs .tab.on::before{display:none!important}
+html.mk-bar-tabline:not(.nav-side) #tabs .tab.on::after{display:block!important;content:""!important;position:absolute;left:13px!important;right:13px!important;top:auto!important;bottom:1px!important;height:2px!important;border-radius:2px;background:var(--gold,#d8c29a)!important;animation:none}
+html.mk-bar-tabline:not(.nav-side) #tabs .tab:not(.on):hover,html.mk-bar-tabline:not(.nav-side) #tabs .tab.nav-focus{color:var(--kffffff,#fff)!important;background:rgba(var(--kffffff-c,255,255,255),.07)!important}
+html.mk-bar-solid:not(.nav-side) .dock-wrap{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px;background:var(--n0a0a0b,#0b0b0c)!important;border-bottom:1px solid rgba(var(--kffffff-c,255,255,255),.08);box-shadow:0 10px 30px -18px #000}
+html.mk-bar-solid:not(.nav-side) .dock{max-width:none}</style>
+<script id="mk-32">'use strict';
+/* 3.2 closer look */
+/* ---------------- 3.2 Player: subtitles after a short rewind, two-finger tap, stats with graphs ----------------
+   1) Settings › Subtitles › Subtitles after a short rewind (off): with subtitles off, going back 30 seconds or less
+      turns them on (your language first) until the film is back where you were, then off again. Missed a line? Go
+      back and read it. Any subtitle you pick yourself in the meantime stays. The MKCinema browser player only.
+   2) Phones and tablets: tap the video with two fingers to pause or play.
+   3) Playback stats (I) draw small graphs of the last minute: how far ahead the film is loaded and, on adaptive
+      streams, the measured connection speed. A new line counts the times playback stopped to load more. */
+const RwSubs = {
+  last: 0, on: null,
+  off() { return CFG.rwSubs !== true || $('#player').hidden || !!(window.MkNative && MkNative.active) || (typeof TvPlayer !== 'undefined' && TvPlayer.cur); },
+  pick() {
+    const L = P.subs; if (!Array.isArray(L) || !L.length) return -1;
+    let i = -1; try { i = SubRank.pick(L); } catch (e) { i = -1; }
+    if (i < 0) { try { const o = SubRank.order(L).find(([s]) => SubRank.tier(s) <= 2 && !(s._mkv && s._mkv.forced)); if (o) i = o[1]; } catch (e) { /* no ranking */ } }
+    return i;
+  },
+  seeking() {
+    if (this.off()) { this.on = null; return; }
+    const from = this.last, to = video.currentTime, back = from - to;
+    if (this.on) {
+      if (P.curSub !== this.on.i) { this.on = null; return; }
+      if (back > 0 && back <= 30.5) { this.on.until = Math.max(this.on.until, from); return; }
+      if (to >= this.on.until || back > 30.5) this.end();
+      return;
+    }
+    if (P.curSub >= 0 || !(back >= 1.5 && back <= 30.5)) return;
+    const i = this.pick(); if (i < 0) return;
+    this.on = { i, until: from };
+    Promise.resolve(selectSub(i, { auto: true })).then(() => { if (this.on && this.on.i === i) toast('Subtitles on until you catch up', 'info', 2200, 'subs'); }).catch(() => { this.on = null; });
+  },
+  tick() {
+    if (video.seeking) return;
+    this.last = video.currentTime;
+    const o = this.on; if (!o) return;
+    if (P.curSub !== o.i) { this.on = null; return; }
+    if (video.currentTime >= o.until) this.end();
+  },
+  end() { const o = this.on; this.on = null; if (o && P.curSub === o.i) selectSub(-1, { auto: true }); },
+  init() {
+    video.addEventListener('seeking', () => { try { this.seeking(); } catch (e) { /* subtitles stay as they are */ } });
+    video.addEventListener('timeupdate', () => this.tick());
+    video.addEventListener('emptied', () => { this.on = null; this.last = 0; });
+  },
+};
+
+const TwoTap = {
+  init() {
+    const st = $('#stage'); if (!st || !TOUCH_UI) return;
+    let t0 = 0, pts = null, moved = 0, two = false;
+    const xy = (e) => Array.from(e.touches).map((t) => [t.clientX, t.clientY]);
+    st.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) { two = true; t0 = performance.now(); pts = xy(e); moved = 0; }
+      else if (e.touches.length > 2) two = false;
+    }, { passive: true });
+    st.addEventListener('touchmove', (e) => {
+      if (!two || !pts || e.touches.length < 2) return;
+      xy(e).forEach(([x, y], k) => { if (pts[k]) moved = Math.max(moved, Math.hypot(x - pts[k][0], y - pts[k][1])); });
+    }, { passive: true });
+    st.addEventListener('touchend', (e) => {
+      if (!two || e.touches.length) return;
+      two = false;
+      if (performance.now() - t0 > 350 || moved > 16 || $('#player').hidden) return;
+      if (e.target && e.target.closest && e.target.closest('button,input,select,a,[role=slider],.pp-ui:not(#pxStats)')) return;
+      e.preventDefault();
+      togglePlay();
+      try { if (typeof wakeHud === 'function') wakeHud(); } catch (x) { /* the controls wake on the next touch */ }
+    });
+  },
+};
+
+const StatsPlus = {
+  N: 60, buf: [], net: [], stalls: 0, seekAt: 0,
+  spark(list, max, label) {
+    if (list.length < 2) return '';
+    const w = 120, h = 22, top = Math.max(max || 0, ...list) || 1;
+    const pts = list.map((v, i) => `${(i / (this.N - 1) * w).toFixed(1)},${(h - 1 - (v / top) * (h - 2)).toFixed(1)}`).join(' ');
+    return `<svg class="pxg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(label)}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  },
+  sample() {
+    let ahead = 0; try { const b = video.buffered; for (let i = 0; i < b.length; i++) if (video.currentTime >= b.start(i) - 0.2 && video.currentTime <= b.end(i)) ahead = b.end(i) - video.currentTime; } catch (e) { /* none */ }
+    this.buf.push(Math.max(0, ahead)); if (this.buf.length > this.N) this.buf.shift();
+    const bw = P.hls && P.hls.bandwidthEstimate ? P.hls.bandwidthEstimate / 1e6 : 0;
+    if (bw) { this.net.push(bw); if (this.net.length > this.N) this.net.shift(); }
+  },
+  init() {
+    if (typeof PxStats === 'undefined') return;
+    video.addEventListener('seeking', () => { this.seekAt = performance.now(); });
+    video.addEventListener('waiting', () => { if (!video.seeking && performance.now() - this.seekAt > 1500 && video.currentTime > 1) this.stalls++; });
+    video.addEventListener('emptied', () => { this.buf = []; this.net = []; this.stalls = 0; });
+    const paint = PxStats.paint.bind(PxStats);
+    PxStats.paint = function () {
+      paint();
+      try {
+        const el = $('#pxStats'); if (!el || el.hidden || $('#player').hidden) return;
+        StatsPlus.sample();
+        const rows = el.querySelectorAll('div');
+        rows.forEach((r) => {
+          const k = r.querySelector('span'); if (!k) return;
+          if (k.textContent === 'Buffered' && StatsPlus.buf.length > 1) r.insertAdjacentHTML('afterend', `<div class="pxg-row">${StatsPlus.spark(StatsPlus.buf, 30, 'Loaded ahead, last minute')}</div>`);
+          if (k.textContent === 'Network' && StatsPlus.net.length > 1) r.insertAdjacentHTML('afterend', `<div class="pxg-row">${StatsPlus.spark(StatsPlus.net, 0, 'Connection speed, last minute')}</div>`);
+        });
+        el.insertAdjacentHTML('beforeend', `<div><span>Stops to load</span><em class="tnum">${StatsPlus.stalls}</em></div>`);
+      } catch (e) { /* the plain stats stay */ }
+    };
+  },
+};
+
+(() => {
+  if (typeof CFG_DEFAULTS === 'object') Object.assign(CFG_DEFAULTS, { rwSubs: false });
+  if (!('rwSubs' in CFG)) CFG.rwSubs = false;
+  RwSubs.init(); TwoTap.init(); StatsPlus.init();
+  try {
+    const sb = secById('subtitles');
+    if (sb) {
+      const rows = sb.rows;
+      sb.rows = () => [...rows(), { key: 'rwSubs', label: 'Subtitles after a short rewind', help: 'With subtitles off, going back 30 seconds or less shows them until the film is back where you were. Missed a line? Go back and read it.', type: 'toggle', get: () => CFG.rwSubs === true, set: (v) => setCfg('rwSubs', v) }];
+    }
+    const plan = typeof SetTidy !== 'undefined' && SetTidy.PLAN;
+    if (plan) (plan.subtitles || []).forEach(([, list]) => { const i = list.indexOf('subAuto'); if (i >= 0 && !list.includes('rwSubs')) list.splice(i + 1, 0, 'rwSubs'); });
+  } catch (e) { /* settings keep their old rows */ }
+})();
+window.MkRwSubs = RwSubs; window.MkStatsPlus = StatsPlus;
+/* ---------------- 3.2 Even loudness ----------------
+   A Sound mode for films and shows mixed too quietly: MKCinema listens to the last few seconds and raises the sound
+   to an even level, up to eight times louder. It never turns anything down, and a limiter stops loud scenes from
+   clipping once the sound is raised. Two levels: Standard (about -24 LUFS, broadcast level) and Loud (about -16 LUFS).
+   The browser player only; the Windows and Android players don't list it yet. */
+const Even = {
+  MODE: { k: 'even', label: 'Even loudness', note: 'Quiet films raised, never lowered', icon: 'audio-waveform', hp: 10, f: 2200, eq: 0, comp: { threshold: -9, knee: 3, ratio: 12, attack: 0.002, release: 0.18 }, makeup: 0 },
+  T: { standard: -24, loud: -16 },
+  t: 0, blocks: [], g: 1, buf: null,
+  lvl() { return CFG.evenLvl === 'loud' ? 'loud' : 'standard'; },
+  /* the raise stage sits first, before the high-pass: the limiter (the compressor of this mode) comes after it */
+  wrapBuild() {
+    if (!window.MkLevel || MkLevel._even) return;
+    const b = MkLevel.build.bind(MkLevel);
+    MkLevel.build = function (ctx, src, n) {
+      let pre = null;
+      try { pre = ctx.createGain(); pre.gain.value = 1; } catch (e) { return b(ctx, src, n); }
+      const shadow = Object.create(n); shadow.hp = pre;
+      b(ctx, src, shadow);
+      if (shadow.ctr) n.ctr = shadow.ctr;
+      pre.connect(n.hp); n.pre = pre;
+    };
+    MkLevel._even = true;
+  },
+  on() { return typeof SoundModes !== 'undefined' && SoundModes.cur().k === 'even' && SoundModes.live() && DSP.n && DSP.n.pre; },
+  start() {
+    if (this.t) return;
+    this.blocks = []; this.g = 1;
+    this.t = setInterval(() => this.step(), 250);
+  },
+  stop() {
+    clearInterval(this.t); this.t = 0; this.blocks = [];
+    const n = typeof DSP !== 'undefined' && DSP.n; if (n && n.pre && DSP.ctx) { const t = DSP.ctx.currentTime; n.pre.gain.cancelScheduledValues(t); n.pre.gain.setTargetAtTime(1, t, 0.15); }
+    this.g = 1;
+  },
+  step() {
+    if (!this.on()) { this.stop(); return; }
+    if (video.paused || video.seeking) return;
+    const n = DSP.n, an = n.an; if (!an) return;
+    if (!this.buf || this.buf.length !== an.fftSize) this.buf = new Float32Array(an.fftSize);
+    an.getFloatTimeDomainData(this.buf);
+    let e = 0; for (let i = 0; i < this.buf.length; i++) e += this.buf[i] * this.buf[i];
+    e /= this.buf.length;
+    const db = 10 * Math.log10(e + 1e-12);
+    // the measurement is taken after the raise stage: take the raise back out to judge the film itself
+    const raw = db - 20 * Math.log10(this.g);
+    if (raw > -60) { this.blocks.push(raw); if (this.blocks.length > 40) this.blocks.shift(); }
+    if (this.blocks.length < 8) return;
+    const mean = 10 * Math.log10(this.blocks.reduce((a, x) => a + Math.pow(10, x / 10), 0) / this.blocks.length);
+    const want = Math.max(1, Math.min(8, Math.pow(10, (this.T[this.lvl()] - mean) / 20)));
+    this.g += (want - this.g) * 0.25;
+    const t = DSP.ctx.currentTime; n.pre.gain.cancelScheduledValues(t); n.pre.gain.setTargetAtTime(this.g, t, 1.2);
+  },
+  html() {
+    const cur = this.lvl();
+    return `<div class="snd-lv ev-lv" role="radiogroup" aria-label="Level"><span class="snd-lv-t">Level</span><span class="ev-b">${[['standard', 'Standard'], ['loud', 'Loud']].map(([k, l]) => `<button type="button" role="radio" data-nav data-evlv="${k}" aria-checked="${k === cur}" class="${k === cur ? 'on' : ''}">${esc(l)}</button>`).join('')}</span></div>`;
+  },
+  init() {
+    if (typeof SoundModes === 'undefined') return;
+    if (typeof CFG_DEFAULTS === 'object') Object.assign(CFG_DEFAULTS, { evenLvl: 'standard' });
+    if (!('evenLvl' in CFG)) CFG.evenLvl = 'standard';
+    this.wrapBuild();
+    if (!SoundModes.LIST.some((x) => x.k === 'even')) SoundModes.LIST.push(this.MODE);
+    const ap = SoundModes.apply.bind(SoundModes);
+    SoundModes.apply = function (instant) {
+      const r = ap(instant);
+      try { if (SoundModes.cur().k === 'even' && DSP.n && DSP.n.pre) Even.start(); else Even.stop(); } catch (e) { /* no graph yet */ }
+      return r;
+    };
+    const ht = SoundModes.html.bind(SoundModes);
+    SoundModes.html = function () {
+      const h = ht(); if (!h) return h;
+      // the Windows and Android players have no such mode yet
+      if (window.MkNative && MkNative.active) return h.replace(/<button[^>]*data-sndm="even"[\s\S]*?<\/button>/, '');
+      if (SoundModes.cur().k !== 'even') return h;
+      const i = h.indexOf('</div>'); return i < 0 ? h + Even.html() : h.slice(0, i + 6) + Even.html() + h.slice(i + 6);
+    };
+    const bd = SoundModes.bind.bind(SoundModes);
+    SoundModes.bind = function (m) {
+      bd(m);
+      $$('[data-evlv]', m).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); setCfg('evenLvl', b.dataset.evlv); Even.blocks = Even.blocks.slice(-8); SoundModes.redraw(); }));
+    };
+    video.addEventListener('emptied', () => { this.blocks = []; });
+  },
+};
+Even.init();
+window.MkEven = Even;
+/* ---------------- 3.2 Title pages: full dates, descriptions you can hide ----------------
+   1) Settings › Appearance › Title pages › Full dates (off): film pages show the whole release date (2 May 2008)
+      and series pages the day the first episode aired, instead of only the year.
+   2) Settings › Appearance › Hide descriptions: four switches, all off. Film pages, series pages, episodes (the
+      episode lists on series pages and in the player) and the featured banner on Home. For people who go in blind. */
+const TitleBits = {
+  KINDS: [['movie', 'On film pages'], ['series', 'On series pages'], ['episode', 'On episodes'], ['banner', 'On the featured banner']],
+  hidden() { const v = CFG.hideDesc; return Array.isArray(v) ? v.filter((k) => this.KINDS.some(([x]) => x === k)) : []; },
+  paint() { const h = this.hidden(), de = document.documentElement; this.KINDS.forEach(([k]) => de.classList.toggle(`mk-hd-${k}`, h.includes(k))); },
+  set(k, on) { const h = this.hidden().filter((x) => x !== k); if (on) h.push(k); setCfg('hideDesc', h); this.paint(); },
+  first(m) {
+    if (!m) return '';
+    if (m.type !== 'series') return m.released || '';
+    const v = (m.videos || []).filter((x) => Number(x.season) > 0 && (x.released || x.firstAired)).map((x) => x.released || x.firstAired).sort()[0];
+    return v || m.released || '';
+  },
+  date(m) {
+    const d = this.first(m); if (!d) return '';
+    const x = new Date(d); if (isNaN(x)) return '';
+    const day = x.toLocaleDateString(appLocale(), { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    if (m.type !== 'series') return day;
+    const r = String(m.releaseInfo || '').match(/[–-]\s*(\d{4})?\s*$/);
+    return r ? `${day}–${r[1] || ''}` : day;
+  },
+  after() {
+    const panel = $('#detailPanel'), m = typeof D !== 'undefined' && D.meta; if (!panel || !m) return;
+    panel.dataset.mtype = m.type === 'series' ? 'series' : 'movie';
+    if (CFG.fullDate !== true) return;
+    const y = yearOf(m); if (!y) return;
+    const full = this.date(m); if (!full) return;
+    const sp = Array.from(panel.querySelectorAll('.metaline > span')).find((s) => s.textContent === y);
+    if (sp) { sp.textContent = full; sp.classList.add('ml-date'); }
+  },
+  init() {
+    if (typeof CFG_DEFAULTS === 'object') Object.assign(CFG_DEFAULTS, { fullDate: false, hideDesc: [] });
+    if (!('fullDate' in CFG)) CFG.fullDate = false;
+    if (!Array.isArray(CFG.hideDesc)) CFG.hideDesc = [];
+    this.paint();
+    if (typeof CFG_HOOKS !== 'undefined') CFG_HOOKS.push((k) => { if (k === 'hideDesc') this.paint(); });
+    const rd = renderDetail;
+    renderDetail = function () { const r = rd.apply(this, arguments); try { TitleBits.after(); } catch (e) { /* the page stays as drawn */ } return r; };
+    const redraw = () => { try { if (!$('#detail').hidden && D.meta) renderDetail(); } catch (e) { /* drawn next time */ } };
+    try {
+      const ap = secById('appearance');
+      if (ap) {
+        const rows = ap.rows;
+        ap.rows = () => [...rows(),
+          { group: 'Title pages' },
+          { key: 'fullDate', label: 'Full dates', help: 'Film pages show the whole release date, and series pages the day the first episode aired, instead of only the year.', type: 'toggle', get: () => CFG.fullDate === true, set: (v) => { setCfg('fullDate', v); redraw(); } },
+          { group: 'Hide descriptions' },
+          ...this.KINDS.map(([k, label]) => ({ key: `hd-${k}`, label, help: k === 'episode' ? 'Episode lists on series pages and in the player show only the title.' : k === 'banner' ? 'The featured banner on Home shows the title without its story.' : 'The story under the title is hidden. About this title still shows it.', type: 'toggle', get: () => TitleBits.hidden().includes(k), set: (v) => TitleBits.set(k, v) }))];
+      }
+    } catch (e) { /* settings keep their old rows */ }
+  },
+};
+TitleBits.init();
+window.MkTitleBits = TitleBits;
+/* ---------------- 3.2 Menus, links and the guide ----------------
+   1) Settings › Appearance › Layout › Top menu style: Floating (the bar as it was), Tabline (words with a gold line
+      under the page you are on, no box) or Full width (a solid bar from edge to edge). Computers, tablets and TVs
+      that use the top menu; phones keep their own menus.
+   2) Links that open a page: #settings (or #settings/subtitles and any other section), #search=words, #title=movie/tt0371746,
+      #live and #library. They work from bookmarks, the home-screen app's shortcuts and other apps. A link only ever
+      opens a page: nothing plays without a press.
+   3) TV guide: hold the remote's up or down arrow and it moves a page of channels at a time, at a steady pace. */
+const BarStyle = {
+  LIST: [['float', 'Floating'], ['tabline', 'Tabline'], ['solid', 'Full width']],
+  cur() { return ['tabline', 'solid'].includes(CFG.barStyle) ? CFG.barStyle : 'float'; },
+  paint() { const de = document.documentElement, c = this.cur(); de.classList.toggle('mk-bar-tabline', c === 'tabline'); de.classList.toggle('mk-bar-solid', c === 'solid'); },
+  init() {
+    if (typeof CFG_DEFAULTS === 'object') Object.assign(CFG_DEFAULTS, { barStyle: 'float' });
+    if (!('barStyle' in CFG)) CFG.barStyle = 'float';
+    this.paint();
+    if (typeof CFG_HOOKS !== 'undefined') CFG_HOOKS.push((k) => { if (k === 'barStyle') this.paint(); });
+    try {
+      const ap = secById('appearance');
+      if (ap) {
+        const rows = ap.rows;
+        ap.rows = () => {
+          const r = rows(), row = { key: 'barStyle', label: 'Top menu style', help: 'Floating is the bar as it always was. Tabline shows the page names with a gold line under the one you are on. Full width runs a solid bar from edge to edge. Phones keep their own menus.', type: 'seg', options: this.LIST, get: () => this.cur(), set: (v) => { setCfg('barStyle', v); this.paint(); } };
+          const i = r.findIndex((x) => x && x.key === 'uiScale');
+          if (i >= 0) r.splice(i, 0, row); else r.push(row);
+          return r;
+        };
+      }
+    } catch (e) { /* settings keep their old rows */ }
+  },
+};
+BarStyle.init();
+
+const PageLinks = {
+  RE: /^#(settings(\/[a-z]+)?|search(=.*)?|title=(movie|series|tv)\/[\w:.%-]{1,120}|live|library|watchlist)$/,
+  wait(fn, n = 0) { if ((!S.booted || document.body.classList.contains('intro-on')) && n < 40) { setTimeout(() => this.wait(fn, n + 1), 250); return; } setTimeout(fn, 0); },
+  handle() {
+    const h = location.hash; if (!this.RE.test(h)) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    const v = h.slice(1);
+    this.wait(() => {
+      if (v.startsWith('settings')) { const sec = v.split('/')[1]; try { openSettings(sec && secById(sec) ? sec : undefined); } catch (e) { openSettings(); } }
+      else if (v.startsWith('search')) { let q = ''; try { q = decodeURIComponent(v.slice(7)).slice(0, 120); } catch (e) { q = ''; } openPalette(q); }
+      else if (v.startsWith('title=')) { const [type, raw] = v.slice(6).split('/'); let id = ''; try { id = decodeURIComponent(raw); } catch (e) { return; } openDetail({ id, type, name: '' }); }
+      else if (v === 'live') go('tv');
+      else if (v === 'watchlist' || v === 'library') go('library');
+    });
+    return true;
+  },
+  init() {
+    if (typeof Deep !== 'undefined') { const h = Deep.handle.bind(Deep); Deep.handle = async function () { if (PageLinks.handle()) return; return h(); }; }
+    // a link opened while the app is already open arrives as a history step: take it before Back handling sees it
+    addEventListener('popstate', (e) => { if (this.RE.test(location.hash)) { e.stopImmediatePropagation(); this.handle(); } }, true);
+    addEventListener('hashchange', () => this.handle());
+    // the app opened by a link from outside (a bookmark or a home-screen shortcut): runs once it has started
+    this.handle();
+  },
+};
+PageLinks.init();
+
+const GuidePage = {
+  last: 0,
+  init() {
+    addEventListener('keydown', (e) => {
+      if (!e.repeat || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+      const a = document.activeElement, grid = a && a.closest && a.closest('.epg-grid'); if (!grid) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const now = performance.now(); if (now - this.last < 220) return; this.last = now;
+      const rows = Array.from(grid.querySelectorAll('.epg-row')), at = rows.findIndex((r) => r.contains(a)); if (at < 0) return;
+      const rh = rows[0].getBoundingClientRect().height || 60, sc = grid.closest('.epg-scroll');
+      const vh = Math.min(innerHeight, sc && sc.clientHeight > rh * 2 ? sc.clientHeight : innerHeight);
+      const page = Math.max(3, Math.floor(vh / rh) - 1);
+      const to = Math.max(0, Math.min(rows.length - 1, at + (e.key === 'ArrowDown' ? page : -page))); if (to === at) return;
+      const ax = a.getBoundingClientRect(), cx = ax.left + ax.width / 2;
+      const opts = Array.from(rows[to].querySelectorAll('[data-nav]'));
+      const pick = opts.sort((p, q) => { const r1 = p.getBoundingClientRect(), r2 = q.getBoundingClientRect(); return Math.abs(r1.left + r1.width / 2 - cx) - Math.abs(r2.left + r2.width / 2 - cx); })[0];
+      if (!pick) return;
+      try { Nav.focus(pick, true); } catch (x) { pick.focus(); }
+      pick.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }, true);
+  },
+};
+GuidePage.init();
+window.MkPageLinks = PageLinks; window.MkBarStyle = BarStyle;
 </script>
 <script id="mk-2952-smooth">/* 2.95.2 smooth sources: the title page Streams list and the player's Sources panel step one row at a time with the
    remote, and picking another source in the MKCinema Player (Android app) swaps the film without tearing the picture down */

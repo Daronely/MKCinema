@@ -200,7 +200,7 @@ const Usage = {
   q: new Map(), stack: [], lastIn: 0, party: null, started: false,
   HOSTS: /^(mkcinema\.pages\.dev|app\.mkcinema\.app)$/,
   SENS: /name|key|url|token|pin|code|pass|mail|addon|secret|host|server|proxy|list|ip$|user|id$|word|text|term|note|label|nick|title|query|search|bio|msg|tag|phrase/i,
-  on() { try { return CFG.anonStats !== false && this.HOSTS.test(location.hostname); } catch (e) { return false; } },
+  on() { try { return CFG.anonStats !== false && !navigator.webdriver && this.HOSTS.test(location.hostname); } catch (e) { return false; } }, // 3.1.2: test browsers are not counted
   clean(k) { return String(k == null ? '' : k).replace(/[^A-Za-z0-9_.:=/+-]/g, '_').slice(0, 64); },
   add(ev, k, n = 1, secs = 0) {
     if (!this.on()) return;
@@ -290,6 +290,7 @@ const Usage = {
   },
   rowKind(sec) {
     const rk = sec.dataset.rk || '';
+    const cur = sec.dataset.curate || ''; if (/^[a-z0-9]{2,20}$/.test(cur)) return `cur:${cur}`; // 3.1.2
     if (rk.startsWith('cat:')) { const t = rk.slice(4).split('/')[1]; return `cat:${/^[a-z]{2,12}$/.test(t || '') ? t : 'other'}`; }
     if (rk && /^[a-z][a-z0-9_-]{1,30}$/i.test(rk)) return rk;
     if (sec.id && /^[A-Za-z_-]{2,30}$/.test(sec.id)) return sec.id;

@@ -2,7 +2,10 @@
 """Draws stats.svg from the repository's real numbers on GitHub.
 
 Run by .github/workflows/readme-stats.yml, which publishes the card to the
-readme-assets branch. Every number comes from the GitHub API at run time.
+readme-assets branch, together with downloads.json (a shields.io endpoint for
+the README's downloads badge). Numbers are read at run time: release, commits and
+GitHub release downloads from the GitHub API, website downloads (mkcinema.app
+download links) from the public totals the website's "Live now" box uses.
 
     GITHUB_REPOSITORY=owner/name GITHUB_TOKEN=... python3 stats.py out/stats.svg
 """
@@ -32,7 +35,24 @@ while True:
     if len(batch) < 100:
         break
     page += 1
-downloads = sum(a["download_count"] for r in releases for a in r.get("assets", []))
+# App files only: checksum lists and update manifests are not downloads of the app
+gh_downloads = sum(a["download_count"] for r in releases for a in r.get("assets", [])
+                   if not re.search(r"release\.json|SHA256", a["name"], re.I))
+
+# Website downloads: public read-only totals (no per-person data), refreshed every 6 hours
+SUPABASE = os.environ.get("MKC_STATS_URL", "https://wogffhgdixgrayowewnf.supabase.co")
+ANON_KEY = os.environ.get("MKC_STATS_KEY", "sb_publishable_ZpiFwB_oM579GwCunYpHWg_jelRazT-")  # public key, also in the web app
+site_downloads = None
+try:
+    req = urllib.request.Request(SUPABASE + "/rest/v1/rpc/mkc_public_stats", data=b"{}", method="POST",
+                                 headers={"apikey": ANON_KEY, "Content-Type": "application/json",
+                                          "User-Agent": "mkcinema-readme-stats"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        site_downloads = int(json.load(r)["site_downloads"])
+except Exception as e:  # keep the card working with GitHub numbers alone
+    print(f"::warning::website downloads unavailable: {e}")
+downloads = gh_downloads + (site_downloads or 0)
+dl_label = "TOTAL DOWNLOADS" if site_downloads is not None else "GITHUB DOWNLOADS"
 latest = next((r for r in releases if not r["draft"] and not r["prerelease"]), None)
 _, h = api("/commits?per_page=1")
 m = re.search(r'page=(\d+)>; rel="last"', h.get("Link", ""))
@@ -51,7 +71,7 @@ def short(n):
 
 tiles = [
     ("i-play", "LATEST RELEASE", latest["tag_name"] if latest else "soon"),
-    ("i-down", "APP DOWNLOADS", short(downloads)),
+    ("i-down", dl_label, f"{downloads:,}" if downloads < 100_000 else short(downloads)),
     ("i-sync", "COMMITS", short(commits)),
     ("i-tv", "PLATFORMS", "8"),
 ]
@@ -71,10 +91,10 @@ for i, (icon, label, value) in enumerate(tiles):
 </g>''')
 
 stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y").upper()
-foot = g.SANS_MD.path(f"RELEASE, DOWNLOADS AND COMMITS LIVE FROM THE GITHUB API  ·  {stamp}", 11, W / 2, 202, track=0.26, anchor="middle")
+foot = g.SANS_MD.path((f"WEBSITE + GITHUB DOWNLOADS, RELEASE AND COMMITS, UPDATED EVERY 6 HOURS  ·  {stamp}" if site_downloads is not None else f"RELEASE, DOWNLOADS AND COMMITS LIVE FROM THE GITHUB API  ·  {stamp}"), 11, W / 2, 202, track=0.26, anchor="middle")
 svg = f'''
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img"
- aria-label="Latest release {latest['tag_name'] if latest else 'none'}, {downloads} app downloads, {commits} commits, 8 platforms">
+ aria-label="Latest release {latest['tag_name'] if latest else 'none'}, {downloads} downloads, {commits} commits, 8 platforms">
 <title>MKCinema on GitHub</title>
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171a"/><stop offset="1" stop-color="#080809"/></linearGradient>
@@ -88,4 +108,7 @@ svg = re.sub(r">\s+<", "><", svg.strip())
 os.makedirs(os.path.dirname(os.path.abspath(OUT_PATH)), exist_ok=True)
 with open(OUT_PATH, "w", encoding="utf-8") as fh:
     fh.write(svg + "\n")
-print(f"stars={repo['stargazers_count']} downloads={downloads} commits={commits} latest={latest and latest['tag_name']}")
+# shields.io endpoint for the README badge, written next to the card
+with open(os.path.join(os.path.dirname(os.path.abspath(OUT_PATH)), "downloads.json"), "w", encoding="utf-8") as fh:
+    json.dump({"schemaVersion": 1, "label": "downloads", "message": f"{downloads:,}", "color": "2ea44f"}, fh)
+print(f"site_downloads={site_downloads} gh_downloads={gh_downloads} stars={repo['stargazers_count']} downloads={downloads} commits={commits} latest={latest and latest['tag_name']}")

@@ -2,6 +2,18 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.2.0 (2026-11-29)
+
+- Downloads on iPhone and iPad: save films and episodes in the app and watch them with no internet (keep MKCinema open while it downloads).
+- Subtitles after a short rewind: with subtitles off, go back 30 seconds or less and they show until you catch up.
+- Even loudness: a new sound mode raises quietly mixed films to an even level and never turns anything down.
+- Top menu style: Floating, Tabline or Full width.
+- Hide descriptions on film pages, series pages, episodes or the banner.
+- Full release dates on title pages, and links that open Settings, Search, a title, Live TV or Library, with home-screen shortcuts.
+- Two-finger tap to pause on phones, playback stats with graphs, and the TV guide pages through channels when you hold the arrow.
+- A smaller Download sheet on phones, and names with special characters show correctly.
+- Website: 327 features listed.
+
 ## Web app 3.1.0 (2026-11-29)
 
 - Sound strength: Clear voices and Night each have five steps, and Clear voices lifts the dialogue channel of surround sound.

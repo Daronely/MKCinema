@@ -1,0 +1,25 @@
+
+/* 3.0.5 sheet compact: the Download sheet was roomier than the app's other menus (58 px rows, a 3rd line per source) */
+#dlSheet .dls{max-height:min(70vh,560px);border-radius:18px 18px 0 0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#dlSheet .dls-grab{width:34px;height:4px;margin:6px auto 0}
+#dlSheet .dls-top{padding:4px 8px 2px 16px;gap:8px}
+#dlSheet .dls-top .dl-pop-h{font-size:calc(11px * var(--ts,1));letter-spacing:.07em}
+#dlSheet .dls-top .ibtn{width:32px;height:32px}
+#dlSheet .dls-top .ibtn svg{width:15px;height:15px}
+#dlSheet .dls-body{padding:0 6px}
+#dlSheet .dlx-where{padding:0 10px 8px;margin:0 4px 4px;gap:6px}
+#dlSheet .dlx-where small,#dlSheet .dls-keep{font-size:calc(12px * var(--ts,1))}
+#dlSheet .dls-list{gap:0}
+#dlSheet .dls-list button{min-height:0;padding:8px 10px;gap:10px;font-size:calc(13.5px * var(--ts,1))}
+#dlSheet .dls-list button>svg{width:15px;height:15px;flex:none;opacity:.8}
+#dlSheet .dls-list button>span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+#dlSheet .dls-list button>span>b{display:block;overflow:hidden;text-overflow:ellipsis}
+#dlSheet .dls-list button>span>small{display:inline;font-size:calc(12px * var(--ts,1))}
+#dlSheet .dls-list button>span>.dlx-fit{display:inline;margin:0 0 0 8px;font-size:calc(12px * var(--ts,1))}
+#dlSheet .dls-prog{padding:6px 10px 2px;gap:5px}
+#dlSheet .dls-prog b{font-size:calc(14px * var(--ts,1))}
+#dlSheet .dls-prog .dl-bar{height:4px}
+#dlSheet .dls-act{padding:10px 10px 2px;gap:8px}
+#dlSheet .dls-msg{margin:0 10px 6px;padding:8px 10px}
+#dlSheet .dls-wait{padding:14px 10px 16px}
+@media (min-width:721px) and (pointer:fine){#dlSheet .dls{max-width:420px;border-radius:16px}}

@@ -50,6 +50,20 @@ function* children(u, p, end) {
   }
 }
 
+/* 3.0.5 iPhone downloads: a film saved on this device arrives as a Blob with its own address; reads of that address
+   are answered from the Blob (206 + Content-Range, as a server would), everything else goes to the network */
+const LocalFiles = new Map();
+const netFetch = self.fetch.bind(self);
+self.fetch = function (u, o) {
+  const b = LocalFiles.get(String(u));
+  if (!b) return netFetch(u, o);
+  const h = (o && o.headers) || {}, m = String(h.Range || h.range || '').match(/bytes=(\d+)-(\d*)/), size = b.size;
+  const a = m ? Number(m[1]) : 0, z = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (a >= size) return Promise.resolve(new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } }));
+  const part = b.slice(a, z + 1);
+  return Promise.resolve(new Response(part, { status: m ? 206 : 200, headers: { 'content-range': `bytes ${a}-${z}/${size}`, 'content-length': String(part.size), 'accept-ranges': 'bytes', 'content-type': b.type || 'video/x-matroska' } }));
+};
+
 /* ---------------- Network: Range reads straight from the host (MKCinema never proxies video) ---------------- */
 const Net = {
   url: '', headers: {}, size: 0,
@@ -1246,6 +1260,7 @@ self.onmessage = async (e) => {
   const m = e.data || {};
   try {
     if (m.op === 'open') {
+      if (m.blob) LocalFiles.set(String(m.url), m.blob);
       try { const info = await probe(m.url, m.headers); post({ op: 'info', info }); }
       catch (err) { post({ op: 'fail', reason: err.message || String(err), container: err.container || '' }); }
     } else if (m.op === 'start' || m.op === 'seek' || m.op === 'audio') {

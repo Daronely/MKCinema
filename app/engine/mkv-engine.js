@@ -86,7 +86,7 @@
 
     wants(s) {
       if (window.MkNative && MkNative.wants(s)) return false; // 2.70: the native player plays it as it is
-      if (!this.ok || CFG.engine === false || !s || s._local || !s.url || s._engNo || IS_TV) return false;
+      if (!this.ok || CFG.engine === false || !s || (s._local && !s._blob) || !s.url || s._engNo || IS_TV) return false;
       const bh = s.behaviorHints || {};
       if (bh.proxyHeaders || CFG.alwaysProxy || s._cors === 'proxy' || s._audioTry) return false;
       if (/\.m3u8(\?|$)/i.test(s.url) || !/^https?:/i.test(s.url)) return false;
@@ -159,7 +159,7 @@
           const t = setTimeout(() => res({ fail: 'the host took too long to answer' }), 7000);
           w.onmessage = (e) => { const m = e.data || {}; if (m.op === 'info') { clearTimeout(t); res(m.info); } if (m.op === 'fail') { clearTimeout(t); res({ fail: m.reason, container: m.container }); } };
           w.onerror = () => { clearTimeout(t); res({ fail: 'the engine could not start' }); };
-          w.postMessage({ op: 'open', url, headers: (bh.proxyHeaders && bh.proxyHeaders.request) || {} });
+          w.postMessage({ op: 'open', url, headers: (bh.proxyHeaders && bh.proxyHeaders.request) || {}, blob: (url === stream.url && stream._blob) || null });
         });
       };
       const isBlocked = (f) => /Failed to fetch|NetworkError|Load failed|network/i.test(f || '');

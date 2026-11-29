@@ -8,6 +8,15 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.2.0', date: '2026-11-29', items: [
+    ['new', 'Downloads on iPhone and iPad', 'Save films and episodes in the app and watch them with no internet. Keep MKCinema open while it downloads.'],
+    ['new', 'Subtitles after a short rewind', 'With subtitles off, go back 30 seconds or less and they show until you catch up. Settings › Subtitles.'],
+    ['new', 'Even loudness', 'A new sound mode raises quietly mixed films to an even level and never turns anything down.'],
+    ['new', 'Top menu style', 'Floating, Tabline or Full width, in Settings › Appearance.'],
+    ['new', 'Hide descriptions', 'Go in blind: hide the story on film pages, series pages, episodes or the banner.'],
+    ['better', 'Title pages and links', 'Full release dates on title pages, and links that open Settings, Search, a title, Live TV or Library.'],
+    ['better', 'Small improvements', 'Two-finger tap to pause on phones, stats with graphs, and the TV guide pages through channels when you hold the arrow.'],
+  ] },
   { v: '3.1.0', date: '2026-11-29', items: [
     ['new', 'Sound strength', 'Clear voices and Night now have five steps. Clear voices also lifts the dialogue channel of surround sound.'],
     ['new', 'Ratings grid', 'Series pages show every episode as a coloured square by viewer score. Press one to open it.'],

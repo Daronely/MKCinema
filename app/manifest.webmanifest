@@ -38,6 +38,45 @@
   ],
   "shortcuts": [
     {
+      "name": "Search",
+      "short_name": "Search",
+      "description": "Find a film, series or person",
+      "url": "./#search",
+      "icons": [
+        {
+          "src": "icon-192.png?v=25",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Library",
+      "short_name": "Library",
+      "description": "Your watchlist and what you are watching",
+      "url": "./#library",
+      "icons": [
+        {
+          "src": "icon-192.png?v=25",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Live TV",
+      "short_name": "Live TV",
+      "description": "Channels and the guide",
+      "url": "./#live",
+      "icons": [
+        {
+          "src": "icon-192.png?v=25",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Phone remote",
       "short_name": "Remote",
       "description": "Use this phone as a remote for MKCinema on your TV",

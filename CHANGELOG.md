@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.0.2 (2026-11-28)
+
+- Smoother Back on phones.
+
 ## Web app 3.0.1 (2026-11-28)
 
 - Highest rated: Movies and Series have a Sort menu that lists titles by viewer score, best first, overall or inside any genre and year.

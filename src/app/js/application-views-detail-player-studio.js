@@ -2489,6 +2489,8 @@ function back() {
   if (!$('#settings').hidden) { closeLayer('settings'); return; }
   if (!$('#addons').hidden) { closeLayer('addons'); if (S.view === 'home') renderHome(); return; }
   if (!$('#detail').hidden) { closeLayer('detail'); return; }
+  /* 3.0.2 back closes card */ // phones and computers: with nothing else open, Back closes the floating card first, as on TVs
+  if (!IS_TV && $('#player').hidden) { const c = $('.sup-ask, .focus-ask'); if (c) { c.remove(); return; } }
 }
 /* Android TV app 1.2 hands Back to the page only while an element with a known id shows; #remote is one of them and is
    otherwise unused, so whichever floating prompt is on screen carries it and Back closes that prompt, not the app. */

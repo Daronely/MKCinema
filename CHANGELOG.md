@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.2.3 (2026-11-29)
+
+- Smoother playback: when a source can't start, MKCinema now explains why and keeps everything inside the app.
+
 ## Web app 3.2.2 (2026-11-29)
 
 - Title pages hold still while full details load.

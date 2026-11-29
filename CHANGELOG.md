@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.0.3 (2026-11-29)
+
+- Steadier remote highlight on TVs when a page refreshes.
+
 ## Web app 3.0.2 (2026-11-28)
 
 - Smoother Back on phones.

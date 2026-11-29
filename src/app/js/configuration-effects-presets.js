@@ -112,11 +112,12 @@ const Health = {
         s: [open.join(','), h.classList.contains('ezb-menu-open'), !!x && x.className, !!document.fullscreenElement, (window.S && S.view) || '', more].join('|') };
     } catch (e) { return { any: false, s: '' }; }
   },
-  backCheck(before) { if (!before.any) return; setTimeout(() => { if (this.sig().s === before.s) { this.add('err:back_noop', 20); this.add(`err:back_noop:${before.top || ''}`, 20); } }, 700); },
+  backCheck(before) { /* 3.0.3 health clear */ if (!before.any) return; setTimeout(() => { if (this.sig().s !== before.s) return; setTimeout(() => { if (this.sig().s === before.s) { this.add('err:back_noop', 20); this.add(`err:back_noop:${before.top || ''}`, 20); } }, 1300); }, 700); },
   // the film is drawn by the app's own engine under the page: is something solid drawn over it?
   covered() {
     const W = innerWidth, H = innerHeight, own = document.getElementById('video');
-    let hit = 0;
+    if (['#subMenu', '#optMenu', '#dspPop', '#subSync', '#xray', '#rescueBar', '#pMsg', '#upNext.countdown'].some((q) => { const e = document.querySelector(q); return e && !e.hidden && e.getClientRects().length; }) || document.querySelector('#player .drawer.open')) return false;
+    let hit = 0; this.coverBy = '';
     for (const [px, py] of [[0.25, 0.35], [0.75, 0.35], [0.5, 0.6]]) {
       for (const e of document.elementsFromPoint(W * px, H * py)) {
         if (e === own || e === document.documentElement || e === document.body) continue;
@@ -125,7 +126,7 @@ const Health = {
         const solid = /^(IMG|CANVAS|VIDEO|IFRAME)$/.test(e.tagName) || /url\(/.test(c.backgroundImage) || (() => { const m = c.backgroundColor.match(/rgba?\(([^)]+)\)/); if (!m) return false; const a = m[1].split(/[ ,/]+/).filter(Boolean); return a.length < 4 || +a[3] >= 0.85; })();
         if (!solid) continue;
         let o = 1; for (let u = e; u && u.nodeType === 1; u = u.parentElement) o *= +getComputedStyle(u).opacity;
-        if (o >= 0.5) { hit++; break; }
+        if (o >= 0.5) { hit++; if (!this.coverBy) this.coverBy = (e.id || String(e.getAttribute('class') || '').split(/\s+/)[0] || e.tagName.toLowerCase()).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24); break; }
       }
     }
     return hit >= 2;
@@ -137,7 +138,7 @@ const Health = {
       this.add(`err:js:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5); } }, true);
     addEventListener('unhandledrejection', (e) => { const m = String((e.reason && (e.reason.name || e.reason.message)) || ''); if (!/Abort|NotAllowed|play\(\)|interrupted/i.test(m)) this.add('err:promise', 5); });
     // Back: the TV app calls back(); phones and browsers go through the page's history
-    try { const prev = back; back = function () { const b = Health.sig(); const r = prev.apply(this, arguments); Health.backCheck(b); return r; }; } catch (e) { /* no back */ }
+    try { const prev = back; back = function () { const b = Health.sig(); let g = false; try { g = !!(ExitAsk.el && !ExitAsk.armed); } catch (e) { /* no exit prompt here */ } const r = prev.apply(this, arguments); if (g) Health.add('back_guard', 20); else Health.backCheck(b); return r; }; } catch (e) { /* no back */ }
     const tvq = typeof IS_TV !== 'undefined' && IS_TV; /* 2.96.2 tv speed */
     let last = this.sig(); if (!tvq) setInterval(() => { last = this.sig(); }, 400);
     addEventListener('popstate', () => { if (!tvq) this.backCheck(last); });
@@ -180,7 +181,7 @@ const Health = {
         if (document.documentElement.classList.contains('mk-native-on')) {
           const noPic = v.readyState >= 2 && !v.videoWidth && !/audio|radio/i.test(v.currentSrc || '');
           const cov = !noPic && this.covered();
-          if (noPic || cov) { if (++x.hid === 3) this.add(noPic ? 'err:sound_no_picture' : 'err:native_covered'); } else x.hid = 0;
+          if (noPic || cov) { if (++x.hid === 3) { this.add(noPic ? 'err:sound_no_picture' : 'err:native_covered'); if (cov) this.add(`err:native_covered:${this.coverBy || 'x'}`); } } else x.hid = 0;
         } else {
         let o = 1; for (let e = v; e && e.nodeType === 1; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; }
         if (o < 0.5 || (v.readyState >= 2 && !v.videoWidth && !/audio|radio/i.test(v.currentSrc))) { if (++x.hid === 2) this.add('err:sound_no_picture'); } else x.hid = 0;

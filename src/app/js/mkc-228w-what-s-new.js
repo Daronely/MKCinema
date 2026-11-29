@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.2.1', date: '2026-11-29', items: [
+    ['better', 'Feels more like an app', 'Smoother scrolling on Home, swipe from the left edge to go back on iPhone and iPad, and no stray text highlighting, image dragging or zooming.'],
+  ] },
   { v: '3.2.0', date: '2026-11-29', items: [
     ['new', 'Downloads on iPhone and iPad', 'Save films and episodes in the app and watch them with no internet. Keep MKCinema open while it downloads.'],
     ['new', 'Subtitles after a short rewind', 'With subtitles off, go back 30 seconds or less and they show until you catch up. Settings › Subtitles.'],

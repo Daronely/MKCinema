@@ -117,9 +117,10 @@ function recorder() {
     const r = { t: performance.now() - t0, app: vis(app), det: vis(det), sheet: vis(es), parts: {}, anim: 0, still: '', panel: -1, ptop: 0, draws: window.__ocDraws || 0 };
     const pnl = es && es.querySelector('.ep-sheet');
     if (pnl && (!es.hidden || es.classList.contains('leaving')) && getComputedStyle(es).display !== 'none') { r.panel = vis(pnl); const b = pnl.getBoundingClientRect(); r.ptop = Math.round(b.top + b.left); }
+    // a picture that has just arrived is still marked d-wait until its load event runs (a frame later); it shows with the page from then on
     // layout position (offsets, not transforms): an intended glide or the logo's own entrance is not a jump
     const pos = (e) => { let x = 0, y = 0; for (let n = e; n; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x, y }; };
-    for (const [k, s] of Object.entries(PARTS)) { const e = document.querySelector(s); if (e && e.getClientRects().length) { const q = pos(e); r.parts[k] = { o: vis(e), y: q.y, x: q.x, wait: e.tagName === 'IMG' && !(e.complete && e.naturalWidth) }; } }
+    for (const [k, s] of Object.entries(PARTS)) { const e = document.querySelector(s); if (e && e.getClientRects().length) { const q = pos(e); r.parts[k] = { o: vis(e), y: q.y, x: q.x, wait: e.tagName === 'IMG' && (!(e.complete && e.naturalWidth) || (e.classList.contains('d-wait') && performance.now() - (e.__ocDone || (e.__ocDone = performance.now())) < 150)) }; } }
     r.open = !!(es && !es.hidden);
     if (r.sheet > 0.05 && r.open) {
       try { const an = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#detailPanel')); r.anim = an.length; r.animOn = an.slice(0, 4).map((a) => `${a.animationName || a.transitionProperty || 'script'} on ${a.effect.target.id || String(a.effect.target.className).slice(0, 30)}`).join(', '); } catch (e) { r.anim = 0; }

@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://app.mkcinema.app"><img alt="Open the web app" src="https://img.shields.io/badge/open-app.mkcinema.app-d8c29a?style=flat-square"></a>
   <a href="https://github.com/itbelikethatbruh/MKCinema/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/itbelikethatbruh/MKCinema?style=flat-square&label=release"></a>
-  <a href="https://github.com/itbelikethatbruh/MKCinema/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/itbelikethatbruh/MKCinema/total?style=flat-square&label=downloads&color=2ea44f"></a>
+  <a href="#get-mkcinema"><img alt="Total downloads, website and GitHub" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fitbelikethatbruh%2FMKCinema%2Freadme-assets%2Fdownloads-badge.json&style=flat-square"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-Web%20%7C%20Android%20%7C%20TV%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-2ea44f?style=flat-square">
   <a href="https://github.com/itbelikethatbruh/MKCinema/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/itbelikethatbruh/MKCinema?style=flat-square&label=stars&color=d8c29a"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square"></a>

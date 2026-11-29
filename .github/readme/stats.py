@@ -33,6 +33,11 @@ while True:
         break
     page += 1
 downloads = sum(a["download_count"] for r in releases for a in r.get("assets", []))
+# website + GitHub, from downloads.py (the count job) when it ran first
+try:
+    downloads = int(json.load(open(os.environ.get("DOWNLOADS_JSON", "")))["total"])
+except Exception:
+    pass
 latest = next((r for r in releases if not r["draft"] and not r["prerelease"]), None)
 _, h = api("/commits?per_page=1")
 m = re.search(r'page=(\d+)>; rel="last"', h.get("Link", ""))

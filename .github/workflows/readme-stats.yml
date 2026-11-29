@@ -3,6 +3,8 @@ name: README stats
 # Draws the README's live images and publishes them to the readme-assets
 # branch, so main never gets bot commits:
 # - stats.svg: latest release, app downloads and commits from the GitHub API
+# - downloads.json / downloads-badge.json: total downloads, GitHub releases plus the
+#   files the website serves itself (a running total, see .github/readme/downloads.py)
 # - marquee.svg: "Now showing", a major 2025-2026 film, a new one each day
 #
 # Security: actions are pinned to full commit SHAs, pip and npm installs are pinned
@@ -28,7 +30,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Counts downloads with the standard library only, so the Cloudflare token never meets third-party code.
+  # CF_API_TOKEN (secret, "Zone > Analytics > Read" for mkcinema.app) and CF_ZONE_ID (variable) are optional:
+  # without them the website part keeps its last total and only the GitHub part moves.
+  count:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/readme/downloads.py
+          sparse-checkout-cone-mode: false
+      - name: Count downloads
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ZONE_ID: ${{ vars.CF_ZONE_ID }}
+        run: python3 .github/readme/downloads.py "$RUNNER_TEMP/dl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: downloads
+          path: ${{ runner.temp }}/dl/*.json
+          retention-days: 1
+          if-no-files-found: error
+
   draw:
+    needs: count
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,10 +78,15 @@ jobs:
           check fontsource-fraunces-5.3.0.tgz LEHTOBiZufQzAvnAe2rZ8ZknbDS28Q9kzwb0L+gZJEmjLGr8hhZ/5NuHXwDuHBWhVXYoiGGXmrb0H6Ko/RrHTg==
           check fontsource-space-grotesk-5.3.0.tgz ksnGizDPXIDuvqcTYTSrmZ+evx9sDlS8rp7+42BQ7wU+spt3twEoXfbJz672C+5CLg6VeUQwRy5RXshWb67LcQ==
           for f in *.tgz; do mkdir -p "${f%.tgz}" && tar xzf "$f" -C "${f%.tgz}" --strip-components 1; done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: downloads
+          path: ${{ runner.temp }}/dl
       - name: Draw the images
         working-directory: .github/readme
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          DOWNLOADS_JSON: ${{ runner.temp }}/dl/downloads.json
         run: |
           python3 stats.py "$RUNNER_TEMP/out/stats.svg"
           python3 marquee.py "$RUNNER_TEMP/out/marquee.svg"
@@ -64,7 +98,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: draw
+    needs: [count, draw]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,16 +107,21 @@ jobs:
         with:
           name: readme-images
           path: ${{ runner.temp }}/out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: downloads
+          path: ${{ runner.temp }}/out
       - name: Publish to readme-assets
         working-directory: ${{ runner.temp }}/out
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          # Only the two images, and only if they really are SVG
+          # Only the two images (if they really are SVG) and the two download files (if they really are JSON)
           for f in stats.svg marquee.svg; do head -c 200 "$f" | grep -q '<svg' || { echo "::error::$f is not an SVG"; exit 1; }; done
+          for f in downloads.json downloads-badge.json; do python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" || { echo "::error::$f is not JSON"; exit 1; }; done
           git init -q -b readme-assets
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stats.svg marquee.svg
+          git add stats.svg marquee.svg downloads.json downloads-badge.json
           git commit -q -m "README stats $(date -u +%F)"
           git push -fq "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" readme-assets

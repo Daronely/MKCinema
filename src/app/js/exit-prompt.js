@@ -87,3 +87,40 @@ const ExitAsk = {
   },
 };
 ExitAsk.init();
+/* 3.0.3 tv focus stay */
+/* TV remote: a redraw of the open panel can swap the highlighted button for a new copy, leaving nothing highlighted
+   (the next press did nothing). The highlight goes straight to the new copy of the same button in the same panel. */
+(() => {
+  if (!IS_TV || !window.MutationObserver) return;
+  const sigOf = (el) => ({
+    id: el.id || '', tag: el.tagName,
+    data: [...el.attributes].filter((x) => /^data-/.test(x.name) && !/^data-(nav|tip|axq)$/.test(x.name)).map((x) => `${x.name}=${x.value}`).join('&'),
+    cls: String(el.getAttribute('class') || '').replace(/\b(nav-focus|on|active)\b/g, '').replace(/\s+/g, ' ').trim(),
+    text: (el.textContent || '').trim().slice(0, 40),
+  });
+  const ctxOf = (root) => `${(root && root.id) || ''}|${root && root.id === 'detail' && typeof D === 'object' && D && D.meta ? D.meta.id : ''}`;
+  let last = null, q = 0;
+  document.addEventListener('focusin', (e) => {
+    const el = e.target; if (!el || el === document.body || !el.matches) return;
+    try { const root = Nav.root(); if (!root || root.id === 'hud' || !root.contains(el)) { last = null; return; } last = { el, root, ctx: ctxOf(root), sig: sigOf(el), idx: Nav.items(root).indexOf(el) }; } catch (err) { last = null; }
+  }, true);
+  const restore = () => {
+    const a = document.activeElement; if (a && a !== document.body) return;
+    const x = last; if (!x || x.el.isConnected) return;
+    const pl = document.getElementById('player'); if (pl && !pl.hidden) return;
+    let root; try { root = Nav.root(); } catch (e) { return; }
+    if (root !== x.root || !root.isConnected || root.hidden || ctxOf(root) !== x.ctx) return;
+    const list = Nav.items(root).filter((el) => getComputedStyle(el).visibility !== 'hidden'); if (!list.length) return;
+    const s = x.sig, find = (f) => list.find(f);
+    const pick = (s.id && find((el) => el.id === s.id))
+      || (s.data && find((el) => { const o = sigOf(el); return o.tag === s.tag && o.data === s.data; }))
+      || find((el) => { const o = sigOf(el); return o.tag === s.tag && o.cls === s.cls && o.text === s.text; })
+      || (x.idx >= 0 ? list[Math.min(x.idx, list.length - 1)] : null) || Nav.start(root, list);
+    if (pick) Nav.focus(pick, true);
+  };
+  new MutationObserver(() => {
+    if (q || !last || last.el.isConnected) return;
+    const a = document.activeElement; if (a && a !== document.body) return;
+    q = requestAnimationFrame(() => { q = 0; try { restore(); } catch (e) { /* the remote's next press finds a start */ } });
+  }).observe(document.body, { childList: true, subtree: true });
+})();

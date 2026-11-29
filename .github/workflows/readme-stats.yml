@@ -2,7 +2,8 @@ name: README stats
 
 # Draws the README's live images and publishes them to the readme-assets
 # branch, so main never gets bot commits:
-# - stats.svg: latest release, app downloads and commits from the GitHub API
+# - stats.svg: latest release, total downloads (website + GitHub releases) and commits
+# - downloads.json: shields.io endpoint for the README's total downloads badge
 # - marquee.svg: "Now showing", a major 2025-2026 film, a new one each day
 #
 # Security: actions are pinned to full commit SHAs, pip and npm installs are pinned
@@ -11,7 +12,7 @@ name: README stats
 # runs no third-party code: it only pushes the two finished images.
 on:
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "45 */6 * * *" # every 6 hours, after the website totals refresh
   release:
     types: [published]
   issues:
@@ -59,7 +60,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: readme-images
-          path: ${{ runner.temp }}/out/*.svg
+          path: |
+            ${{ runner.temp }}/out/*.svg
+            ${{ runner.temp }}/out/downloads.json
           retention-days: 1
           if-no-files-found: error
 
@@ -78,11 +81,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          # Only the two images, and only if they really are SVG
+          # Only the two images, and only if they really are SVG, plus the badge JSON
           for f in stats.svg marquee.svg; do head -c 200 "$f" | grep -q '<svg' || { echo "::error::$f is not an SVG"; exit 1; }; done
+          jq -e '.schemaVersion == 1 and (.message | test("^[0-9,]+$"))' downloads.json >/dev/null || { echo "::error::downloads.json is not a badge"; exit 1; }
           git init -q -b readme-assets
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stats.svg marquee.svg
+          git add stats.svg marquee.svg downloads.json
           git commit -q -m "README stats $(date -u +%F)"
           git push -fq "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" readme-assets

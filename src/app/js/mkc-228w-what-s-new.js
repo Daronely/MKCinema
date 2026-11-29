@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.2.3', date: '2026-11-29', items: [
+    ['better', 'Smoother playback', 'When a source can\'t start, MKCinema now explains why and keeps everything inside the app.'],
+  ] },
   { v: '3.2.1', date: '2026-11-29', items: [
     ['better', 'Feels more like an app', 'Smoother scrolling on Home, swipe from the left edge to go back on iPhone and iPad, and no stray text highlighting, image dragging or zooming.'],
   ] },

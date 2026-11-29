@@ -8,6 +8,14 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.1.0', date: '2026-11-29', items: [
+    ['new', 'Sound strength', 'Clear voices and Night now have five steps. Clear voices also lifts the dialogue channel of surround sound.'],
+    ['new', 'Ratings grid', 'Series pages show every episode as a coloured square by viewer score. Press one to open it.'],
+    ['new', 'Your own picture', 'More › Change picture gives any film or series the poster and background you like.'],
+    ['new', 'Watch from a link', 'Paste a video link in Menu or Library and it plays in MKCinema.'],
+    ['better', 'Sources and subtitles', 'Each source shows its estimated bitrate, full descriptions can be switched on, and SDH subtitles can come first.'],
+    ['better', 'Lists and Continue watching', 'Add titles to your Trakt and MDBList lists, and see when each episode aired.'],
+  ] },
   { v: '3.0.4', date: '2026-11-29', items: [
     ['better', 'Downloads on phones', 'Download opens as its own sheet, shows progress, and tells you if a download cannot start.'],
   ] },

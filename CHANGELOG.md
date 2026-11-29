@@ -2,6 +2,16 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.1.0 (2026-11-29)
+
+- Sound strength: Clear voices and Night each have five steps, and Clear voices lifts the dialogue channel of surround sound.
+- Ratings grid: series pages show every episode as a coloured square by viewer score; press one to open it.
+- Your own picture: More › Change picture gives any film or series the poster and background you like.
+- Watch from a link: paste a video link in Menu or Library and it plays in MKCinema.
+- Sources show an estimated bitrate, full source descriptions can be switched on, and SDH subtitles can come first.
+- Add titles to your own Trakt and MDBList lists, and Continue watching lists the day each episode aired.
+- Website: 317 features listed.
+
 ## Web app 3.0.4 (2026-11-29)
 
 - Downloads on phones: Download opens as its own sheet, shows progress, and says why if a download cannot start.

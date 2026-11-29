@@ -1,0 +1,28 @@
+
+#dlSheet{position:fixed;inset:0;z-index:66;display:flex;align-items:flex-end;justify-content:center}
+#dlSheet .dls-bg{position:absolute;inset:0;background:rgba(var(--k000000-c,0,0,0),.55);opacity:0;transition:opacity .22s ease}
+#dlSheet.on .dls-bg{opacity:1}
+#dlSheet .dls{position:relative;width:100%;max-width:520px;max-height:min(80vh,680px);display:flex;flex-direction:column;background:var(--n141417,#141417);border:1px solid rgba(var(--kffffff-c,255,255,255),.12);border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 -18px 48px -12px rgba(var(--k000000-c,0,0,0),.8);padding:4px 0 calc(12px + env(safe-area-inset-bottom,0px));transform:translateY(28px);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+#dlSheet.on .dls{transform:none;opacity:1}
+@media (min-width:721px) and (pointer:fine){#dlSheet{align-items:center}#dlSheet .dls{max-width:460px;border-bottom:1px solid rgba(var(--kffffff-c,255,255,255),.12);border-radius:18px;padding-bottom:12px}#dlSheet .dls-grab{display:none}}
+#dlSheet .dls-grab{width:40px;height:4px;border-radius:2px;background:rgba(var(--kffffff-c,255,255,255),.22);margin:6px auto 2px;flex:none}
+#dlSheet .dls-top{display:flex;align-items:center;gap:10px;padding:6px 10px 4px 20px;flex:none}
+#dlSheet .dls-top .dl-pop-h{flex:1;min-width:0;padding:0}
+#dlSheet .dls-top .ibtn{flex:none;border-radius:50%;background:rgba(var(--kffffff-c,255,255,255),.06);border:1px solid rgba(var(--kffffff-c,255,255,255),.1);color:var(--ink)}
+#dlSheet .dls-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 8px;min-height:0}
+#dlSheet .dlx-where{margin:0 4px 6px}
+#dlSheet .dls-list{background:none;border:0;box-shadow:none;margin:0;padding:0;min-width:0;border-radius:0}
+#dlSheet .dls-list button{width:100%;min-height:58px}
+#dlSheet .dls-list button small{white-space:normal}
+#dlSheet .dls-list button[aria-busy=true]{background:rgba(var(--kffffff-c,255,255,255),.07)}
+#dlSheet .dls-list button[aria-busy=true]>svg{animation:dlSpin 1s linear infinite}
+#dlSheet .dls-list.busy button:not([aria-busy=true]){opacity:.45}
+#dlSheet .dls-wait{display:flex;align-items:center;gap:10px;padding:18px 12px 22px;color:var(--mute)}
+#dlSheet .dls-wait svg{width:18px;height:18px;animation:dlSpin 1s linear infinite}
+#dlSheet .dls-msg{margin:2px 12px 8px;padding:10px 12px;border-radius:12px;background:rgba(240,160,122,.1);color:#f0a07a;font-size:calc(13px * var(--ts,1));line-height:1.45}
+#dlSheet .dls-prog{display:flex;flex-direction:column;gap:6px;padding:10px 12px 4px}
+#dlSheet .dls-prog b{font-weight:600}
+#dlSheet .dls-prog .dl-bar{height:6px;border-radius:3px}
+#dlSheet .dls-prog small{color:var(--mute);font-size:calc(13px * var(--ts,1))}
+#dlSheet .dls-act{display:flex;gap:10px;justify-content:flex-end;padding:14px 12px 4px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){#dlSheet .dls,#dlSheet .dls-bg{transition:none}}

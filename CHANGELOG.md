@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.0.4 (2026-11-29)
+
+- Downloads on phones: Download opens as its own sheet, shows progress, and says why if a download cannot start.
+
 ## Web app 3.0.3 (2026-11-29)
 
 - Steadier remote highlight on TVs when a page refreshes.

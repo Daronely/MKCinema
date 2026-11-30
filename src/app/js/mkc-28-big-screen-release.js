@@ -2153,7 +2153,7 @@ const Atelier = {
     let st = $('#atelier'); if (!st) { st = document.createElement('style'); st.id = 'atelier'; document.head.appendChild(st); }
     st.textContent = css;
     try { localStorage.setItem('mkc:atelierCss', JSON.stringify(css)); } catch (e) { /* blocked */ }
-    LOOKS.atelier = { label: 'Atelier', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 };
+    LOOKS.atelier = { label: 'Director\'s Cut', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 };
     CFG.atelier = a; saveCfg();
     if (select) setCfg('look', 'atelier'); else applyAll();
     Account.schedule();
@@ -2163,7 +2163,7 @@ const Atelier = {
     const a = this.get(), on = CFG.look === 'atelier';
     const sw = (list, key) => list.map(([id, label, h, s]) => { const c = this.hls2rgb(h / 360, key === 'shadow' ? 0.22 : 0.74, s || 0); return `<button type="button" data-nav data-at="${key}" data-v="${id}" class="at-sw ${a[key] === id ? 'on' : ''}" style="--c:rgb(${c.join(',')})" title="${esc(label)}"><i></i><span>${esc(label)}</span></button>`; }).join('');
     const seg = (key, obj) => `<div class="segc">${Object.entries(obj).map(([id, v]) => `<button type="button" data-nav data-at="${key}" data-v="${id}" class="${a[key] === id ? 'on' : ''}">${esc(v[0])}</button>`).join('')}</div>`;
-    return `<div class="atelier" id="atelierBox"><div class="at-head"><div><b>Atelier</b><small>${on ? 'Your own theme is on. Every change shows straight away.' : 'Make your own theme. The first change switches it on.'}</small></div>
+    return `<div class="atelier" id="atelierBox"><div class="at-head"><div><b>Director's Cut</b><small>${on ? 'Your own theme is on. Every change shows straight away.' : 'Make your own theme. The first change switches it on.'}</small></div>
         <div class="inrow"><button class="btn btn-ghost btn-sm" type="button" data-nav id="atCopy"><i data-lucide="copy"></i>Copy code</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="atImp"><i data-lucide="download"></i>Use a code</button></div></div>
       <div class="at-lab">Blacks</div><div class="at-sws">${sw(this.SHADOWS, 'shadow')}</div>
       <div class="at-lab">Highlights</div><div class="at-sws">${sw(this.LIGHTS, 'light')}</div>
@@ -2178,13 +2178,13 @@ const Atelier = {
     $('#atImp').onclick = () => { $('#atImpRow').hidden = false; if (!TOUCH_UI) $('#atCode').focus(); if (IS_TV) Nav.settle(); };
     $('#atCode').addEventListener('keydown', (e) => e.stopPropagation());
     $('#atCodeGo').onclick = () => {
-      try { const raw = $('#atCode').value.trim(); if (!raw.startsWith('MKA1.')) throw new Error('not an Atelier code'); const a = { ...this.def(), ...X8.b64d(raw.slice(5)) };
+      try { const raw = $('#atCode').value.trim(); if (!raw.startsWith('MKA1.')) throw new Error('not a Director\'s Cut code'); const a = { ...this.def(), ...X8.b64d(raw.slice(5)) };
         ['shadow', 'light'].forEach((k) => { if (!(k === 'shadow' ? this.SHADOWS : this.LIGHTS).some((x) => x[0] === a[k])) throw new Error('unknown colour'); });
         this.apply(a); renderSettingsBody(); toast('Theme applied', 'ok'); } catch (e) { toast(`That code did not work (${e.message})`, 'err'); }
     };
   },
   init() {
-    if (CFG.atelier || CFG.look === 'atelier') { try { this.css(this.get()); LOOKS.atelier = { label: 'Atelier', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 }; if (!$('#atelier')) this.apply(this.get(), { select: false }); } catch (e) { console.warn('atelier', e); } }
+    if (CFG.atelier || CFG.look === 'atelier') { try { this.css(this.get()); LOOKS.atelier = { label: 'Director\'s Cut', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 }; if (!$('#atelier')) this.apply(this.get(), { select: false }); } catch (e) { console.warn('atelier', e); } }
     const sec = secById('appearance'); if (!sec) return;
     const rows = sec.rows, bind = sec.bind;
     sec.rows = () => { const r = rows(), i = r.findIndex((d) => d.html === lookHTML); const add = { html: () => this.html() }; if (i >= 0) r.splice(i + 1, 0, add); else r.unshift(add); return [...r, { group: 'For power users' }, { html: () => CustomCss.html() }]; };
@@ -3732,7 +3732,7 @@ const TvPlayer = {
       (async () => {
         const [subUrl, tvx] = await Promise.all([TvPlayer.subUrl(ctx), typeof TvParity !== 'undefined' ? TvParity.prep(ctx).catch(() => ({})) : Promise.resolve({})]);
         if (P.stream !== stream) return;
-        const ok = (() => { try { return MKAndroid.play(JSON.stringify({ url: src, title: ctx.meta.name || '', sub: v ? `S${v.season} · E${v.episode}${v.name || v.title ? ` · ${v.name || v.title}` : ''}` : [yearOf(ctx.meta), stream._tel && stream._tel.res].filter(Boolean).join(' · '), startMs: Math.round((startAt || 0) * 1000), subUrl, matchRate: CFG.matchRate !== false, audioLang: (typeof MkAudioWant === 'function' ? MkAudioWant() : CFG.audioOnly) || '', headers: nativeHdr ? headers : undefined, ...tvx, ...(window.MkAudioRx ? MkAudioRx.open() : {}) })); } catch (e) { return false; } })();
+        const ok = (() => { try { return MKAndroid.play(JSON.stringify({ url: src, title: ctx.meta.name || '', sub: v ? `S${v.season} · E${v.episode}${v.name || v.title ? ` · ${v.name || v.title}` : ''}` : [yearOf(ctx.meta), stream._tel && stream._tel.res].filter(Boolean).join(' · '), startMs: Math.round((startAt || 0) * 1000), subUrl, matchRate: CFG.matchRate !== false, clock: CFG.clockShow || 'off', /* 3.2.6 tv clock */audioLang: (typeof MkAudioWant === 'function' ? MkAudioWant() : CFG.audioOnly) || '', headers: nativeHdr ? headers : undefined, ...tvx, ...(window.MkAudioRx ? MkAudioRx.open() : {}) })); } catch (e) { return false; } })();
         if (!ok) { TvPlayer.cur = null; lu.call(this, stream, startAt); return; }
         Loader.hide && Loader.hide();
       })();
@@ -4309,7 +4309,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.11.1 TV: no surprise keyboards, no focus jumping in Settings ----------------
-   Reported on Reddit (Android TV): "the focus jumping around and also the constant keyboard popups".
+   Reported by a user (Android TV): "the focus jumping around and also the constant keyboard popups".
    1. Every text box on TV stays closed until you press OK on it (TvType.guard, the 2.9.5 Addon Directory fix,
       now on every input): moving the remote past an API key field no longer opens the keyboard.
    2. Settings has two columns. The remote now stays in the column it is in: Up and Down never spill from the
@@ -4354,7 +4354,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.13.1 TV remote: side menu lane, Settings lanes ----------------
-   Reported on Reddit (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
+   Reported by a user (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
    and, in Settings › Plugins & themes, Down never reached the Add buttons.
    1. In the side menu, Up and Down walk the menu in order, from Search down to Settings at the bottom, and stop there.
    2. In the walkthrough, Up and Down scroll a step that is taller than the screen.

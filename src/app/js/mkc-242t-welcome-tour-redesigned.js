@@ -26,7 +26,7 @@ const Tour240 = {
     ];
   },
   also() {
-    return [IS_TV ? '' : 'Downloads in the Android and Windows apps', 'Plex and Jellyfin', IS_TV ? '' : 'Sharp upscaling', 'Couch match', 'Four looks'].filter(Boolean).join(' · ');
+    return [IS_TV ? '' : 'Downloads in the Android and Windows apps', 'Plex and Jellyfin', IS_TV ? '' : 'Sharp upscaling', 'Couch match', 'Six looks'].filter(Boolean).join(' · ');
   },
   welcome() {
     return `<div class="tw">

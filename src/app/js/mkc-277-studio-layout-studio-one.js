@@ -20,7 +20,7 @@ const LayStudio = {
     standard: { n: 'Standard', look: 'noir', cards: 'm', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
     cinema: { n: 'Cinema', look: 'noir', cards: 'l', banner: 'full', focus: 'movies-first', menu: { tv: 'side', other: 'top' } },
     binge: { n: 'Binge', look: 'midnight', cards: 'm', banner: 'short', focus: 'series-first', menu: { tv: 'side', other: 'side' } },
-    family: { n: 'Family room', look: 'linen', cards: 'l', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
+    family: { n: 'Family room', look: 'sepia', cards: 'l', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
     minimal: { n: 'Minimal', look: 'noir', cards: 's', banner: 'off', focus: 'both', menu: { tv: 'side', other: 'side' } },
   },
   kind: () => (IS_TV ? 'tv' : 'other'),

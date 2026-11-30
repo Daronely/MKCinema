@@ -32,7 +32,7 @@ const AppFont = {
   },
   html() {
     const cur = this.cur();
-    const card = ([id, f]) => `<button type="button" class="fnt-opt${id === cur ? ' on' : ''}" data-nav data-font="${id}" role="radio" aria-checked="${id === cur}"><span class="fs" style="font-family:${f.d}">Film night</span><span class="fb">${f.label}</span></button>`;
+    const card = ([id, f]) => `<button type="button" class="fnt-opt${id === cur ? ' on' : ''}" data-nav data-font="${id}" role="radio" aria-checked="${id === cur}"><span class="fs" translate="no" style="font-family:${f.d}">Film night</span><span class="fb" translate="no">${f.label}</span></button>`;
     const all = Object.entries(this.LIST), clean = all.filter(([, f]) => !f.bold), bold = all.filter(([, f]) => f.bold);
     return `<div class="fnt-box" role="radiogroup" aria-label="Font"><div class="fnt-grid">${clean.map(card).join('')}</div><p class="fnt-sub">Bold headings (your text stays easy to read)</p><div class="fnt-grid">${bold.map(card).join('')}</div></div>`;
   },

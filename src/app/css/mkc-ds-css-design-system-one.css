@@ -17,6 +17,43 @@
   --focus-ring:var(--nf2f2f3,#f2f2f3);--focus-halo:rgba(0,0,0,.72);
 }
 
+/* ===== Design tokens: the one layer new screens are built from (3.3.0) =====
+   Every value below is a name for something the app already uses, so adding this changes nothing on screen.
+   New CSS uses only these names (and the type, weight, corner and layer names above): no raw colours, no raw
+   font sizes, no raw durations. tools/token-check.mjs enforces it for any file that starts with "tokens-only".
+   Themes keep working because the colour names point at each theme's own values. */
+:root{
+  /* colour: grounds and surfaces */
+  --ground:var(--void,#000);--ground-rgb:var(--n000000-c,0,0,0);
+  --text-faint:var(--dim);
+  /* colour: brand. --accent stays the theme's quiet platinum; --brand is MKCinema gold */
+  --brand:#d8c29a;--brand-rgb:216,194,154;--brand-deep:#a8946e;--on-brand:#14110b;
+  --brand-user:var(--pc-acc,var(--brand));
+  --success:var(--ok);--danger:var(--bad);
+  /* colour: art. Fades that sit over pictures use the ground colour, so they suit dark and light themes */
+  --scrim-strong:rgba(var(--ground-rgb),.92);--scrim:rgba(var(--ground-rgb),.6);--scrim-soft:rgba(var(--ground-rgb),.3);
+  /* type: big headings on top of the 12-step UI scale */
+  --fs-display-s:40px;--fs-display-m:56px;--fs-display-l:76px;
+  --lh-tight:1.1;--lh-snug:1.3;--lh-body:1.5;
+  --tracking-label:.22em;
+  /* spacing: one 4 px based scale and the page edge */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--sp-8:64px;--sp-9:96px;
+  --edge:16px;
+  /* elevation */
+  --shadow-1:0 4px 14px -6px rgba(0,0,0,.5);--shadow-2:0 18px 40px -18px rgba(0,0,0,.65);--shadow-3:0 30px 80px -20px rgba(0,0,0,.75);
+  /* motion: transform and opacity only */
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+  --dur-focus:160ms;--dur-quick:160ms;--dur-base:240ms;--dur-page:320ms;--dur-swap:480ms;
+  /* focus: one ring for everything */
+  --focus-width:2px;--focus-gap:2px;--focus-scale:1;
+}
+@media (min-width:761px){:root{--edge:24px}}
+@media (min-width:1200px){:root{--edge:48px}}
+html[data-look="anime"]{--brand:var(--gold);--brand-rgb:255,92,122}
+html.tv{--edge:48px;--focus-width:3px;--focus-gap:3px;--focus-scale:1.07;--dur-focus:0ms}
+html.lite{--dur-focus:0ms;--dur-quick:0ms;--dur-base:0ms;--dur-page:0ms;--dur-swap:0ms}
+@media (prefers-reduced-motion:reduce){:root{--dur-focus:0ms;--dur-quick:0ms;--dur-base:0ms;--dur-page:0ms;--dur-swap:0ms}}
+
 /* Focus: a 2 px ring with a 2 px gap and a dark halo, so it shows on bright and dark artwork alike. TV keeps its 3 px ring. */
 html:not(.tv) :focus-visible,html:not(.tv) .neon-focus:focus-visible,html:not(.tv) .nav-focus{outline:2px solid var(--focus-ring);outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo)}
 html:not(.tv) .card:focus-visible,html:not(.tv) .card.nav-focus{outline:none;box-shadow:none}

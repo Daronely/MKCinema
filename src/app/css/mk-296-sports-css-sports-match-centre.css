@@ -260,4 +260,3 @@ html.lite .slv-fade,html.tv .slv-fade{animation:none}
 .slv-in.nar .slv-plays li{grid-template-columns:64px minmax(0,1fr) auto}
 .slv-in.nar .slv-tab-t{font-size:calc(13px * var(--ts,1))}
 .slv-in.nar .slv-tab-t th,.slv-in.nar .slv-tab-t td{padding:6px 5px}
-html[data-look=daylight] .slv-in,html[data-look=linen] .slv-in{--c1:#c86f00}

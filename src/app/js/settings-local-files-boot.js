@@ -231,7 +231,7 @@ const SECTIONS = [
     { key: 'tourAgain', label: 'Walkthrough', help: 'The quick tour of what MKCinema offers.', type: 'button', text: 'Replay walkthrough', icon: 'map', run: () => { closeLayer('settings'); openTour(0); } },
     { key: 'clearTaste', label: 'Reset my taste', type: 'button', text: 'Clear favorites', icon: 'trash-2', danger: true, run: () => { Taste.clear(); Recs.cache = null; renderSettings(); toast('Favorites cleared'); } },
   ], bind: () => { const b = $('#set-qp'); if (b) b.onclick = () => { closeLayer('settings'); openQuickPick(); }; } },
-  { id: 'appearance', icon: 'palette', label: 'Appearance', intro: 'Four looks, all dark and quiet so nothing competes with the poster art. Your choice syncs to your account.', bind: () => $$('#setBody [data-look]').forEach((b) => b.addEventListener('click', () => { setCfg('look', b.dataset.look); $$('#setBody [data-look]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); })), rows: () => [
+  { id: 'appearance', icon: 'palette', label: 'Appearance', intro: 'Six looks, all dark so nothing competes with the poster art. Cel is in early access. Your choice syncs to your account.', bind: () => $$('#setBody [data-look]').forEach((b) => b.addEventListener('click', () => { setCfg('look', b.dataset.look); $$('#setBody [data-look]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); })), rows: () => [
     { html: lookHTML },
     { key: 'contrast', label: 'Text contrast', help: 'High makes every label and description brighter and a touch bolder, for bright rooms and small screens.', type: 'seg', options: [['standard', 'Standard'], ['high', 'High']] },
     { group: 'Posters' },

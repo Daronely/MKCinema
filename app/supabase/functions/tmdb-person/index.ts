@@ -14,11 +14,12 @@
 // (this week's or today's most talked-about films and shows) and fresh (films that came out to watch at home in the
 // viewer's region lately, or shows that started lately), which the Discover page uses, and (v9) release (a film's
 // cinema and at-home release days in the viewer's region), which the Calendar uses, and (v10) discover takes a page and `era=1`
-// (lower vote floors for one year or decade), for the Highest rated order on the Movies and Series pages. Only ids, numbers and fixed sort names are accepted, never free text into a TMDB path,
+// (lower vote floors for one year or decade), for the Highest rated order on the Movies and Series pages, and (v12) rate
+// (a title's TMDB user rating, so every viewer sees it next to IMDb without a key of their own). Only ids, numbers and fixed sort names are accepted, never free text into a TMDB path,
 // and no taste, history or account is ever sent here: just the one ask. Answers are trimmed to
 // the fields the person page draws. Calls must carry the project's publishable key in `apikey` and come from the live
 // sites (the same rule as debrid-relay). Nothing is stored and nothing is logged: this file has no console calls on purpose.
-const VERSION = 11;
+const VERSION = 12;
 const ORIGINS = [/^https:\/\/(mkcinema|mkctv)\.pages\.dev$/, /^https:\/\/((app|tv)\.)?mkcinema\.app$/];
 const RATE = { limit: 90, windowMs: 60_000 }; // per client IP, per isolate (best effort)
 const API = 'https://api.themoviedb.org/3';
@@ -161,6 +162,15 @@ async function answer(a: string, p: URLSearchParams): Promise<[number, unknown, 
     if (!hit) return [200, { tmdb: null, bg: '', titled: '', logo: '' }, 86400];
     const im = await tmdb(`${hit.k}/${num(hit.x.id)}/images`, { include_image_language: 'en,null' });
     return [200, { tmdb: { kind: hit.k, id: num(hit.x.id) }, ...pickArt(hit.x, im) }, 7 * 86400];
+  }
+  // v12: a title's TMDB user rating (0-100) and how many people rated it, shown only once enough people have
+  if (a === 'rate') {
+    const tt = p.get('tt') || '';
+    if (!/^tt\d{5,10}$/.test(tt)) return [400, { error: 'bad title id' }, 0];
+    const f = await tmdb(`find/${tt}`, { external_source: 'imdb_id' });
+    const x = f && ((f.movie_results || [])[0] || (f.tv_results || [])[0]);
+    const n = num(x && x.vote_count);
+    return [200, { tmdb: x && n >= 5 ? Math.round(num(x.vote_average) * 10) : null, n }, 86400];
   }
   // v11: a title's official posters and backgrounds (file paths only, best voted first), for Change picture
   if (a === 'pics') {

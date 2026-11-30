@@ -2318,7 +2318,7 @@ const Nav = {
     if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open')) { const fa = document.getElementsByClassName('focus-ask')[0], sa = document.getElementsByClassName('sup-ask')[0], ask = fa && sa ? (fa.compareDocumentPosition(sa) & 4 ? fa : sa) : fa || sa; if (ask) return ask; }
     if (!$('#player').hidden && !$('#xray').hidden && $('#xray').contains(document.activeElement)) return $('#xray');
     if (!$('#player').hidden) { const d = $('.drawer.open', $('#player')); return d || (!$('#subMenu').hidden ? $('#subMenu') : !$('#optMenu').hidden ? $('#optMenu') : !$('#dspPop').hidden ? $('#dspPop') : (!$('#pMsg').hidden ? $('#pMsg') : $('#hud'))); }
-    for (const id of ['tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', 'epSheet', 'detail', 'askLayer']) if (!$(`#${id}`).hidden) return $(`#${id}`);
+    for (const id of ['tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
     return $('#app');
   },
   // each candidate is measured once per key press (rects), not once to filter and again to score

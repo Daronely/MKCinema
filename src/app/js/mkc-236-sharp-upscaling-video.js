@@ -15,8 +15,8 @@
    this is on; hosts that don't simply play as before. No stream is ever routed through a server for this.
    ===================================================================== */
 const PxUp = {
-  MODES: [['off', 'Off'], ['soft', 'Natural'], ['crisp', 'Crisp'], ['anime', 'Anime']],
-  SHARP: { soft: 0.35, crisp: 0.8, anime: 0.8 },   // Anime falls back to Crisp where it can't run
+  MODES: [['off', 'Off'], ['soft', 'Natural'], ['crisp', 'Crisp'], ['fsr', 'FSR'], ['anime', 'Anime']],
+  SHARP: { soft: 0.35, crisp: 0.8, fsr: 0.8, anime: 0.8 },   // FSR and Anime fall back to Crisp where they can't run
   gl: null, cv: null, sub: null, prog: null, fbo: null, tex: null, mid: null, midW: 0, midH: 0,
   live: false, shown: false, h: 0, raf: 0, state: 'off', why: '', blocked: false, forcing: false, taint: null,
   guard: { t: 0, last: null, strikes: 0 }, box: null, subKey: '',
@@ -137,8 +137,8 @@ const PxUp = {
     let src = this.tex, sw = b.vw, sh = b.vh;
     // pass 0 (3.5.1): smoother gradients and vibrance at the video's own size
     if (E && E.picOn()) src = E.pre(gl, this, src, sw, sh);
-    // pass 1: Anime (Anime4K, x2) or sharpening, only when the screen shows the video bigger than it is
-    const an = m === 'anime' && grow && E && E.animeOk() ? E.anime(gl, this, src, sw, sh, b.outW, b.outH) : null;
+    // pass 1: Anime (Anime4K, x2), FSR (EASU + RCAS, up to x2) or sharpening, only when the screen shows the video bigger than it is
+    const an = (m === 'anime' || m === 'fsr') && grow && E && E.animeOk(m) ? E.anime(gl, this, src, sw, sh, b.outW, b.outH, m) : null;
     if (an) { src = an.tex; sw = an.w; sh = an.h; this.animeLive = true; }
     else if (m !== 'off' && grow) {
       this.animeLive = false;
@@ -210,6 +210,7 @@ const PxUp = {
     if (this.why === 'hdr') return 'HDR films play untouched, so they keep their HDR.';
     if (this.why === 'on' && b && b.outH < b.vh * 1.12 && b.outW < b.vw * 1.12) return `Not needed: this ${b.vw}×${b.vh} video already fills your screen's pixels, so it isn't upscaled.`;
     if (this.mode() === 'anime' && this.why === 'on' && b) return this.animeLive ? `Anime upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device (Anime4K).` : (window.MkEnh && !MkEnh.animeOk() ? 'Anime upscaling needs WebGL 2 and a stronger graphics chip, so Crisp is used here instead.' : 'Anime upscaling is starting…');
+    if (this.mode() === 'fsr' && this.why === 'on' && b) return this.animeLive ? `FSR upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device (AMD FidelityFX Super Resolution).` : (window.MkEnh && !MkEnh.animeOk('fsr') ? 'FSR needs WebGL 2 and a stronger graphics chip, so Crisp is used here instead.' : 'FSR upscaling is starting…');
     if (this.why === 'on' && b) return `Upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device.`;
     if (this.why === 'native' && b) return `Not needed: this ${b.vw}×${b.vh} video already fills your screen's pixels, so it plays untouched.`;
     if (this.why === 'cors') return 'This source does not let the browser process its picture, so it plays as it is.';
@@ -256,12 +257,13 @@ const PxUp = {
   PxPicture.html = function () {
     if (PX_TV) return ph();
     const m = PxUp.mode();
-    return `${ph()}<h5>Picture upscaling</h5><div class="seg-row">${PxUp.MODES.map(([k, l]) => `<button type="button" class="${m === k ? 'on' : ''}" data-pxup="${k}">${l}</button>`).join('')}</div>
+    return `${ph()}<h5>Picture upscaling</h5><div class="seg-row px-up-row">${PxUp.MODES.map(([k, l]) => `<button type="button" class="${m === k ? 'on' : ''}" data-pxup="${k}">${l}</button>`).join('')}</div>
       <p class="pxup-note">${esc(PxUp.status())}</p>${window.MkEnh ? MkEnh.picHtml() : ''}`;
   };
   PxPicture.bind = function (m) {
     pb(m);
     $$('[data-pxup]', m).forEach((b) => b.addEventListener('click', async () => { PxUp.blocked = false; await PxUp.set(b.dataset.pxup); renderOptMenu(); }));
+    const ur = $('.px-up-row', m); if (ur && ur.children.length > 4 && window.ResizeObserver) new ResizeObserver(() => { if (!ur.classList.contains('px-up-3') && new Set([...ur.children].map((x) => x.offsetTop)).size > 1) ur.classList.add('px-up-3'); }).observe(ur);
     if (window.MkEnh) MkEnh.picBind(m);
   };
   // Settings › Playback

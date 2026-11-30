@@ -445,12 +445,57 @@
     SLOTS: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'red', 'green', 'yellow', 'blue'],
     COLOUR: { red: 'Red button', green: 'Green button', yellow: 'Yellow button', blue: 'Blue button' },
     CODES: { 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue', ColorF0Red: 'red', ColorF1Green: 'green', ColorF2Yellow: 'yellow', ColorF3Blue: 'blue' },
-    label(b) { return this.COLOUR[b] || `Button ${b}`; },
+    label(b) { if (this.COLOUR[b]) return this.COLOUR[b]; if (/^kc:/.test(b)) { const x = this.get()[b]; return `Remote button: ${(x && x.lb) || b.slice(3)}`; } return `Button ${b}`; },
+    // Android TV app 1.18.1+: channel buttons from anywhere on the TV (KeyService, Android's accessibility settings)
+    app() { return typeof window.MKAndroid !== 'undefined' && typeof MKAndroid.keySvc === 'function'; },
+    svc(on) {
+      if (!this.app()) return false;
+      if (on === undefined) { try { on = !!JSON.parse(MKAndroid.keySvc() || '{}').on; } catch (e) { on = false; } }
+      const was = this.svcOn; this.svcOn = !!on;
+      if (was !== undefined && was !== this.svcOn && $('#settings') && !$('#settings').hidden && $('#setBody [data-key="lvKeySvc"], #setBody .lvk-svc')) renderSettingsBody();
+      if (this.svcOn && this.wantLearn) { const go = this.wantLearn; this.wantLearn = null; X8.close('lvKeyAllow'); setTimeout(go, 400); }
+      return this.svcOn;
+    },
+    allow(then) {
+      this.wantLearn = then || null;
+      X8.layer('lvKeyAllow', { label: 'Buttons everywhere', icon: 'keyboard', eyebrow: 'Live TV' });
+      const b = X8.body('lvKeyAllow');
+      b.innerHTML = `<div class="lvk-allow"><h3 class="x8-h">Let your buttons work everywhere</h3>
+        <p class="sub">Android lets an app notice remote buttons while another app is on screen only through its accessibility settings.</p>
+        <p class="sub">MKCinema then listens only for the buttons you gave a channel. Every other button goes straight through to the TV, and nothing is saved or sent anywhere.</p>
+        <p class="sub">In the list that opens, choose <b>MKCinema channel buttons</b>, turn it on and confirm. Then press Back to come back here.</p>
+        <div class="lvk-acts"><button type="button" class="btn btn-prime" data-nav data-lvka="go"><i data-lucide="external-link"></i><span>Open accessibility settings</span></button><button type="button" class="btn btn-ghost" data-nav data-lvka="no"><span>Not now</span></button></div></div>`;
+      X8.open('lvKeyAllow'); icons();
+      b.onclick = (e) => {
+        const t = e.target.closest('[data-lvka]'); if (!t) return;
+        if (t.dataset.lvka === 'no') { this.wantLearn = null; X8.close('lvKeyAllow'); return; }
+        let ok1 = false; try { ok1 = MKAndroid.keyPerm(); } catch (e2) { ok1 = false; }
+        if (!ok1) toast('This TV has no accessibility settings MKCinema can open. Look for Accessibility in the TV’s own settings.', 'info', 6000);
+      };
+      if (IS_TV) setTimeout(() => { const f = $('[data-lvka="go"]', b); if (f) Nav.focus(f, true); }, 80);
+    },
+    // "press the button now": KeyService reports the next press as learned(slot, label)
+    learn(c) {
+      if (!this.svc()) { this.allow(() => this.learn(c)); return; }
+      let ok1 = false; try { ok1 = MKAndroid.keyLearn(); } catch (e) { ok1 = false; }
+      if (!ok1) { this.allow(() => this.learn(c)); return; }
+      X8.layer('lvKeyLearn', { label: 'Press the button', icon: 'keyboard', eyebrow: c.name || 'Live TV' });
+      X8.body('lvKeyLearn').innerHTML = `<div class="lvk-learn"><div class="lvk-pulse" aria-hidden="true"></div><h3 class="x8-h">Press the button you want on your remote</h3><p class="sub">Any button except Back, Home, OK, the arrows, volume and power. Waiting 20 seconds.</p></div>`;
+      X8.open('lvKeyLearn'); icons();
+      clearTimeout(this.learnT);
+      this.onLearn = (slot, lb) => {
+        clearTimeout(this.learnT); this.onLearn = null; X8.close('lvKeyLearn');
+        const m = this.get(); m[slot] = { k: Channels.key(c), n: c.name || '', lb: this.COLOUR[slot] ? '' : lb }; this.put(m);
+        toast(`${this.label(slot)}: ${c.name}`, 'ok'); if (!$('#settings').hidden) renderSettingsBody();
+      };
+      this.learnT = setTimeout(() => { this.onLearn = null; X8.close('lvKeyLearn'); toast('No button press came in. Try again.', 'info'); }, 20e3);
+    },
+    learned(slot, lb) { if (this.onLearn) this.onLearn(String(slot), String(lb || '')); return 1; },
     get() { const v = ok(() => Store.raw.get('lvKeys', null), null); return v && typeof v === 'object' ? v : {}; },
     put(m) { ok(() => Store.raw.set('lvKeys', m)); this.native(); },
     native() {
       if (typeof window.MKAndroid === 'undefined' || typeof MKAndroid.chSync !== 'function') return;
-      const m = this.get(), list = this.SLOTS.filter((b) => m[b] && m[b].k).map((b) => ({ k: m[b].k, n: m[b].n || '', b }));
+      const m = this.get(), list = [...this.SLOTS, ...Object.keys(m).filter((b) => /^kc:\d+$/.test(b))].filter((b) => m[b] && m[b].k).map((b) => ({ k: m[b].k, n: m[b].n || '', b }));
       const w = Wake.get(); if (w && !list.some((x) => x.k === w.k)) list.push({ k: w.k, n: w.n || '', b: '' });
       try { MKAndroid.chSync(JSON.stringify(list)); } catch (e) { /* older app */ }
     },
@@ -474,10 +519,11 @@
         X8.layer('lvKeyPick', { label: 'Which button?', icon: 'keyboard', eyebrow: c.name || 'Live TV' });
         const b = X8.body('lvKeyPick');
         b.innerHTML = `<h3 class="x8-h">Which button?</h3><p class="sub">Number buttons work on Home and in menus. Colour buttons work everywhere in MKCinema, also during a film.</p>
-          <div class="lvw-list lvk-list">${(free.length ? free : this.SLOTS).map((x) => `<button type="button" class="lvw-ch lvk-b lvk-${x}" data-nav data-lvk="${x}"><b class="lvk-n">${x.length === 1 ? x : ''}</b><span>${esc(this.label(x))}</span>${m[x] ? `<small translate="no">${esc(m[x].n || '')}</small>` : ''}</button>`).join('')}</div>`;
+          <div class="lvw-list lvk-list">${this.app() ? `<button type="button" class="lvw-ch lvk-b lvk-any" data-nav data-lvk="any"><b class="lvk-n"><i data-lucide="keyboard"></i></b><span>Another button on my remote</span></button>` : ''}${(free.length ? free : this.SLOTS).map((x) => `<button type="button" class="lvw-ch lvk-b lvk-${x}" data-nav data-lvk="${x}"><b class="lvk-n">${x.length === 1 ? x : ''}</b><span>${esc(this.label(x))}</span>${m[x] ? `<small translate="no">${esc(m[x].n || '')}</small>` : ''}</button>`).join('')}</div>`;
         X8.open('lvKeyPick'); icons();
         b.onclick = (e) => {
           const t = e.target.closest('[data-lvk]'); if (!t) return;
+          if (t.dataset.lvk === 'any') { X8.close('lvKeyPick'); this.learn(c); return; }
           const mm = this.get(); mm[t.dataset.lvk] = { k: Channels.key(c), n: c.name || '' }; this.put(mm);
           X8.close('lvKeyPick'); toast(`${this.label(t.dataset.lvk)}: ${c.name}`, 'ok'); if (!$('#settings').hidden) renderSettingsBody();
         };
@@ -485,14 +531,15 @@
       });
     },
     rows() {
-      const m = this.get(), have = this.SLOTS.filter((b) => m[b] && m[b].k), app = typeof window.MKAndroid !== 'undefined' && typeof MKAndroid.chSync === 'function';
+      const g = typeof SetTidy !== 'undefined' && SetTidy.PLAN && SetTidy.PLAN.media && SetTidy.PLAN.media.find(([n]) => n === 'Live TV buttons');
+      if (g) Object.keys(this.get()).forEach((b) => { const k = `lvKey_${b.replace(':', '')}`; if (!g[1].includes(k)) g[1].splice(g[1].indexOf('lvKeyAdd'), 0, k); });
+      const m = this.get(), have = [...this.SLOTS, ...Object.keys(m).filter((b) => /^kc:\d+$/.test(b))].filter((b) => m[b] && m[b].k), app = this.app(), on = app && this.svc();
       return [
         { group: 'Live TV buttons' },
-        ...have.map((b) => ({ key: `lvKey_${b}`, label: this.label(b), help: m[b].n || '', type: 'button', text: 'Remove', icon: 'x', run: () => { const mm = this.get(); delete mm[b]; this.put(mm); renderSettingsBody(); } })),
+        ...have.map((b) => ({ key: `lvKey_${b.replace(':', '')}`, label: this.label(b), help: m[b].n || '', type: 'button', text: 'Remove', icon: 'x', run: () => { const mm = this.get(); delete mm[b]; this.put(mm); renderSettingsBody(); } })),
         { key: 'lvKeyAdd', label: 'Give a channel a button', help: 'Press the button and MKCinema switches straight to that channel. Number buttons work on Home and in menus, colour buttons work everywhere in MKCinema. Set on each device.', type: 'button', text: 'Choose', icon: 'plus', run: () => this.add() },
-        ...(IS_TV ? [{ key: 'lvKeyOut', html: () => `<div class="srv-box fd-box lvk-how"><b>From anywhere on your TV</b><small>${app
-          ? 'Install a button-mapping app such as Button Mapper from your TV’s app store. Pick a remote button, choose Shortcut, then MKCinema channel, and pick one of the channels above. That button then opens MKCinema on the channel from the TV’s home screen or any app. If the TV is asleep, the first press may only wake it.'
-          : 'In the MKCinema app for Android TV, Google TV and Fire TV, a button-mapping app can open a channel from anywhere on the TV.'}</small></div>` }] : []),
+        ...(app ? [{ key: 'lvKeySvc', label: 'Buttons work everywhere on the TV', help: on ? 'On. Your channel buttons also work on the TV’s home screen and in other apps. Turn it off in the TV’s accessibility settings.' : 'Off. Your channel buttons work only inside MKCinema. Turn this on and they also work on the TV’s home screen and in other apps, with no extra app to install.', type: 'button', text: on ? 'Settings' : 'Turn on', icon: on ? 'settings' : 'power', run: () => (on ? MKAndroid.keyPerm() : this.allow()) }] : []),
+        ...(IS_TV && !app ? [{ key: 'lvKeyOut', html: () => `<div class="srv-box fd-box lvk-how"><b>From anywhere on your TV</b><small>In the MKCinema app for Android TV, Google TV and Fire TV, your channel buttons can also work on the TV’s home screen and in other apps.</small></div>` }] : []),
       ];
     },
     init() {
@@ -509,7 +556,7 @@
         if (!b || !this.get()[b]) return;
         e.preventDefault(); e.stopImmediatePropagation(); this.press(b);
       }, true);
-      this.native();
+      this.native(); this.svc();
     },
   };
 
@@ -791,7 +838,7 @@
       if (typeof SET_BLURB !== 'undefined') SET_BLURB.feeds = 'News ticker, your feeds, your YouTube channels';
       if (typeof SetTidy !== 'undefined' && SetTidy.PLAN) {
         const am = (SetTidy.PLAN.home || []).find(([n]) => n === 'Ambient Mode'); if (am) am[1].push('lvWake', 'lvWakeWhen', 'lvWakePerm', 'lvWakeOff');
-        if (SetTidy.PLAN.media) { const lv = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'red', 'green', 'yellow', 'blue'].map((b) => `lvKey_${b}`); const i = SetTidy.PLAN.media.findIndex(([n]) => n === 'Live TV'); SetTidy.PLAN.media.splice(i < 0 ? 0 : i + 1, 0, ['Live TV buttons', [...lv, 'lvKeyAdd', 'lvKeyOut']]); }
+        if (SetTidy.PLAN.media) { const lv = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'red', 'green', 'yellow', 'blue'].map((b) => `lvKey_${b}`); const i = SetTidy.PLAN.media.findIndex(([n]) => n === 'Live TV'); SetTidy.PLAN.media.splice(i < 0 ? 0 : i + 1, 0, ['Live TV buttons', [...lv, 'lvKeyAdd', 'lvKeySvc', 'lvKeyOut']]); }
         if (SetTidy.PLAN.rules) SetTidy.PLAN.rules.unshift(['Addons for sources', ['srAddons', 'srDiagBtn', 'srCap']]), SetTidy.PLAN.rules.push(['Preferences', ['srPrefer', 'srCodec']]);
       }
       scAddRows('home', 'saverAfter', () => Wake.rows());

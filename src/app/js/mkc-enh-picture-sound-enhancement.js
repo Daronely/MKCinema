@@ -7,6 +7,8 @@
      player on Windows and Android, TVs included: mpv's equalizer (apps 1.6.6 / 1.17.21+). Formats sent untouched
      to a receiver skip it, as they skip every sound change.
    Picture (player › Picture):
+     FSR              3.5.2: AMD FidelityFX Super Resolution 1 (MIT): edge-aware EASU upscale (up to x2) + RCAS
+                      sharpening, on the picture's luma; for live action. Browser: WebGL 2; apps: mpv shader.
      Anime upscaling  Anime4K's neural line-art restore and x2 upscale (MIT, bloc97). Browser: WebGL 2 runs the
                       small model; MKCinema player on Windows runs the bigger one, Android phones the small one.
      Smoother gradients  removes colour banding in skies and dark scenes (browser: a dithered deband pass;
@@ -167,14 +169,30 @@ const Enh = {
   },
   /* ---------- Anime4K in WebGL 2: a small runner for mpv user shaders (//!HOOK MAIN only) ---------- */
   A4K: ['Anime4K_Clamp_Highlights.glsl', 'Anime4K_Restore_CNN_S.glsl', 'Anime4K_Upscale_CNN_x2_S.glsl'],
-  ak: null, akErr: '', akLoad: null,
-  animeOk() {
-    if (this.akErr) return false;
+  FSR: ['mk-fsr-web.glsl'],   // 3.5.2: AMD FidelityFX Super Resolution 1 (MIT), luma EASU + RCAS
+  ak: null, akErr: '', akLoad: null, chs: {}, chErr: {}, chLoad: {},
+  animeOk(k = 'anime') {
+    if (k === 'anime' ? this.akErr : this.chErr[k]) return false;
     if (typeof PxUp === 'undefined' || !PxUp.gl || !(window.WebGL2RenderingContext && PxUp.gl instanceof WebGL2RenderingContext)) return false;
     if (navigator.deviceMemory && navigator.deviceMemory < 3) return false;
     return !!(PxUp.gl.getExtension('EXT_color_buffer_float') || PxUp.gl.getExtension('EXT_color_buffer_half_float'));
   },
-  async animeLoad() {
+  /* another chain of mpv MAIN-hook shaders, in file order (FSR) */
+  chainLoad(k) {
+    if (this.chs[k] || this.chLoad[k]) return this.chLoad[k];
+    this.chLoad[k] = (async () => {
+      try {
+        const files = { fsr: ['vendor/fsr/', this.FSR] }[k];
+        const srcs = await Promise.all(files[1].map((f) => fetch(files[0] + f).then((r) => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r.text(); })));
+        const passes = [];
+        srcs.forEach((x) => x.split(/(?=^\/\/!DESC)/m).forEach((blk) => { if ((blk.match(/^\/\/!HOOK (\w+)/m) || [])[1] === 'MAIN') passes.push(this.parse(blk)); }));
+        this.chs[k] = { passes, prog: [], tex: [], fb: [], size: [] };
+      } catch (e) { this.chErr[k] = e.message; MKLog.add('error', `${k} upscaling: ${e.message}`); }
+    })();
+    return this.chLoad[k];
+  },
+  async animeLoad(k = 'anime') {
+    if (k !== 'anime') return this.chainLoad(k);
     if (this.ak || this.akLoad) return this.akLoad;
     this.akLoad = (async () => {
       try {
@@ -234,9 +252,11 @@ const Enh = {
   FLIP: { bind: ['MAIN'], save: 'MAIN', w: '', h: '', when: '', body: 'vec4 hook(){return MAIN_tex(vec2(MAIN_pos.x,1.0-MAIN_pos.y));}' },
   /* src: the frame (bottom-up, as Sharp upscaling uploads it). Runs the chain top-down like mpv, then flips back.
      Returns {tex, w, h} at twice the size, or null (not ready, or not wanted at this screen size). */
-  anime(gl, up, src, w, h, outW, outH) {
-    if (!this.ak) { this.animeLoad().then(() => { if (PxUp.live) PxUp.draw(); }); return null; }
-    if (this.akErr) return null;
+  anime(gl, up, src, w, h, outW, outH, k = 'anime') {
+    const ch = k === 'anime' ? this.ak : this.chs[k];
+    if (!ch) { this.animeLoad(k).then(() => { if (PxUp.live) PxUp.draw(); }); return null; }
+    if (k === 'anime' ? this.akErr : this.chErr[k]) return null;
+    const keep = this.ak; this.ak = ch;   // prog() and target() keep their programs and textures per chain
     try {
       const tex = { MAIN: [src, w, h] }, env = () => { const e = { OUTPUT: [outW, outH] }; Object.keys(tex).forEach((k) => { e[k] = [tex[k][1], tex[k][2]]; }); return e; };
       const all = [this.FLIP, ...this.ak.passes, this.FLIP];
@@ -252,7 +272,7 @@ const Enh = {
       });
       gl.activeTexture(gl.TEXTURE0);
       return n > 2 ? { tex: tex.MAIN[0], w: tex.MAIN[1], h: tex.MAIN[2] } : null;
-    } catch (e) { this.akErr = e.message; MKLog.add('error', `anime upscaling: ${e.message}`); return null; }
+    } catch (e) { if (k === 'anime') this.akErr = e.message; else this.chErr[k] = e.message; MKLog.add('error', `${k} upscaling: ${e.message}`); return null; } finally { this.ak = keep; }
   },
   /* ---------- picture: MKCinema player ---------- */
   nativePicture() {

@@ -19,6 +19,8 @@ import urllib.parse
 # file name -> (platform, kind). First match wins.
 RULES = [
     (r"MKCinema-TV\.apk", "android-tv", "apk"),
+    (r"MKCinema-arm64\.apk", "android", "apk-arm64"),
+    (r"MKCinema-armv7\.apk", "android", "apk-armv7"),
     (r"MKCinema(-[0-9.]+)?\.apk", "android", "apk"),
     (r"MKCinema(-[0-9.]+)?\.exe", "windows", "exe"),
     (r"MKCinema-engine-windows-x64\.zip", "windows", "engine"),

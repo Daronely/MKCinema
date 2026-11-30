@@ -6,6 +6,8 @@ name: Release
 #
 # What a tag release carries (each app keeps its own version, read from its source by tools/release/versions.py):
 #   MKCinema.apk, MKCinema-TV.apk     Android, Android TV, Google TV, Fire TV (one APK, signed with the release key)
+#   MKCinema-arm64.apk, -armv7.apk    the same app for one kind of device (64-bit or 32-bit ARM), about half the size;
+#                                     the app's own updates use these (1.18.0+ pages, see version.json apk64/apk32)
 #   MKCinema.exe                      Windows 10 and 11, 64-bit
 #   MKCinema-engine-windows-x64.zip   the Windows native player's engine (libmpv), downloaded by MKCinema.exe itself
 #   MKCinema-<v>-mac.zip, .dmg        macOS 11+, Apple silicon and Intel (not notarized, see docs/releases.md)
@@ -138,14 +140,25 @@ jobs:
           printf '%s\n' "$ANDROID_KEYSTORE_PASS" > "$ks/password.txt"
           unset ANDROID_KEYSTORE_B64 ANDROID_KEYSTORE_PASS
           KS="$ks/mkcinema.jks" KS_PASS="file:$ks/password.txt" SDK="$ANDROID_HOME" OUT="$RUNNER_TEMP/apk" sh android/build.sh
+          # 1.18.0: one APK per kind of device too (the app's own updates pick the one that fits, about half the size)
+          ABIS=arm64-v8a KS="$ks/mkcinema.jks" KS_PASS="file:$ks/password.txt" SDK="$ANDROID_HOME" OUT="$RUNNER_TEMP/apk64" sh android/build.sh
+          ABIS=armeabi-v7a KS="$ks/mkcinema.jks" KS_PASS="file:$ks/password.txt" SDK="$ANDROID_HOME" OUT="$RUNNER_TEMP/apk32" sh android/build.sh
       - name: Check the signature is the release key
         if: steps.gate.outputs.ok == 'true'
         run: |
           # the same certificate SECURITY.md publishes; any other key would make Android refuse the update
           want=9fb8084d9a612d3a3b804921a292959fd2feddf19b8cdf81c0ace824b1cf7fd9
-          got=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/apk/MKCinema.apk" | awk '/Signer #1 certificate SHA-256 digest/ {print $NF}')
-          [ "$got" = "$want" ] || { echo "::error::APK signed with $got, expected the release key $want"; exit 1; }
+          for d in apk apk64 apk32; do
+            got=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/$d/MKCinema.apk" | awk '/Signer #1 certificate SHA-256 digest/ {print $NF}')
+            [ "$got" = "$want" ] || { echo "::error::$d APK signed with $got, expected the release key $want"; exit 1; }
+          done
+          # each one-device APK carries only its own libraries
+          unzip -Z1 "$RUNNER_TEMP/apk64/MKCinema.apk" | grep -q '^lib/armeabi-v7a/' && { echo "::error::arm64 APK still has 32-bit libraries"; exit 1; }
+          unzip -Z1 "$RUNNER_TEMP/apk32/MKCinema.apk" | grep -q '^lib/arm64-v8a/' && { echo "::error::armv7 APK still has 64-bit libraries"; exit 1; }
           mkdir -p "$RUNNER_TEMP/out" && cp "$RUNNER_TEMP/apk/MKCinema.apk" "$RUNNER_TEMP/out/"
+          cp "$RUNNER_TEMP/apk64/MKCinema.apk" "$RUNNER_TEMP/out/MKCinema-arm64.apk"
+          cp "$RUNNER_TEMP/apk32/MKCinema.apk" "$RUNNER_TEMP/out/MKCinema-armv7.apk"
+          ls -la "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.gate.outputs.ok == 'true'
         with:

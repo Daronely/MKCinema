@@ -29,6 +29,9 @@ if [ -d libs/mpv-jni ]; then for abi in arm64-v8a armeabi-v7a; do mkdir -p $OUT/
 # 1.16.0: libwebrtc for screen mirroring (libs/webrtc-jni, from libs/fetch.sh)
 if [ -d libs/webrtc-jni ]; then for abi in arm64-v8a armeabi-v7a; do mkdir -p $OUT/lib/$abi && cp libs/webrtc-jni/$abi/*.so $OUT/lib/$abi/; done
   [ -n "$MPV_X86" ] && mkdir -p $OUT/lib/x86_64 && cp libs/webrtc-jni/x86_64/*.so $OUT/lib/x86_64/; fi
+# 1.18.0: ABIS="arm64-v8a" (or "armeabi-v7a") makes an APK for one kind of device only: about half the download.
+# Unset, the APK carries both (the one the website, Downloader and older apps' updates use).
+if [ -n "$ABIS" ]; then for d in $OUT/lib/*; do case " $ABIS " in *" $(basename $d) "*) ;; *) rm -rf "$d" ;; esac; done; fi
 if [ -n "$(ls $OUT/lib)" ]; then (cd $OUT && zip -q -r unsigned.apk lib); fi
 $BT/zipalign -f -p 4 $OUT/unsigned.apk $OUT/aligned.apk
 # KS / KS_PASS (apksigner --ks-pass form, e.g. file:/path or env:VAR) can point at a key kept outside the repo

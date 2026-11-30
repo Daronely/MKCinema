@@ -124,12 +124,14 @@ func main() {
 	// releases may start asking before a web page reaches 127.0.0.1 (Local Network Access) with no prompt to answer it,
 	// which would cut those helpers off; this keeps today's behaviour. The helpers still accept only MKCinema's own
 	// pages and a random token. (Owner's choice, 2026-11-11.)
-	os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --disable-features=LocalNetworkAccessChecks")
+	// 1.6.5: Private DNS adds a proxy on 127.0.0.1 that looks names up over DNS-over-HTTPS (dns.go).
+	restarted := waitForOldCopy()
+	os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --disable-features=LocalNetworkAccessChecks"+startPrivateDNS())
 
 	width, height, minW, minH, maximize := defaultSize()
 	webview2.OnClose = savePlacement
 
-	w := webview2.NewWithOptions(webview2.WebViewOptions{
+	opts := webview2.WebViewOptions{
 		AutoFocus: true,
 		DataPath:  dataDir,
 		// Bound Go functions (mkP2P, mkPresence, mkDL, mkPass) exist and answer only on MKCinema's own pages, and run off the window's thread so a slow call can't freeze it.
@@ -152,7 +154,14 @@ func main() {
 				}
 			},
 		},
-	})
+	}
+	w := webview2.NewWithOptions(opts)
+	// after a restart the old copy's web engine may still be letting go of the data folder for a moment
+	for i := 0; w == nil && restarted && i < 4; i++ {
+		log.Printf("WebView2 not ready after restart (%08x), trying again", edge.LastError)
+		time.Sleep(1500 * time.Millisecond)
+		w = webview2.NewWithOptions(opts)
+	}
 	if w == nil {
 		startFailed(edge.LastError)
 		return
@@ -170,6 +179,8 @@ func main() {
 	_ = w.Bind("mkDL", mkDL)
 	_ = w.Bind("mkPass", mkPass)
 	_ = w.Bind("mkPlayer", mkPlayer)
+	_ = w.Bind("mkDNS", mkDNS)
+	dnsHwnd, dnsQuit = hwnd, func() { w.Dispatch(w.Terminate) }
 	w.Init(desktopInit())
 
 	if out := os.Getenv("MKC_NATIVE_SELFTEST"); out != "" {

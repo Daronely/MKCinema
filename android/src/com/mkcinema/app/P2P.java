@@ -28,6 +28,10 @@ final class P2P {
         if (!bin.exists()) return "error: the torrent engine is not part of this app build";
         try {
             ProcessBuilder pb = new ProcessBuilder(bin.getPath(), "-dir", ctx.getCacheDir().getPath(), "-keep", "1", "-reserve-mb", "600", "-conns", "30");
+            // 1.17.20 Private DNS: the choice goes to the engine too (an engine built from windows/cmd/mkp2p after
+            // 2026-11-30 looks trackers up over DNS-over-HTTPS with it; older engines ignore it)
+            if (!"off".equals(PrivateDns.mode)) pb.environment().put("MKC_DNS", "custom".equals(PrivateDns.mode)
+                ? new org.json.JSONObject().put("mode", "custom").put("url", PrivateDns.custom).toString() : "{\"mode\":\"" + PrivateDns.mode + "\"}");
             proc = pb.start();
             // Android 7 has no ProcessBuilder.Redirect: the engine's error output is read and dropped here instead
             final InputStream err = proc.getErrorStream();

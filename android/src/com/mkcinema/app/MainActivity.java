@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         e2e = !tv && Build.VERSION.SDK_INT >= 30 && webViewMajor() >= 144;
         if (e2e) edgeToEdge();
         Iptv.load(this); // 1.10.0: the TV servers the person added (Live TV › Add playlist)
+        PrivateDns.boot(getApplicationContext()); // 1.17.20: Private DNS, before the page's first request
         buildWeb();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -796,6 +797,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean recPlan(String k, String json) { return ok(k) && json != null && json.length() < 20000 && RecService.plan(getApplicationContext(), json); }
         @JavascriptInterface public boolean recUnplan(String k, String id) { return ok(k) && id != null && RecService.unplan(getApplicationContext(), id); }
         // 1.17.19: what the HDMI connection says it takes, for Settings > Sound to a receiver
+        // 1.17.20 Private DNS (PrivateDns): the saved choice and what is running, change it (applies at once), check the service
+        @JavascriptInterface public String dnsGet(String k) { return ok(k) ? PrivateDns.state(getApplicationContext()) : "{}"; }
+        @JavascriptInterface public String dnsSet(String k, String json) { return ok(k) && json != null && json.length() < 1000 ? PrivateDns.set(getApplicationContext(), json) : "error: not allowed here"; }
+        @JavascriptInterface public String dnsTest(String k, String json) { return ok(k) && (json == null || json.length() < 1000) ? PrivateDns.test(getApplicationContext(), json) : "{}"; }
         @JavascriptInterface public String audioCaps(String k) { return ok(k) ? AudioOut.caps(getApplicationContext()).toString() : "{}"; }
         @JavascriptInterface public boolean play(String k, String json) {
             if (!ok(k)) return false;
@@ -916,7 +921,8 @@ public class MainActivity extends Activity {
         "p2pAvailable", "dlStart", "dlSpace", "setSlow", "epEnable", "epOn", "epSync", "dlList", "dlRemove", "dlPlay", "pipState", "pip", "play",
         "setEngine", "update", "youtube", "exit", "iptvHosts", "iptvHeaders", "recStart", "recStop", "recPlan", "recUnplan",
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
-        "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps" };
+        "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
+        "dnsGet", "dnsSet", "dnsTest" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);

@@ -57,6 +57,22 @@ jobs:
           # On Apple silicon the app must run natively, never under Rosetta (Info.plist LSArchitecturePriority)
           if [ "$(uname -m)" = arm64 ]; then grep -q 'running as arm64$' "$LOG" || { echo 'not native on Apple silicon'; exit 1; }; fi
           echo 'PASS'
+      - name: Private DNS on, the page loads through the DNS-over-HTTPS proxy
+        run: |
+          LOG="$HOME/Library/Logs/MKCinema/launch.log"; DLOG="$HOME/Library/Logs/MKCinema/dns.log"; rm -f "$LOG" "$DLOG"
+          mkdir -p "$HOME/Library/Application Support/MKCinema"
+          echo '{"mode":"cloudflare"}' > "$HOME/Library/Application Support/MKCinema/dns.json"
+          open /Applications/MKCinema.app
+          for i in $(seq 90); do grep -q 'selftest: quitting' "$LOG" 2>/dev/null && break; sleep 1; done
+          sleep 3
+          echo "---- launch.log"; cat "$LOG" || true; echo "---- dns.log"; cat "$DLOG" || true
+          for want in 'private dns: on (cloudflare)' 'page loaded' 'bridge ping ok'; do
+            grep -q "$want" "$LOG" || { echo "missing: $want"; exit 1; }
+          done
+          grep -q 'first connection through the proxy' "$DLOG" || { echo 'the page did not use the proxy'; exit 1; }
+          grep -q 'error' "$LOG" && { echo 'the log has an error'; exit 1; } || true
+          rm -f "$HOME/Library/Application Support/MKCinema/dns.json"
+          echo 'PASS'
       - name: Started under Rosetta anyway, the launcher restarts natively
         if: runner.arch == 'ARM64'
         run: |

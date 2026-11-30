@@ -235,6 +235,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
                 ops.add(set("slang", sl)); ops.add(set("force-media-title", clean(r.optString("title"), 300)));
                 if (r.has("spdif")) ops.add(set("audio-spdif", AudioOut.clean(r.optString("spdif"))));
                 ops.add(set("sid", sl.isEmpty() ? "no" : "auto")); ops.add(set("aid", "auto")); ops.add(set("pause", "no"));
+                ops.add(set("http-proxy", PrivateDns.proxyUrl() == null ? "" : PrivateDns.proxyUrl())); // 1.17.20 Private DNS
                 ops.add(run("loadfile", url, "replace")); return ops;
             }
             case "subadd": {

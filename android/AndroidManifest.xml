@@ -29,6 +29,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- 1.6.0: Continue watching row on the Android TV home screen (Watch Next) -->
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"/>
+    <!-- 1.18.1: "Live TV channel when the TV wakes" (opt-in): Android 10+ lets an app open its screen from the
+         background only with "Display over other apps", which the person turns on from MKCinema's settings -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- Android TV, Google TV and Fire TV: no touchscreen or microphone needed. -->
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
@@ -119,6 +122,10 @@
         <!-- 1.11.0: live TV recording, and the alarm that starts a planned one (re-armed after a restart) -->
         <service android:name=".RecService" android:exported="false" android:foregroundServiceType="dataSync"/>
         <receiver android:name=".RecService$Alarm" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+        </receiver>
+        <!-- 1.18.1: TVs that start from cold at power-on open on the person's wake channel (TvWake, off unless turned on) -->
+        <receiver android:name=".TvWake$Boot" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
         </receiver>
         <!-- 1.12.0: an AirPlay session to an Apple TV (the TV stops the film when the phone's connection closes) -->

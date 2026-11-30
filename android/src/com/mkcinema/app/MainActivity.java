@@ -740,6 +740,14 @@ public class MainActivity extends Activity {
             return Downloads.start(getApplicationContext(), json);
         }
         /** 1.8.0: storage for downloads, [{vol, removable, free, total}]; vol 1+ is a USB drive or SD card */
+        /** 1.18.0: the kind of device this copy of the app runs as, so updates can fetch the APK made for it
+         *  (arm64-v8a or armeabi-v7a; anything else gets the APK with both) */
+        @JavascriptInterface public String abi(String k) {
+            if (!ok(k)) return "";
+            String a = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "";
+            if (!android.os.Process.is64Bit()) a = Build.SUPPORTED_32_BIT_ABIS.length > 0 ? Build.SUPPORTED_32_BIT_ABIS[0] : "";
+            return a;
+        }
         /** 1.18.0 Your own files: SMB and NFS shares and USB drives through the helper (Lan.java) */
         @JavascriptInterface public String lanStart(String k) { return ok(k) ? Lan.start(getApplicationContext()) : "error: not allowed here"; }
         @JavascriptInterface public void lanStop(String k) { if (ok(k)) Lan.stop(); }
@@ -942,7 +950,7 @@ public class MainActivity extends Activity {
         "setEngine", "update", "youtube", "exit", "iptvHosts", "iptvHeaders", "recStart", "recStop", "recPlan", "recUnplan",
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
-        "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk" };
+        "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);

@@ -158,7 +158,7 @@ const Premiere = {
     const de = this.de, view = document.getElementById('view-home');
     if (el.closest('#hero') || el.closest('.dock-wrap')) {
       this.poke();
-      if (de.classList.contains('pv-rows')) { de.classList.remove('pv-rows', 'pv-tall'); this.away(null); scrollTo({ top: 0, behavior: 'auto' }); }
+      if (de.classList.contains('pv-rows') || scrollY > 0) { de.classList.remove('pv-rows', 'pv-tall'); this.away(null); scrollTo({ top: 0, behavior: 'auto' }); }
       return;
     }
     if (!view || !view.contains(el)) return;
@@ -382,7 +382,7 @@ const Premiere = {
         if (k >= 0) { args = [k, dir]; const de = Premiere.de; de.classList.add('pv-noswap'); requestAnimationFrame(() => requestAnimationFrame(() => de.classList.remove('pv-noswap'))); }
       }
       const r = sh.apply(this, args); try { if (Premiere.on()) Premiere.heroExtras(); } catch (e) { /* optional */ } return r; };
-    const g0 = go; go = function () { const r = g0.apply(this, arguments); try { Premiere.view(); Premiere.poke(); if (!Premiere.on() || S.view !== 'home') { Premiere.de.classList.remove('pv-rows', 'pv-tall', 'pv-deep'); Premiere.away(null); } Premiere.stopTrailer(); } catch (e) { /* optional */ } return r; };
+    const g0 = go; go = function () { const r = g0.apply(this, arguments); try { Premiere.view(); Premiere.poke(); if (!Premiere.on() || S.view !== 'home') { Premiere.de.classList.remove('pv-rows', 'pv-tall', 'pv-deep', 'pv-free'); Premiere.away(null); } Premiere.stopTrailer(); } catch (e) { /* optional */ } return r; };
     const rs = renderStreamsPanel; renderStreamsPanel = function () { const r = rs.apply(this, arguments); try { if (Premiere.on() && D.meta) { const t = document.querySelector('#detailPanel .pv-tech'); if (t) Premiere.tech(D.meta, t); } } catch (e) { /* optional */ } return r; };
     // title pages draw themselves again often (full details, seasons, scores): add the extras after each draw
     const panel = document.getElementById('detailPanel');
@@ -399,7 +399,11 @@ const Premiere = {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stopTrailer(); });
     CFG_HOOKS.push((k) => { if (k === 'pvRowNums' || k === 'look') this.apply(); if (k === 'pvTrailer' && CFG.pvTrailer === false) this.stopTrailer(); });
     // computers, tablets, phones: the menu floats over the picture, and gets its own backing once the page scrolls
-    const sc = () => this.de.classList.toggle('pv-scrolled', scrollY > 24);
+    const sc = () => {
+      this.de.classList.toggle('pv-scrolled', scrollY > 24);
+      // TV Home moved by a mouse, touchpad or air remote (not the arrow keys): the banner words fade out so they never sit behind the rows
+      this.de.classList.toggle('pv-free', this.tv() && S.view === 'home' && scrollY > 40 && !this.de.classList.contains('pv-rows'));
+    };
     addEventListener('scroll', sc, { passive: true }); sc();
     // a picture that arrives or changes later (fuller details, better art) is framed when it loads
     document.addEventListener('load', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && this.on() && t.matches('#heroBg img, #detailPanel .d-hero > img.bg')) try { this.Focus.fit(t); } catch (er) { /* optional */ } }, true);

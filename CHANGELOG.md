@@ -2,6 +2,16 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.4.0, Android 1.17.20, Windows 1.6.5, Mac 1.3.3 (2026-11-30)
+
+- True Minimalist mode: a calm Home screen with one big card per group (services, networks, universes, studios, decades and more), glass tiles, and an optional clock and weather. Settings › Appearance.
+- A simpler start: new devices get three short screens, including a choice between the usual Home screen and True Minimalist mode.
+- Badges, your way: a Badges page in Settings to choose, arrange and style the quality labels on sources, in the player and on posters. The player shows what is really playing, including the audio language.
+- Trailers start straight away: the best official trailer plays at once, in your language when there is one, and the next one starts by itself if one will not play.
+- MAC portals in Live TV: channels, guide, films and series from your portal, in the Android, Android TV, Fire TV, Windows and Mac apps.
+- Private DNS: addons, services and video hosts looked up over encrypted DNS (Cloudflare, Quad9, Google or your own), in the Android, Windows and Mac apps.
+- Smoother Home on TVs scrolled with a mouse or air remote, and a steadier Home banner when you come back to Home.
+
 ## Web app 3.3.3 (2026-11-30)
 
 - Pictures show the people: on phones and tablets held upright, Home banner pictures keep faces in frame.

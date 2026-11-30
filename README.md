@@ -182,7 +182,7 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 
 - **Smart Play** checks the best few copies first and starts one whose picture and sound really play on your device, following your quality and language rules. It passes over camera recordings, samples and waiting clips, and **automatic failover** switches if one stalls.
 - **Every source side by side** with the same labels for quality, HDR, sound and size. Duplicates fold into one, and Source Check hides fakes, samples and wrong episodes.
-- **The player:** Playback, Picture, Audio and More tabs; volume to 200 %; Clear voices and Night sound; audio delay; picture adjustments; sharp upscaling on the GPU; phone gestures; sleep timer that waits for a pause in the dialogue; A-B repeat; still frames; bookmarks; playback stats.
+- **The player:** one glass panel with Quick, Playback, Picture, Sound, More and Colours; volume to 200 %; Clear voices and Night sound; audio delay; picture adjustments; sharp upscaling on the GPU; phone gestures; sleep timer that waits for a pause in the dialogue; A-B repeat; still frames; bookmarks; playback stats.
 - **Intros, recaps and credits skip themselves** when the times are known, anime included, with a Watch button in case you wanted to see it. Or keep a Skip button, or turn it off.
 - **AI captions** for films with no subtitles, written on your device a minute or two ahead, with foreign films translated into English.
 - **X-Ray and cast pages.** Pause to see who's in the scene, then open anyone's photo, story and filmography.
@@ -197,6 +197,8 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 - **Hand off to VLC**, for the rare file that still needs one. Picture-in-picture, lock-screen controls, and Send to TV (Chromecast).
 - **Spoiler Guard**, **Never miss a line** after a pause, and **Last time…** to remind you where you were.
 - **Chapters** in Player › Options › More, **Shuffle a series**, and your **subtitle choice remembered for each title**, with forced subtitles for foreign-language scenes, an option to hide SDH, and an option to wait for your language at the start.
+- **Badges, your way.** Choose which quality labels show on sources, in the player and on posters (4K, Dolby Vision, Atmos, 7.1, Remux, IMAX and more), arrange them and pick their colours, shape and size. The player shows what is really playing, including the audio language.
+- **Sound to your receiver.** Dolby Atmos, TrueHD and DTS-HD go to your receiver untouched in the Android and Windows apps, and 4K remuxes play steadier.
 - **Your cloud.** Browse and play the films and episodes already in your debrid account, from Library or Settings › Debrid.
 
 </details>
@@ -215,8 +217,9 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 - **Peak Cinema.** Surf 90-second scenes by mood, then keep watching from that second.
 - **MK Channel.** Switch on and something is already playing: up next, your watchlist, films on the clock, a series marathon.
 - **Anime tab** with trending, airing now and top rated, plus AniList and MyAnimeList sync.
-- **Live TV & guide** from your own M3U playlist or Xtream login with an XMLTV guide. Xtream logins show your account, channels by category, catch-up, and the service's films and series, **sports**, and **Split Screen**.
-- **Official trailers**, and **MDBList** rows with your own key.
+- **Live TV & guide** from your own M3U playlist or Xtream login with an XMLTV guide. **MAC portals** in the Android, Android TV, Fire TV, Windows and Mac apps. Xtream logins show your account, channels by category, catch-up, and the service's films and series, **sports**, and **Split Screen**.
+- **Official trailers that start straight away**, in your language when there is one, and **MDBList** rows with your own key.
+- **Ratings for everyone:** TMDB next to IMDb and Rotten Tomatoes, with no account or key needed.
 
 </details>
 
@@ -285,6 +288,7 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 - **Debrid built in** with your own key from any debrid service. Ready files are marked and play straight away. Keys stay on your device or in your own account row.
 - **Your own media servers.** Plex, Jellyfin and Emby titles appear as sources and as an On your server row.
 - **Source rules** for resolution, size, HDR, audio language and blocked words, plus **slow internet mode** and **browser only mode**.
+- **Private DNS** in the Android, Android TV, Fire TV, Windows and Mac apps: look up addons and video hosts over encrypted DNS (Cloudflare, Quad9, Google or your own).
 - **Addon Studio.** Design an addon visually, try it in MKCinema, and export a ready-to-run server.
 
 </details>
@@ -292,9 +296,10 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 <details>
 <summary><b>Looks and languages</b></summary>
 
-- **Five looks:** Noir (default), Midnight, Velvet, Sepia and Anime, plus a **colour wheel** that tints everything.
+- **Dark cinema looks:** Marquee (default), Late Show, Front Row, Nitrate, Director's Cut and Cel, plus a **colour wheel** that tints everything.
+- **True Minimalist mode.** Swap the Home screen for one big sliding card per group, with glass tiles and an optional clock and weather. New devices can pick it on first launch.
 - **The Anime look** with manga frames, a comic edition and Kitsune, the mascot.
-- **Light looks**, Daylight and Linen, for bright rooms, and **Layout Studio** to pick card size, banner and rows and share the layout with a link.
+- **Layout Studio** to pick card size, banner and rows and share the layout with a link.
 - **Nine fonts**, text size, **logo effects** on the featured title, and **Ambient Mode**, a screensaver of film art that **Ambient Studio** fills with your own photos and effects.
 - **Menus that fit every screen:** one floating bar, dropdowns instead of long button rows, and whatever does not fit sits under More.
 - **Plugins and themes** from a reviewed, signed gallery.
@@ -308,10 +313,10 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 |---|---|---|
 | Web | [app.mkcinema.app](https://app.mkcinema.app) | Chrome, Edge, Firefox and Safari. Installable as an app. Every app below loads it, so all platforms update together |
 | iPhone, iPad | [app.mkcinema.app](https://app.mkcinema.app) in Safari | Share › Add to Home Screen. Opens full screen, and most MKV files play right in the browser. iOS 17.1 or later |
-| Android | [MKCinema.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.apk) (1.11.0) | Phones and tablets, with its own player, picture-in-picture and downloads |
-| Android TV, Google TV, Fire TV | [MKCinema-TV.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-TV.apk) (1.11.0, same file) | Fire TV: type `tv.mkcinema.app` or code `6400996` into Downloader |
-| Windows | [MKCinema.exe](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.exe) (1.4.0) | Not code-signed yet: More info › Run anyway |
-| macOS | [ZIP](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-1.3.2-mac.zip) (1.3.2) | Not notarized yet |
+| Android | [MKCinema.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.apk) (1.17.20) | Phones and tablets, with its own player, picture-in-picture and downloads |
+| Android TV, Google TV, Fire TV | [MKCinema-TV.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-TV.apk) (1.17.20, same file) | Fire TV: type `tv.mkcinema.app` or code `6400996` into Downloader |
+| Windows | [MKCinema.exe](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.exe) (1.6.5) | Not code-signed yet: More info › Run anyway |
+| macOS | [ZIP](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-1.3.3-mac.zip) (1.3.3) | Not notarized yet |
 | Linux | [DEB](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema_1.1_amd64.deb) or [tar.gz](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema-1.1-linux-x86_64.tar.gz) (1.1) | x86_64, WebKitGTK 4.1 |
 | Raspberry Pi | [DEB](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema_1.1_arm64.deb) or [tar.gz](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema-1.1-linux-arm64.tar.gz) (1.1) | Raspberry Pi 4 or 5, 64-bit Raspberry Pi OS |
 | Xbox | [app.mkcinema.app](https://app.mkcinema.app) in Microsoft Edge | The controller is the remote |

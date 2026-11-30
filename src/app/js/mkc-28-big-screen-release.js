@@ -344,6 +344,7 @@ const Channels = {
   },
   async load(l, fresh = false) {
     if (l && l.kind === 'all') return this.loadMerged(fresh);
+    if (l && l.kind === 'stalker' && window.MkStb) return MkStb.load(l, fresh);   // 3.4.1 MAC portals
     if (!fresh && this.data.has(l.id)) { const d = this.data.get(l.id); if (d.epgUrl && !d.epgBusy && Date.now() - (d.epgAt || d.at) > 3 * 3600e3) this.loadEpg(l, d, true); return d; }
     const src = this.src(l);
     const text = l.kind === 'file' ? (await this.cached(l.id, 'm3u', false, async () => { if (this.uploads.has(l.id)) return this.uploads.get(l.id); throw new Error('Upload the playlist file again'); })) : await this.cached(l.id, 'm3u', fresh, () => this.text(src.m3u));
@@ -366,17 +367,18 @@ const Channels = {
     const paint = () => {
       b.innerHTML = `<h3 class="x8-h">${edit ? 'Edit playlist' : 'Add your own channels'}</h3>
         <p class="sub">Bring a playlist from a service you subscribe to. MKCinema ships no channels, and your playlist stays on this device${CFG.syncKeys !== false ? ' and in your own account' : ''}.</p>
-        <div class="segc" role="radiogroup" aria-label="Playlist type">${[['m3u', 'Playlist link'], ['xtream', 'Xtream login'], ['file', 'Playlist file'], ...(this.hdOk() || l.kind === 'hdhr' ? [['hdhr', 'HDHomeRun']] : [])].map(([v, t]) => `<button type="button" data-nav data-k="${v}" class="${l.kind === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="segc" role="radiogroup" aria-label="Playlist type">${[['m3u', 'Playlist link'], ['xtream', 'Xtream login'], ['file', 'Playlist file'], ...(this.hdOk() || l.kind === 'hdhr' ? [['hdhr', 'HDHomeRun']] : []), ...((window.MkStb && MkStb.ok()) || l.kind === 'stalker' ? [['stalker', 'Portal']] : [])].map(([v, t]) => `<button type="button" data-nav data-k="${v}" class="${l.kind === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         <div class="x8-form">
           <label>Name<input class="inp" id="chName" value="${esc(l.name || '')}" placeholder="My TV" autocomplete="off"></label>
           ${l.kind === 'hdhr' ? `<label>Tuner address<input class="inp mono" id="chUrl" value="${esc(l.url || '')}" placeholder="192.168.1.50" spellcheck="false" autocomplete="off" inputmode="url"></label><p class="tour-note">The HDHomeRun app shows it under the tuner’s settings. Its channels and numbers come from the tuner itself.</p>` : ''}
+          ${l.kind === 'stalker' ? `<label>Portal address<input class="inp mono" id="chUrl" value="${esc(l.url || '')}" placeholder="http://portal.example:8080/c/" spellcheck="false" autocomplete="off" inputmode="url"></label><label>MAC address<input class="inp mono" id="chMac" value="${esc(l.mac || '')}" placeholder="00:1A:79:12:34:56" spellcheck="false" autocomplete="off"></label><p class="tour-note">Both come from your TV service. Channels, the guide, films and series come from the portal itself.</p>${window.MkStb && MkStb.ok() ? '' : '<p class="tour-note">MAC portals work in the MKCinema app for Android, Android TV, Fire TV, Windows and Mac.</p>'}` : ''}
           ${l.kind === 'm3u' ? `<label>Playlist address (.m3u or .m3u8)<input class="inp mono" id="chUrl" value="${esc(l.url || '')}" placeholder="https://…/playlist.m3u" spellcheck="false" autocomplete="off"></label>` : ''}
           ${l.kind === 'xtream' ? `<label>Server<input class="inp mono" id="chServer" value="${esc(l.server || '')}" placeholder="https://provider.example:8080" spellcheck="false" autocomplete="off"></label>
             <div class="x8-2"><label>User name<input class="inp mono" id="chUser" value="${esc(l.user || '')}" autocomplete="off" spellcheck="false"></label><label>Password<input class="inp mono" id="chPass" type="password" ${SecretFill.attr(l.pass)} autocomplete="off"></label></div>` : ''}
           ${l.kind === 'file' ? `<label>Playlist file<input class="inp" id="chFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,application/vnd.apple.mpegurl,text/plain"></label>` : ''}
-          ${l.kind !== 'xtream' ? `<label>TV guide (XMLTV, optional)<input class="inp mono" id="chEpg" value="${esc(l.epg || '')}" placeholder="https://…/guide.xml or .xml.gz" spellcheck="false" autocomplete="off"></label>` : '<p class="tour-note">The guide comes from your Xtream login automatically.</p>'}
+          ${l.kind !== 'xtream' && l.kind !== 'stalker' ? `<label>TV guide (XMLTV, optional)<input class="inp mono" id="chEpg" value="${esc(l.epg || '')}" placeholder="https://…/guide.xml or .xml.gz" spellcheck="false" autocomplete="off"></label>` : (l.kind === 'stalker' ? '' : '<p class="tour-note">The guide comes from your Xtream login automatically.</p>')}
         </div>
-        <p class="tour-note" id="chMsg"></p>${!edit && typeof PhoneList !== 'undefined' && (IS_TV || !TOUCH_UI) && l.kind !== 'file' && l.kind !== 'hdhr' ? '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-nav id="chPhone"><i data-lucide="smartphone"></i>Type it on my phone</button></div>' : ''}
+        <p class="tour-note" id="chMsg"></p>${!edit && typeof PhoneList !== 'undefined' && (IS_TV || !TOUCH_UI) && l.kind !== 'file' && l.kind !== 'hdhr' && l.kind !== 'stalker' ? '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-nav id="chPhone"><i data-lucide="smartphone"></i>Type it on my phone</button></div>' : ''}
         <div class="actions"><button class="btn btn-prime" type="button" data-nav id="chSave"><i data-lucide="check"></i>${edit ? 'Save' : 'Add playlist'}</button>${edit ? '<button class="btn btn-ghost" type="button" data-nav id="chExport"><i data-lucide="download"></i>Save as .m3u</button>' : ''}${edit ? '<button class="btn btn-ghost danger" type="button" data-nav id="chDel"><i data-lucide="trash-2"></i>Remove</button>' : ''}</div>`;
       icons();
       $$('[data-k]', b).forEach((x) => x.addEventListener('click', () => { Object.assign(l, this.readForm(b, l)); l.kind = x.dataset.k; paint(); }));
@@ -404,16 +406,23 @@ const Channels = {
   },
   readForm(b, l) {
     const v = (id) => { const el = $(`#${id}`, b); return el ? el.value.trim() : undefined; };
-    const o = {}; [['name', 'chName'], ['url', 'chUrl'], ['server', 'chServer'], ['user', 'chUser'], ['pass', 'chPass'], ['epg', 'chEpg']].forEach(([k, id]) => { const x = v(id); if (x !== undefined) o[k] = x; });
+    const o = {}; [['name', 'chName'], ['url', 'chUrl'], ['server', 'chServer'], ['user', 'chUser'], ['pass', 'chPass'], ['epg', 'chEpg'], ['mac', 'chMac']].forEach(([k, id]) => { const x = v(id); if (x !== undefined) o[k] = x; });
     return o;
   },
   async submit(b, l, edit) {
     Object.assign(l, this.readForm(b, l));
     const msg = $('#chMsg', b), say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? 'var(--bad)' : ''; };
     if (l.kind === 'hdhr') { l.url = this.hdNorm(l.url); if (!l.url) return say('Type the tuner’s address, such as 192.168.1.50. The HDHomeRun app shows it.', true); }
+    if (l.kind === 'stalker') {
+      l.mac = (window.MkStb && MkStb.mac(l.mac)) || '';
+      if (!/^https?:\/\//i.test(l.url || '')) return say('Type the portal address, starting with http:// or https://', true);
+      if (!l.mac) return say('Type the MAC address the way your TV service gave it, such as 00:1A:79:12:34:56.', true);
+      if (!(window.MkStb && MkStb.ok())) return say('MAC portals work in the MKCinema app for Android, Android TV, Fire TV, Windows and Mac.', true);
+      if (l.id) MkStb.sess.delete(l.id);
+    }
     if (l.kind === 'm3u' && !/^https?:\/\//i.test(l.url || '')) return say('Paste the full playlist address, starting with https:// or http://', true);
     if (l.kind === 'xtream' && (!/^https?:\/\//i.test(l.server || '') || !l.user || !l.pass)) return say('Fill in the server address (with http:// or https://), the user name and the password.', true);
-    l.id = l.id || `p${Date.now().toString(36)}`; l.name = l.name || (l.kind === 'xtream' ? (l.server || '').replace(/^https?:\/\//, '').split(/[:/]/)[0] : l.kind === 'hdhr' ? 'HDHomeRun' : 'My channels');
+    l.id = l.id || `p${Date.now().toString(36)}`; l.name = l.name || (l.kind === 'xtream' ? (l.server || '').replace(/^https?:\/\//, '').split(/[:/]/)[0] : l.kind === 'hdhr' ? 'HDHomeRun' : l.kind === 'stalker' ? (l.url || '').replace(/^https?:\/\//, '').split(/[:/]/)[0] : 'My channels');
     say('Reading the playlist…');
     // 2.67.1 tv-playback: the playlist being added counts as one of yours while it is read, so the Android app may fetch
     // its server (before, only saved playlists did, and a new plain-http or no-CORS service could never be added)
@@ -455,6 +464,7 @@ const Channels = {
   async renderGuide() {
     const id = S.tvFilter.slice(5), l = this.listOf(id), epg = $('#epg');
     if (!l) { S.tvFilter = ''; return renderTV(); }
+    if (l.kind === 'stalker' && (this.st.mode || 'live') !== 'live' && window.MkStb) return MkStb.vod(l);   // 3.4.1 portal films and series
     if (!(id === 'all' ? this._mg : this.data.has(id))) epg.innerHTML = `<div style="padding:22px" class="status-line"><span class="spin"></span>${id === 'all' ? 'Reading your playlists…' : 'Reading your playlist…'}</div>`;
     const want = S.tvFilter, moved = () => S.tvFilter !== want || S.view !== 'tv';   // another source was picked meanwhile: its own answer draws
     let d; try { d = await this.load(l); } catch (e) {
@@ -492,6 +502,7 @@ const Channels = {
       </div>
       ${d.epgError ? `<p class="tour-note ch-note">The guide could not be read (${esc(d.epgError)}). Channels still play.</p>` : !d.epgUrl ? (l.kind === 'all' ? '<p class="tour-note ch-note">None of your playlists has a TV guide. Add an XMLTV address to a playlist to see what is on.</p>' : '<p class="tour-note ch-note">No TV guide for this playlist. Add an XMLTV address under Edit to see what is on.</p>') : ''}
       <div id="chRes">${res}</div>`;
+    if (l.kind === 'stalker' && window.MkStb) MkStb.tabs(l, d);
     icons();
     const sc = $('#epg .epg-scroll'); if (sc) sc.scrollLeft = this.st.off ? 0 : Math.max(0, x(now) - 120);
     $$('#epg [data-ci]').forEach((b) => b.addEventListener('click', () => { const f = b.dataset.fp != null ? fut[Number(b.dataset.fp)] : null; if (f && window.MkRec) return MkRec.offer(f.c, f.p); this.tune(list[Number(b.dataset.ci)]); }));
@@ -544,7 +555,7 @@ const Channels = {
     // Setup Cloner and account sync carry the playlists; Xtream passwords travel only when key sync is on
     const ex = exportData;
     const bare = (u) => (/[?@]/.test(String(u || '')) ? '' : u || '');
-    exportData = function () { const d = ex.apply(this, arguments); const c = Channels.get(); d.channels = { ...c, lists: c.lists.map((l) => (CFG.syncKeys === false ? { ...l, pass: '', user: '', url: bare(l.url), epg: bare(l.epg) } : l)) }; return d; };
+    exportData = function () { const d = ex.apply(this, arguments); const c = Channels.get(); d.channels = { ...c, lists: c.lists.map((l) => (CFG.syncKeys === false ? { ...l, pass: '', user: '', mac: '', url: bare(l.url), epg: bare(l.epg) } : l)) }; return d; };
     const ap = Account.applyRemote.bind(Account);
     Account.applyRemote = function (d) {
       ap(d);

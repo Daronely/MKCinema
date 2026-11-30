@@ -440,6 +440,7 @@
 
     /* ---------- the sheet that starts one ---------- */
     offer(c, prog) {
+      if (c && c.stb) return toast('Portal channels can’t be recorded yet. Watch them live from the guide.', 'info', 6000, 'rec');
       if (this.oldApp()) return toast('Update the MKCinema app to record TV: Settings › Updates.', 'info', 7000, 'rec');
       const d = C.data.get(c.list), t = now();
       const cur = prog && prog.start > t ? null : ((d && d.epg && d.epg.get(C.key(c))) || []).find((p) => p.start <= t && t < p.end);

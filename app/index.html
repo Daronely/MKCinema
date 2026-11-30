@@ -2927,6 +2927,7 @@ const Health = {
         f(() => Music.page && S.view === 'music' ? JSON.stringify(Music.page).slice(0, 40) : ''), f(() => setPhoneHome),
         f(() => (document.querySelector('#setNav .on') || {}).textContent || ''), f(() => X8.top()), f(() => !!ExitAsk.el),
         document.querySelectorAll('.focus-ask, .sup-ask, .x8-layer').length,
+        /* 3.4.4 health nosrc */ shown('#noSrc'),
       ].join(',');
       return { any: open.length > 0 || h.classList.contains('ezb-menu-open') || !!x || !!document.fullscreenElement,
         top: open[0] || (h.classList.contains('ezb-menu-open') ? 'menu' : x ? 'ask' : (window.S && S.view) || 'home'),
@@ -4570,7 +4571,10 @@ function setHeroList(list) {
 // The billboard only advances while it can be seen, so nothing repaints under an open panel or in a background tab
 let TV_KEY_AT = 0; if (IS_TV) addEventListener('keydown', () => { TV_KEY_AT = performance.now(); }, true);
 function nextHero() {
-  if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight || (IS_TV && performance.now() - TV_KEY_AT < 8000)) { S.heroTimer = setTimeout(nextHero, 3000); return; }
+  /* 3.4.4 banner stays */ // coming back to Home: the banner that was left there stays a full turn before it moves on
+  if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight) { S.heroAway = true; S.heroTimer = setTimeout(nextHero, 3000); return; }
+  if (S.heroAway) { S.heroAway = false; S.heroTimer = setTimeout(nextHero, IS_TV ? 14000 : 9000); return; }
+  if (IS_TV && performance.now() - TV_KEY_AT < 8000) { S.heroTimer = setTimeout(nextHero, 3000); return; }
   showHero(S.heroIdx + 1, 1);
 }
 function showHero(i, dir = 1) {
@@ -11976,6 +11980,7 @@ const SECTIONS = [
     { key: 'timeout', label: 'Addon timeout', help: 'How long to wait for each addon before giving up.', type: 'range', min: 5, max: 40, step: 1, fmt: (v) => `${v}s` },
     { key: 'proxy', label: 'MKCinema proxy URL', help: 'Used for streams that need custom headers, and to relay trailers when MKCinema is opened as a file.', type: 'text', get: () => S.proxy, set: (v) => { S.proxy = v.replace(/\/+$/, ''); Store.set('proxy', S.proxy); proxyCheck.t = 0; toast('Proxy URL saved', 'ok'); } },
     { key: 'alwaysProxy', label: 'Route every stream through the proxy', help: 'Fixes hosts that block browser playback, at the cost of your own bandwidth.', type: 'toggle' },
+    ...(window.MkDns ? MkDns.rows() : []),   // 3.4.2 Private DNS (apps only; SetTidy puts it after Proxy)
     { key: 'manage', label: 'Installed addons', type: 'button', text: 'Manage addons', icon: 'puzzle', run: () => { closeLayer('settings'); $('#openAddons').click(); } },
   ] },
   { id: 'debrid', icon: 'zap', label: 'Debrid', intro: 'Use your own debrid account to play torrent results instantly. Signed in, your keys travel with your account, locked with your password, so they load on every device you sign in on. They are never in setup codes unless you tick that box, never shared, and only ever sent to that service (or through your own MKCinema server if your browser blocks the service).', rows: () => [
@@ -12262,6 +12267,7 @@ const SetTidy = {
       ['Your addons', ['manage', 'timeout']],
       ['Tidy the list', ['sourceCheck', 'dedupeStreams', 'hideP2P', 'showTrailers']],
       ['Proxy', ['proxy', 'alwaysProxy']],
+      ['Private DNS', ['privDns', 'privDnsUrl', 'privDnsCheck', 'privDnsRestart']],
     ],
     media: [
       ['Live TV', ['mdLists', 'mdAdd', 'liveMini', 'mdScores']],
@@ -12406,7 +12412,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.3.3';
+const APP_VERSION = '3.4.0';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -15366,6 +15372,7 @@ const Channels = {
   },
   async load(l, fresh = false) {
     if (l && l.kind === 'all') return this.loadMerged(fresh);
+    if (l && l.kind === 'stalker' && window.MkStb) return MkStb.load(l, fresh);   // 3.4.1 MAC portals
     if (!fresh && this.data.has(l.id)) { const d = this.data.get(l.id); if (d.epgUrl && !d.epgBusy && Date.now() - (d.epgAt || d.at) > 3 * 3600e3) this.loadEpg(l, d, true); return d; }
     const src = this.src(l);
     const text = l.kind === 'file' ? (await this.cached(l.id, 'm3u', false, async () => { if (this.uploads.has(l.id)) return this.uploads.get(l.id); throw new Error('Upload the playlist file again'); })) : await this.cached(l.id, 'm3u', fresh, () => this.text(src.m3u));
@@ -15388,17 +15395,18 @@ const Channels = {
     const paint = () => {
       b.innerHTML = `<h3 class="x8-h">${edit ? 'Edit playlist' : 'Add your own channels'}</h3>
         <p class="sub">Bring a playlist from a service you subscribe to. MKCinema ships no channels, and your playlist stays on this device${CFG.syncKeys !== false ? ' and in your own account' : ''}.</p>
-        <div class="segc" role="radiogroup" aria-label="Playlist type">${[['m3u', 'Playlist link'], ['xtream', 'Xtream login'], ['file', 'Playlist file'], ...(this.hdOk() || l.kind === 'hdhr' ? [['hdhr', 'HDHomeRun']] : [])].map(([v, t]) => `<button type="button" data-nav data-k="${v}" class="${l.kind === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="segc" role="radiogroup" aria-label="Playlist type">${[['m3u', 'Playlist link'], ['xtream', 'Xtream login'], ['file', 'Playlist file'], ...(this.hdOk() || l.kind === 'hdhr' ? [['hdhr', 'HDHomeRun']] : []), ...((window.MkStb && MkStb.ok()) || l.kind === 'stalker' ? [['stalker', 'Portal']] : [])].map(([v, t]) => `<button type="button" data-nav data-k="${v}" class="${l.kind === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         <div class="x8-form">
           <label>Name<input class="inp" id="chName" value="${esc(l.name || '')}" placeholder="My TV" autocomplete="off"></label>
           ${l.kind === 'hdhr' ? `<label>Tuner address<input class="inp mono" id="chUrl" value="${esc(l.url || '')}" placeholder="192.168.1.50" spellcheck="false" autocomplete="off" inputmode="url"></label><p class="tour-note">The HDHomeRun app shows it under the tuner’s settings. Its channels and numbers come from the tuner itself.</p>` : ''}
+          ${l.kind === 'stalker' ? `<label>Portal address<input class="inp mono" id="chUrl" value="${esc(l.url || '')}" placeholder="http://portal.example:8080/c/" spellcheck="false" autocomplete="off" inputmode="url"></label><label>MAC address<input class="inp mono" id="chMac" value="${esc(l.mac || '')}" placeholder="00:1A:79:12:34:56" spellcheck="false" autocomplete="off"></label><p class="tour-note">Both come from your TV service. Channels, the guide, films and series come from the portal itself.</p>${window.MkStb && MkStb.ok() ? '' : '<p class="tour-note">MAC portals work in the MKCinema app for Android, Android TV, Fire TV, Windows and Mac.</p>'}` : ''}
           ${l.kind === 'm3u' ? `<label>Playlist address (.m3u or .m3u8)<input class="inp mono" id="chUrl" value="${esc(l.url || '')}" placeholder="https://…/playlist.m3u" spellcheck="false" autocomplete="off"></label>` : ''}
           ${l.kind === 'xtream' ? `<label>Server<input class="inp mono" id="chServer" value="${esc(l.server || '')}" placeholder="https://provider.example:8080" spellcheck="false" autocomplete="off"></label>
             <div class="x8-2"><label>User name<input class="inp mono" id="chUser" value="${esc(l.user || '')}" autocomplete="off" spellcheck="false"></label><label>Password<input class="inp mono" id="chPass" type="password" ${SecretFill.attr(l.pass)} autocomplete="off"></label></div>` : ''}
           ${l.kind === 'file' ? `<label>Playlist file<input class="inp" id="chFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,application/vnd.apple.mpegurl,text/plain"></label>` : ''}
-          ${l.kind !== 'xtream' ? `<label>TV guide (XMLTV, optional)<input class="inp mono" id="chEpg" value="${esc(l.epg || '')}" placeholder="https://…/guide.xml or .xml.gz" spellcheck="false" autocomplete="off"></label>` : '<p class="tour-note">The guide comes from your Xtream login automatically.</p>'}
+          ${l.kind !== 'xtream' && l.kind !== 'stalker' ? `<label>TV guide (XMLTV, optional)<input class="inp mono" id="chEpg" value="${esc(l.epg || '')}" placeholder="https://…/guide.xml or .xml.gz" spellcheck="false" autocomplete="off"></label>` : (l.kind === 'stalker' ? '' : '<p class="tour-note">The guide comes from your Xtream login automatically.</p>')}
         </div>
-        <p class="tour-note" id="chMsg"></p>${!edit && typeof PhoneList !== 'undefined' && (IS_TV || !TOUCH_UI) && l.kind !== 'file' && l.kind !== 'hdhr' ? '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-nav id="chPhone"><i data-lucide="smartphone"></i>Type it on my phone</button></div>' : ''}
+        <p class="tour-note" id="chMsg"></p>${!edit && typeof PhoneList !== 'undefined' && (IS_TV || !TOUCH_UI) && l.kind !== 'file' && l.kind !== 'hdhr' && l.kind !== 'stalker' ? '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-nav id="chPhone"><i data-lucide="smartphone"></i>Type it on my phone</button></div>' : ''}
         <div class="actions"><button class="btn btn-prime" type="button" data-nav id="chSave"><i data-lucide="check"></i>${edit ? 'Save' : 'Add playlist'}</button>${edit ? '<button class="btn btn-ghost" type="button" data-nav id="chExport"><i data-lucide="download"></i>Save as .m3u</button>' : ''}${edit ? '<button class="btn btn-ghost danger" type="button" data-nav id="chDel"><i data-lucide="trash-2"></i>Remove</button>' : ''}</div>`;
       icons();
       $$('[data-k]', b).forEach((x) => x.addEventListener('click', () => { Object.assign(l, this.readForm(b, l)); l.kind = x.dataset.k; paint(); }));
@@ -15426,16 +15434,23 @@ const Channels = {
   },
   readForm(b, l) {
     const v = (id) => { const el = $(`#${id}`, b); return el ? el.value.trim() : undefined; };
-    const o = {}; [['name', 'chName'], ['url', 'chUrl'], ['server', 'chServer'], ['user', 'chUser'], ['pass', 'chPass'], ['epg', 'chEpg']].forEach(([k, id]) => { const x = v(id); if (x !== undefined) o[k] = x; });
+    const o = {}; [['name', 'chName'], ['url', 'chUrl'], ['server', 'chServer'], ['user', 'chUser'], ['pass', 'chPass'], ['epg', 'chEpg'], ['mac', 'chMac']].forEach(([k, id]) => { const x = v(id); if (x !== undefined) o[k] = x; });
     return o;
   },
   async submit(b, l, edit) {
     Object.assign(l, this.readForm(b, l));
     const msg = $('#chMsg', b), say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? 'var(--bad)' : ''; };
     if (l.kind === 'hdhr') { l.url = this.hdNorm(l.url); if (!l.url) return say('Type the tuner’s address, such as 192.168.1.50. The HDHomeRun app shows it.', true); }
+    if (l.kind === 'stalker') {
+      l.mac = (window.MkStb && MkStb.mac(l.mac)) || '';
+      if (!/^https?:\/\//i.test(l.url || '')) return say('Type the portal address, starting with http:// or https://', true);
+      if (!l.mac) return say('Type the MAC address the way your TV service gave it, such as 00:1A:79:12:34:56.', true);
+      if (!(window.MkStb && MkStb.ok())) return say('MAC portals work in the MKCinema app for Android, Android TV, Fire TV, Windows and Mac.', true);
+      if (l.id) MkStb.sess.delete(l.id);
+    }
     if (l.kind === 'm3u' && !/^https?:\/\//i.test(l.url || '')) return say('Paste the full playlist address, starting with https:// or http://', true);
     if (l.kind === 'xtream' && (!/^https?:\/\//i.test(l.server || '') || !l.user || !l.pass)) return say('Fill in the server address (with http:// or https://), the user name and the password.', true);
-    l.id = l.id || `p${Date.now().toString(36)}`; l.name = l.name || (l.kind === 'xtream' ? (l.server || '').replace(/^https?:\/\//, '').split(/[:/]/)[0] : l.kind === 'hdhr' ? 'HDHomeRun' : 'My channels');
+    l.id = l.id || `p${Date.now().toString(36)}`; l.name = l.name || (l.kind === 'xtream' ? (l.server || '').replace(/^https?:\/\//, '').split(/[:/]/)[0] : l.kind === 'hdhr' ? 'HDHomeRun' : l.kind === 'stalker' ? (l.url || '').replace(/^https?:\/\//, '').split(/[:/]/)[0] : 'My channels');
     say('Reading the playlist…');
     // 2.67.1 tv-playback: the playlist being added counts as one of yours while it is read, so the Android app may fetch
     // its server (before, only saved playlists did, and a new plain-http or no-CORS service could never be added)
@@ -15477,6 +15492,7 @@ const Channels = {
   async renderGuide() {
     const id = S.tvFilter.slice(5), l = this.listOf(id), epg = $('#epg');
     if (!l) { S.tvFilter = ''; return renderTV(); }
+    if (l.kind === 'stalker' && (this.st.mode || 'live') !== 'live' && window.MkStb) return MkStb.vod(l);   // 3.4.1 portal films and series
     if (!(id === 'all' ? this._mg : this.data.has(id))) epg.innerHTML = `<div style="padding:22px" class="status-line"><span class="spin"></span>${id === 'all' ? 'Reading your playlists…' : 'Reading your playlist…'}</div>`;
     const want = S.tvFilter, moved = () => S.tvFilter !== want || S.view !== 'tv';   // another source was picked meanwhile: its own answer draws
     let d; try { d = await this.load(l); } catch (e) {
@@ -15514,6 +15530,7 @@ const Channels = {
       </div>
       ${d.epgError ? `<p class="tour-note ch-note">The guide could not be read (${esc(d.epgError)}). Channels still play.</p>` : !d.epgUrl ? (l.kind === 'all' ? '<p class="tour-note ch-note">None of your playlists has a TV guide. Add an XMLTV address to a playlist to see what is on.</p>' : '<p class="tour-note ch-note">No TV guide for this playlist. Add an XMLTV address under Edit to see what is on.</p>') : ''}
       <div id="chRes">${res}</div>`;
+    if (l.kind === 'stalker' && window.MkStb) MkStb.tabs(l, d);
     icons();
     const sc = $('#epg .epg-scroll'); if (sc) sc.scrollLeft = this.st.off ? 0 : Math.max(0, x(now) - 120);
     $$('#epg [data-ci]').forEach((b) => b.addEventListener('click', () => { const f = b.dataset.fp != null ? fut[Number(b.dataset.fp)] : null; if (f && window.MkRec) return MkRec.offer(f.c, f.p); this.tune(list[Number(b.dataset.ci)]); }));
@@ -15566,7 +15583,7 @@ const Channels = {
     // Setup Cloner and account sync carry the playlists; Xtream passwords travel only when key sync is on
     const ex = exportData;
     const bare = (u) => (/[?@]/.test(String(u || '')) ? '' : u || '');
-    exportData = function () { const d = ex.apply(this, arguments); const c = Channels.get(); d.channels = { ...c, lists: c.lists.map((l) => (CFG.syncKeys === false ? { ...l, pass: '', user: '', url: bare(l.url), epg: bare(l.epg) } : l)) }; return d; };
+    exportData = function () { const d = ex.apply(this, arguments); const c = Channels.get(); d.channels = { ...c, lists: c.lists.map((l) => (CFG.syncKeys === false ? { ...l, pass: '', user: '', mac: '', url: bare(l.url), epg: bare(l.epg) } : l)) }; return d; };
     const ap = Account.applyRemote.bind(Account);
     Account.applyRemote = function (d) {
       ap(d);
@@ -26133,6 +26150,14 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.4.0', date: '2026-11-30', items: [
+    ['new', 'True Minimalist mode', 'A calm Home screen with one big card per group: services, networks, universes, studios, decades and more. Slide left or right, pick a group, then a service or studio. Add a clock in your own style, color and size, and the weather if you like. Turn it on in Settings › Appearance.'],
+    ['new', 'A simpler start', 'New devices now start with three short screens, including a choice between the usual Home screen and True Minimalist mode. Skip now sits next to Next, where you can reach it.'],
+    ['new', 'Badges, your way', 'A new Badges page in Settings lets you choose which labels show on sources, in the player and on posters (4K, Dolby Vision, Atmos, 7.1, Remux, IMAX and more), arrange them, hide single ones, and pick their colors, shape and size. The player now shows what is really playing, including the audio language.'],
+    ['better', 'Trailers start straight away', 'The best official trailer plays at once, in your language when there is one, and if one will not play the next one starts by itself.'],
+    ['new', 'MAC portals in Live TV', 'Add your portal address and MAC address to watch your channels, guide, films and series. In the MKCinema app for Android, Android TV, Fire TV, Windows and Mac (Android 1.17.20, Windows 1.6.5, Mac 1.3.3).'],
+    ['new', 'Private DNS', 'The app can look up addons, services and video hosts over encrypted DNS (Cloudflare, Quad9, Google or your own), so your internet provider can\'t read or change those lookups. Settings › Streams & addons, in the Android, Windows and Mac apps.'],
+  ] },
   { v: '3.3.3', date: '2026-11-30', items: [
     ['better', 'Pictures show the people', 'On phones, title and banner pictures now center on the people in the shot instead of the empty side.'],
     ['better', 'Clock in the TV player', 'The clock on screen now shows in the TV player too, with Android TV app 1.17.19.'],
@@ -38227,7 +38252,7 @@ const TourDeep = {
         where: 'Play, on any film or episode page' },
       { id: 'sources', ch: 'addons', t: 'Every source, side by side', art: 'sources',
         lede: 'Prefer to choose yourself? Every source gets the same tidy labels for quality, HDR, sound, size and whether it is ready, whichever addon found it.',
-        pts: [['filter', 'Filter and sort', 'Only HDR or Atmos, biggest or smallest first.'], ['layers', 'No repeats', 'The same file found by several addons is shown once.'], ['sliders-horizontal', 'Your rules', 'Lowest resolution, file size, HDR, audio language and words to block.']],
+        pts: [['filter', 'Filter and sort', 'Only HDR or Atmos, biggest or smallest first.'], ['layers', 'No repeats', 'The same file found by several addons is shown once.'], ['sliders-horizontal', 'Your rules', 'Lowest resolution, file size, HDR, audio language and words to block.'], ['tag', 'Badges', 'Pick which quality labels you see, their order and their look.']],
         where: 'Sources on a film page · Settings › Source rules' },
       { id: 'player', ch: 'watch', t: 'A player made for films', art: 'player',
         lede: 'Edge to edge, with everything in one glass panel: Quick, Playback, Picture, Sound, More and Colours. It remembers your speed for each title and your subtitle timing for each file.',
@@ -38364,7 +38389,7 @@ const TourDeep = {
         where: 'Library › Downloads · Settings › Media servers' },
       { id: 'looks', ch: 'yours', t: 'Make it look like yours', art: 'looks',
         lede: 'Dark looks from Marquee to Nitrate, your own Director\'s Cut, and a colour wheel that tints the whole app.',
-        pts: [['type', 'Fonts and text size', 'Nine type styles, and a size that reads well from the sofa.'], ['languages', 'Twelve languages', 'From English and Español to हिन्दी, Tamil and Samoan.'], ['blocks', 'Plugins & themes', 'A reviewed, signed gallery. Every file is checked before it runs.']],
+        pts: [['type', 'Fonts and text size', 'Nine type styles, and a size that reads well from the sofa.'], ['languages', 'Twelve languages', 'From English and Español to हिन्दी, Tamil and Samoan.'], ['blocks', 'Plugins & themes', 'A reviewed, signed gallery. Every file is checked before it runs.'], ['square', 'True Minimalist mode', 'One card per group, glass tiles, and an optional clock and weather.']],
         where: 'Settings › Appearance' },
       { id: 'ambient', ch: 'yours', t: 'Your own Ambient Mode', art: 'ambient',
         lede: tv ? 'When the TV rests, MKCinema fills it with films in slow 3D, or with your own photos sent from your phone.' : 'When the screen rests, MKCinema fills it with films in slow 3D, or with your own photos from this phone or computer.',
@@ -42880,6 +42905,310 @@ const PeakUp = {
   C.allow();
 })();
 </script>
+<script id="mkc-stalker">
+'use strict';
+/* ---------------- 3.4.1 Stalker (MAG) portals ----------------
+   A portal address and a MAC address, as on a MAG box: live channels in their groups, the portal's own guide, Movies
+   and Series where the portal has them, and the account's end date.
+   A portal only answers a set-top box: a MAC address cookie, a box name (User-Agent, X-User-Agent) and a token
+   header. No web page may send a cookie to another site, so this works only where MKCinema's own app sends them:
+   the Android / Android TV app (1.17.20+, Iptv.HDR_OK through the mkc_h parameter) and the Windows and Mac apps
+   (helper /tv route, X-Mkc-Pass 2+). Browsers, iPhone/iPad and smart-TV browsers don't offer the kind.
+   Nothing goes through any MKCinema server. Channels are asked for a fresh address (create_link) each time they
+   start, since portals hand out short-lived play tokens. */
+(() => {
+  if (typeof Channels === 'undefined' || typeof playStream !== 'function') return;
+  const C = Channels;
+  const UA = 'Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3';
+  const XUA = 'Model: MAG250; Link: WiFi';
+  const arr = (x) => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : []);
+  const b64u = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const err = (m, extra) => Object.assign(new Error(m), extra || {});
+  const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London'; } catch (e) { return 'Europe/London'; } };
+
+  const Stb = {
+    sess: new Map(),   // list id -> { ep, ref, tok, at, prof }
+    // where it works: the Android app that sends the portal's headers, or the desktop helper
+    nat() { try { return !!(C.nat && C.nat() && typeof MKAndroid.iptvHeaders === 'function' && /Cookie/.test(String(MKAndroid.iptvHeaders()))); } catch (e) { return false; } },
+    desk() { try { return !!(window.MkTvPass && MkTvPass.want()); } catch (e) { return false; } },
+    ok() { return this.nat() || this.desk(); },
+    mac(v) {
+      const h = String(v || '').toUpperCase().replace(/[^0-9A-F]/g, '');
+      return h.length === 12 ? h.match(/../g).join(':') : '';
+    },
+    // the portal's address as people paste it: http://host:port/c/, …/stalker_portal/c/, or the bare host
+    where(l) {
+      let u; try { u = new URL(String(l.url || '').trim()); } catch (e) { return null; }
+      if (!/^https?:$/.test(u.protocol)) return null;
+      const path = u.pathname.replace(/\/+$/, '').replace(/\/index\.html?$/i, '');
+      const sp = /\/stalker_portal(\/|$)/i.test(path);
+      const pre = path.replace(/\/c$/i, '').replace(/\/stalker_portal(\/.*)?$/i, '').replace(/\/(server\/load|portal)\.php$/i, '');
+      const eps = [];
+      if (/\.php$/i.test(path)) eps.push(u.origin + path);
+      if (sp) eps.push(`${u.origin}${pre}/stalker_portal/server/load.php`);
+      eps.push(`${u.origin}${pre}/portal.php`, `${u.origin}${pre}/server/load.php`, `${u.origin}${pre}/stalker_portal/server/load.php`);
+      return { origin: u.origin, eps: [...new Set(eps)], ref: `${u.origin}${pre}${sp ? '/stalker_portal' : ''}/c/` };
+    },
+    hdr(l, tok, ref) {
+      return { 'User-Agent': UA, 'X-User-Agent': XUA, Referer: ref, Cookie: `mac=${encodeURIComponent(this.mac(l.mac))}; stb_lang=en; timezone=${encodeURIComponent(tz())}`, ...(tok ? { Authorization: `Bearer ${tok}` } : {}) };
+    },
+    // what the player sends with a channel or film: the box name and the MAC cookie (never the token)
+    playHdr(l) { const s = this.sess.get(l.id), h = this.hdr(l, '', s ? s.ref : ''); delete h.Authorization; delete h['X-User-Agent']; if (!h.Referer) delete h.Referer; return h; },
+    async raw(l, url, h) {
+      if (C.allow) C.allow();
+      let r, u = url;
+      if (this.nat()) u = `${url}&mkc_h=${b64u(JSON.stringify(h))}`;
+      else if (this.desk()) { if (!(await MkTvPass.start())) throw err('The MKCinema helper on this computer did not start. Restart the app and try again.'); u = MkTvPass.url(url, h); }
+      else throw err('MAC portals work in the MKCinema app for Android, Android TV, Fire TV, Windows and Mac.');
+      try { r = await fetch(u, { cache: 'no-store', credentials: 'omit' }); } catch (e) { throw err('The portal did not answer. Check the address (and its port), then try again.'); }
+      if (!this.nat() && Number(r.headers.get('X-Mkc-Pass') || 0) < 2) throw err('Update the MKCinema app on this computer to use MAC portals (Settings, then About, then Check for updates).', { old: true });
+      const t = await r.text();
+      if (r.status === 401 || r.status === 403 || /Authorization failed/i.test(t.slice(0, 300))) throw err('auth', { auth: true, code: r.status });
+      if (!r.ok) throw err(`The portal answered with an error (HTTP ${r.status}).`, { code: r.status });
+      let j; try { j = JSON.parse(t.replace(/^﻿/, '')); } catch (e) { throw err('not-portal', { np: true }); }
+      return j && typeof j === 'object' && 'js' in j ? j.js : j;
+    },
+    async ids(l) {
+      const m = this.mac(l.mac), dig = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      const id = await dig(m);
+      return { sn: id.slice(0, 13), id, id2: await dig(`${m}-2`) };
+    },
+    // handshake (a token), then the box's profile, which is what makes most portals accept the token
+    async login(l, force) {
+      const s0 = this.sess.get(l.id);
+      if (s0 && !force && Date.now() - s0.at < 30 * 60e3) return s0;
+      const w = this.where(l); if (!w) throw err('Type the portal address, starting with http:// or https://');
+      if (!this.mac(l.mac)) throw err('Type the MAC address the way your TV service gave it, such as 00:1A:79:12:34:56.');
+      let ep = s0 && s0.ep, tok = '', why = null;
+      for (const e of ep ? [ep] : w.eps) {
+        try {
+          const js = await this.raw(l, `${e}?type=stb&action=handshake&token=&prehash=0&JsHttpRequest=1-xml`, this.hdr(l, '', w.ref));
+          if (js && js.token) { ep = e; tok = String(js.token); break; }
+          why = why || err('not-portal', { np: true });
+        } catch (x) { if (x.old) throw x; why = why && !why.np ? why : x; }
+      }
+      if (!tok) {
+        if (why && why.auth) throw err('The portal turned down this MAC address. Check it with your TV service.');
+        if (!why || why.np) throw err('That address did not answer like a MAC portal. Check the portal address your TV service gave you (it often ends in /c/).');
+        throw why;
+      }
+      const s = { ep, ref: w.ref, tok, at: Date.now(), prof: null };
+      this.sess.set(l.id, s);
+      const i = await this.ids(l);
+      const q = new URLSearchParams({ type: 'stb', action: 'get_profile', hd: '1', ver: 'ImageDescription: 0.2.18-r23-250; ImageDate: Wed Aug 29 10:49:53 EEST 2018; PORTAL version: 5.6.2; API Version: JS API version: 343; STB API version: 146; Player Engine version: 0x58c', num_banks: '2', sn: i.sn, stb_type: 'MAG250', client_type: 'STB', image_version: '218', video_out: 'hdmi', device_id: i.id, device_id2: i.id2, signature: '', auth_second_step: '1', hw_version: '1.7-BD-00', not_valid_token: '0', metrics: JSON.stringify({ mac: this.mac(l.mac), sn: i.sn, type: 'STB', model: 'MAG250', uid: i.id, random: '' }), hw_version_2: i.id.slice(0, 40).toLowerCase(), timestamp: String(Math.floor(Date.now() / 1000)), api_signature: '262', prehash: '', JsHttpRequest: '1-xml' });
+      try { s.prof = await this.api(l, q.toString(), true); } catch (x) { if (x.auth) throw err('The portal turned down this MAC address. Check it with your TV service.'); s.prof = null; }
+      if (s.prof && String(s.prof.blocked) === '1') throw err('The portal says this MAC address is blocked. Ask your TV service about it.');
+      return s;
+    },
+    async api(l, query, noRetry) {
+      const s = this.sess.get(l.id) || (await this.login(l));
+      try { return await this.raw(l, `${s.ep}?${query}${/JsHttpRequest=/.test(query) ? '' : '&JsHttpRequest=1-xml'}`, this.hdr(l, s.tok, s.ref)); } catch (x) {
+        if (!x.auth || noRetry) throw x;
+        const s2 = await this.login(l, true);   // the token ran out: a new one, once
+        return this.raw(l, `${s2.ep}?${query}${/JsHttpRequest=/.test(query) ? '' : '&JsHttpRequest=1-xml'}`, this.hdr(l, s2.tok, s2.ref));
+      }
+    },
+    abs(l, u) { u = String(u || '').trim(); if (!u) return ''; if (/^https?:\/\//i.test(u)) return u; const w = this.where(l); try { return w ? new URL(u, `${w.origin}/`).toString() : ''; } catch (e) { return ''; } },
+    // "ffmpeg http://…" -> "http://…"; a portal's own placeholder (localhost) can't be played without create_link
+    cmdUrl(cmd) { const u = String(cmd || '').trim().replace(/^(?:ffmpeg|ffrt\d?|auto)\s+/i, '').trim(); return /^(https?|rtmp|rtsp|udp):\/\//i.test(u) && !/^[a-z]+:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i.test(u) ? u : ''; },
+    async link(l, type, cmd, series) {
+      const js = await this.api(l, `type=${type}&action=create_link&cmd=${encodeURIComponent(cmd)}&series=${encodeURIComponent(series || '')}&forced_storage=undefined&disable_ad=0&download=0`);
+      const u = this.cmdUrl(js && js.cmd);
+      if (!u) throw err('The portal gave no address for this right now. Try again in a moment.');
+      return u;
+    },
+
+    /* ---------- live channels ---------- */
+    async channels(l) {
+      const g = new Map(arr(await this.api(l, 'type=itv&action=get_genres').catch(() => [])).map((x) => [String(x.id), String(x.title || x.name || '').trim()]));
+      let all = null;
+      try { const js = await this.api(l, 'type=itv&action=get_all_channels'); all = arr(js && (js.data || js)); } catch (x) { if (x.auth) throw x; all = null; }
+      if (!all || !all.length) {
+        // portals without get_all_channels: the ordered list, a page at a time (4 at once, at most 300 pages)
+        all = []; const first = await this.api(l, 'type=itv&action=get_ordered_list&genre=*&fav=0&sortby=number&p=1');
+        all.push(...arr(first && first.data));
+        const per = Number(first && first.max_page_items) || 14, pages = Math.min(300, Math.ceil((Number(first && first.total_items) || 0) / per));
+        for (let p = 2; p <= pages; p += 4) {
+          const got = await Promise.all([p, p + 1, p + 2, p + 3].filter((n) => n <= pages).map((n) => this.api(l, `type=itv&action=get_ordered_list&genre=*&fav=0&sortby=number&p=${n}`).catch(() => null)));
+          got.forEach((x) => all.push(...arr(x && x.data)));
+        }
+      }
+      return all.filter((x) => x && x.cmd && String(x.censored) !== '1').map((x) => ({
+        list: l.id, name: String(x.name || 'Channel').trim(), tvgId: String(x.xmltv_id || ''), logo: this.abs(l, x.logo),
+        group: g.get(String(x.tv_genre_id)) || 'Other', no: Number(x.number) || undefined, sid: String(x.id),
+        url: this.cmdUrl(x.cmd), stb: String(x.cmd), headers: { 'User-Agent': UA },
+        archive: String(x.tv_archive) === '1' ? Math.max(1, Math.round((Number(x.tv_archive_duration) || 24) / 24)) : 0,
+      }));
+    },
+    async load(l, fresh) {
+      if (!fresh && C.data.has(l.id)) { const d = C.data.get(l.id); if (!d.epgBusy && Date.now() - (d.epgAt || d.at) > 3 * 3600e3) this.epg(l, d); return d; }
+      const raw = await C.cached(l.id, 'stb-live', fresh, async () => { const ch = await this.channels(l); if (!ch.length) throw err('The portal sent no channels for this MAC address. Check the MAC address with your TV service.'); return JSON.stringify(ch); });
+      let channels = []; try { channels = JSON.parse(raw); } catch (e) { channels = []; }
+      const d = { channels, epg: new Map(), at: Date.now(), epgUrl: 'portal', stb: true };
+      C.data.set(l.id, d);
+      this.epg(l, d);
+      this.account(l, d);
+      return d;
+    },
+    // the portal's own guide: six hours for every channel in one answer
+    epg(l, d) {
+      d.epgBusy = true; d.epgAt = Date.now();
+      this.api(l, 'type=itv&action=get_epg_info&period=6').then((js) => {
+        const data = (js && js.data) || js || {}, m = new Map();
+        d.channels.forEach((c) => {
+          const ps = arr(data[c.sid]).map((p) => ({ title: String(p.name || p.title || 'Programme'), desc: String(p.descr || ''), start: Number(p.start_timestamp) * 1000, end: Number(p.stop_timestamp) * 1000 })).filter((p) => p.start && p.end > p.start).sort((a, b) => a.start - b.start);
+          if (ps.length) m.set(C.key(c), ps);
+        });
+        d.epg = m; d.epgError = m.size ? '' : 'the portal sent no programmes';
+        if (S.view === 'tv' && (S.tvFilter === `iptv:${l.id}` || S.tvFilter === 'iptv:all') && (C.st.mode || 'live') === 'live') C.renderGuide();
+      }).catch((e) => { d.epgError = e.message === 'not-portal' ? 'the portal sent no programmes' : e.message; }).then(() => { d.epgBusy = false; });
+    },
+    async account(l, d) {
+      try {
+        const js = await this.api(l, 'type=account_info&action=get_main_info');
+        const s = this.sess.get(l.id), p = (s && s.prof) || {};
+        d.acct = { end: String((js && (js.end_date || js.expire_billing_date)) || p.expire_billing_date || ''), plan: String((js && js.tariff_plan) || p.tariff_plan || '') };
+      } catch (e) { d.acct = null; }
+      // the guide may already be on screen: the account line goes under its tabs
+      const t = $('#epg .stb-tabs'); if (t && !$('#epg .xt-acct') && S.tvFilter === `iptv:${l.id}`) t.insertAdjacentHTML('afterend', this.acctHTML(d));
+    },
+    // the Series tab only when the portal has a series section (many keep series under Movies)
+    serCheck(l, d) {
+      if (d.ser !== undefined) return;
+      d.ser = null;
+      this.once(`${l.id}|series-cats`, () => this.api(l, 'type=series&action=get_categories')).then((x) => { d.ser = arr(x).filter((c) => c && c.id != null).length > 0; }, () => { d.ser = false; })
+        .then(() => { if (d.ser === false) $$('#epg [data-stab="series"]').forEach((b) => b.remove()); });
+    },
+    acctHTML(d) {
+      const a = d && d.acct; if (!a) return '';
+      const out = [], t = Date.parse(String(a.end).replace(' ', 'T'));
+      if (t > 0) out.push(`${t < Date.now() ? 'ended' : 'until'} ${esc(new Date(t).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' }))}`);
+      if (a.plan) out.push(esc(a.plan));
+      return out.length ? `<p class="tour-note xt-acct${t > 0 && t < Date.now() ? ' bad' : ''}">Account: ${out.join(' · ')}</p>` : '';
+    },
+    // a channel starts: a fresh address from the portal, then it plays as any other channel (zapping, backups, native player)
+    tune(c, meta, next) {
+      const l = C.listOf(c.list); if (!l) return next(c, meta);
+      const n = this.n = (this.n || 0) + 1;
+      toast(`Opening ${c.name}…`, 'info', 2200, 'stbtune');
+      return this.link(l, 'itv', c.stb).catch((e) => { if (c.url) return c.url; throw e; }).then((url) => {
+        if (n !== this.n) return;   // another channel was picked meanwhile
+        return next({ ...c, url, headers: this.playHdr(l) }, meta || C.meta(c));
+      }, (e) => { if (n === this.n) toast(`${c.name} did not start. ${e.message}`, 'err', 6000); });
+    },
+
+    /* ---------- Movies and Series ---------- */
+    TABS: [['live', 'Live TV'], ['vod', 'Movies'], ['series', 'Series']],
+    tabsHTML(mode, d) { return `<div class="segc xt-tabs stb-tabs" role="tablist" aria-label="What to show">${this.TABS.filter(([k]) => k !== 'series' || !d || d.ser !== false).map(([k, t]) => `<button type="button" data-nav data-stab="${k}" class="${mode === k ? 'on' : ''}" role="tab" aria-selected="${mode === k}">${t}</button>`).join('')}</div>`; },
+    bindTabs(box) { $$('[data-stab]', box).forEach((b) => b.addEventListener('click', () => { C.st = { group: '', q: '', page: 1, mode: b.dataset.stab, cat: '' }; C.renderGuide(); })); },
+    // above the live guide (Channels.renderGuide calls this once the guide is drawn)
+    tabs(l, d) {
+      const epg = $('#epg'), bar = epg && $('.ch-bar', epg); if (!bar || $('.stb-tabs', epg)) return;
+      bar.insertAdjacentHTML('beforebegin', this.tabsHTML('live', d) + this.acctHTML(d));
+      this.bindTabs(epg); this.serCheck(l, d);
+    },
+    cache: new Map(),
+    once(key, fn) { if (!this.cache.has(key)) this.cache.set(key, fn().catch((e) => { this.cache.delete(key); throw e; })); return this.cache.get(key); },
+    async vod(l) {
+      const epg = $('#epg'); if (!epg) return;
+      const mode = C.st.mode, st0 = C.st, type = mode === 'series' ? 'series' : 'vod';
+      let d = C.data.get(l.id);
+      epg.innerHTML = `${this.tabsHTML(mode, d)}${this.acctHTML(d)}<div id="stbBody"><div style="padding:22px" class="status-line"><span class="spin"></span>Loading…</div></div>`;
+      this.bindTabs(epg); icons();
+      const box = $('#stbBody'), gone = () => C.st !== st0 || !$('#stbBody') || S.tvFilter !== `iptv:${l.id}`;
+      try {
+        if (!d) { d = await C.load(l); if (gone()) return; }
+        this.serCheck(l, d);
+        const cats = arr(await this.once(`${l.id}|${type}-cats`, () => this.api(l, `type=${type}&action=get_categories`))).filter((x) => x && x.id != null);
+        if (gone()) return;
+        if (type === 'series' && !cats.length) { d.ser = false; C.st = { group: '', q: '', page: 1, mode: 'vod', cat: '' }; return C.renderGuide(); }
+        if (!C.st.cat) C.st.cat = String((cats.find((x) => String(x.id) !== '*') || cats[0] || { id: '*' }).id);
+        await this.page(l, type, cats, box, gone);
+      } catch (e) {
+        if (gone()) return;
+        box.innerHTML = `<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>That could not be loaded</h3><p>${esc(e.message === 'not-portal' ? 'The portal has no films or series for this MAC address.' : e.message)}</p></div>`;
+        icons();
+      }
+    },
+    async page(l, type, cats, box, gone) {
+      const cat = C.st.cat, q = String(C.st.q || '').trim(), pages = C.st.page || 1, items = [];
+      let total = 0;
+      for (let p = 1; p <= pages; p++) {
+        const js = await this.once(`${l.id}|${type}|${cat}|${q}|${p}`, () => this.api(l, `type=${type}&action=get_ordered_list&category=${encodeURIComponent(cat)}&genre=*&p=${p}&sortby=added${q ? `&search=${encodeURIComponent(q)}` : ''}`));
+        if (gone()) return;
+        items.push(...arr(js && js.data)); total = Number(js && js.total_items) || items.length;
+        if (!arr(js && js.data).length) break;
+      }
+      const opts = cats.map((c) => [String(c.id), String(c.title || c.name || '').trim() || 'Other']);
+      const art = (x) => this.abs(l, x.screenshot_uri || x.cover_big || x.pic || x.logo);
+      box.innerHTML = `<div class="ch-bar stb-bar">
+          <div class="ch-search"><i data-lucide="search"></i><input class="inp" id="stbQ" type="search" placeholder="${esc(type === 'series' ? `Find a series in ${l.name}` : `Find a film in ${l.name}`)}" value="${esc(q)}" autocomplete="off"></div>
+          ${opts.length ? `<select class="sel" id="stbCat" aria-label="Category">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(cat) === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
+        </div>
+        ${items.length ? `<div class="xt-grid">${items.map((x, i) => `<button class="xt-card" type="button" data-nav data-svi="${i}"><span class="xt-art">${art(x) ? `<img src="${esc(art(x))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-gone>` : `<span>${esc(x.name || '')}</span>`}</span><b>${esc(x.name || '')}</b>${x.year ? `<small>${esc(String(x.year).slice(0, 4))}</small>` : ''}</button>`).join('')}</div>` : `<div class="empty" style="margin:16px">${q ? 'Nothing matches.' : 'Nothing in this category.'}</div>`}
+        ${total > items.length ? `<div class="actions" style="justify-content:center;margin:14px 0"><button class="btn btn-ghost" type="button" data-nav id="stbMore">Show more · ${total - items.length} left</button></div>` : ''}`;
+      icons();
+      const again = () => this.page(l, type, cats, box, gone);
+      const qi = $('#stbQ'); if (qi) qi.addEventListener('input', debounce(() => { C.st.q = qi.value; C.st.page = 1; again().then(() => { const n = $('#stbQ'); if (n && !TOUCH_UI) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 400));
+      const cs = $('#stbCat'); if (cs) cs.onchange = (e) => { C.st.cat = e.target.value; C.st.page = 1; again(); };
+      const mo = $('#stbMore'); if (mo) mo.onclick = () => { C.st.page = (C.st.page || 1) + 1; again().then(() => { const c = $$('#stbBody [data-svi]')[items.length]; if (c && IS_TV) Nav.focus(c, true); }); };
+      $$('[data-svi]', box).forEach((b) => b.addEventListener('click', () => {
+        const x = items[Number(b.dataset.svi)];
+        if (type === 'series' || String(x.is_series) === '1' || arr(x.series).length) return this.series(l, type, x, art(x));
+        const meta = remember({ id: `xtv:${l.id}:p${x.id}`, type: 'movie', name: String(x.name || 'Film'), poster: art(x), background: art(x) });
+        this.play(l, type, x.cmd, '', meta, [x.year ? String(x.year).slice(0, 4) : '', l.name].filter(Boolean).join(' · '));
+      }));
+    },
+    // a series: its seasons (a list of seasons, each with its episode numbers), or one list of episode numbers
+    async series(l, type, x, art) {
+      X8.layer('stbSer', { label: 'Series', icon: 'clapperboard', eyebrow: 'Series', wide: true });
+      const b = X8.body('stbSer');
+      b.innerHTML = `<h3 class="x8-h">${esc(x.name || '')}</h3><div style="padding:22px" class="status-line"><span class="spin"></span>Reading the episodes…</div>`;
+      X8.open('stbSer');
+      const tok = this.serTok = (this.serTok || 0) + 1;
+      let seasons = [];
+      try {
+        if (arr(x.series).length && String(x.is_series) !== '1') seasons = [{ name: '', cmd: x.cmd, eps: arr(x.series) }];
+        else {
+          const js = await this.once(`${l.id}|ser|${type}|${x.id}`, () => this.api(l, `type=${type}&action=get_ordered_list&movie_id=${encodeURIComponent(x.id)}&season_id=0&episode_id=0&p=1`));
+          seasons = arr(js && js.data).map((s, i) => ({ name: String(s.name || `Season ${i + 1}`), cmd: s.cmd, eps: arr(s.series) })).filter((s) => s.cmd && s.eps.length);
+          if (!seasons.length && arr(x.series).length) seasons = [{ name: '', cmd: x.cmd, eps: arr(x.series) }];
+        }
+      } catch (e) { if (tok === this.serTok) b.innerHTML = `<h3 class="x8-h">${esc(x.name || '')}</h3><p class="sub">${esc(e.message === 'not-portal' ? 'The portal sent no episodes for this series.' : e.message)}</p>`; return; }
+      if (tok !== this.serTok) return;
+      if (!seasons.length) { b.innerHTML = `<h3 class="x8-h">${esc(x.name || '')}</h3><p class="sub">The portal lists no episodes for this series.</p>`; return; }
+      let cur = 0;
+      const paint = () => {
+        const s = seasons[cur];
+        b.innerHTML = `<h3 class="x8-h">${esc(x.name || '')}</h3>
+          ${seasons.length > 1 ? `<div class="segc" role="radiogroup" aria-label="Season" style="flex-wrap:wrap">${seasons.map((z, i) => `<button type="button" data-nav data-sse="${i}" class="${i === cur ? 'on' : ''}">${esc(z.name || `Season ${i + 1}`)}</button>`).join('')}</div>` : ''}
+          <div class="xt-list">${s.eps.map((e, i) => `<button class="xt-row" type="button" data-nav data-sei="${i}"><span><b>${esc(`Episode ${e}`)}</b></span><span class="xt-when"><i data-lucide="play"></i></span></button>`).join('')}</div>`;
+        icons();
+        $$('[data-sse]', b).forEach((z) => z.addEventListener('click', () => { cur = Number(z.dataset.sse); paint(); }));
+        $$('[data-sei]', b).forEach((y) => y.addEventListener('click', () => {
+          const e = s.eps[Number(y.dataset.sei)];
+          const meta = remember({ id: `xtv:${l.id}:q${x.id}:${cur}:${e}`, type: 'series', name: String(x.name || 'Series'), poster: art, background: art });
+          X8.close('stbSer');
+          this.play(l, type, s.cmd, e, meta, `${s.name ? `${s.name} · ` : ''}Episode ${e}`);
+        }));
+      };
+      paint();
+    },
+    async play(l, type, cmd, series, meta, sub) {
+      toast(`Opening ${meta.name}…`, 'info', 2200, 'stbtune');
+      let url; try { url = await this.link(l, type === 'series' ? 'vod' : type, cmd, series); } catch (e) { toast(`${meta.name} did not start. ${e.message}`, 'err', 6000); return; }
+      const h = this.playHdr(l);
+      const st = { name: l.name, title: meta.name, url, _addon: 'Channels', _list: l.id, behaviorHints: { proxyHeaders: { request: h } } };
+      st._tel = Telemetry.parse(st);
+      if (this.nat() && C.playAny) return C.playAny(st, meta, sub);
+      if (this.desk() && (await MkTvPass.start())) { st.url = MkTvPass.url(url, h); delete st.behaviorHints.proxyHeaders; }
+      st._noNative = true;
+      playStream({ meta, video: null, streams: [st] }, st);
+    },
+  };
+  window.MkStb = Stb;
+})();
+</script>
 <!-- mk-tvhttp:start -->
 <script id="mkc-tvhttp">
 'use strict';
@@ -43241,7 +43570,7 @@ const PeakUp = {
       if (nHid || this.st.group === '⊘') sel.append(mk('⊘', `⊘ Hidden · ${nHid}`));
     }
     // the guide's time: Earlier, Now, Later (three hours at a time, a day ahead)
-    if (bar && !$('.lt-time', bar)) {
+    if (bar && mode === 'live' && !$('.lt-time', bar)) {
       const off = this.st.off || 0, t0 = Date.now() + off * 3600e3;
       bar.insertAdjacentHTML('beforeend', `<div class="lt-time" role="group" aria-label="Guide time">
         <button class="btn btn-ghost btn-sm" type="button" data-nav data-off="-3" ${off <= -6 ? 'disabled' : ''} aria-label="Earlier"><i data-lucide="chevron-left"></i></button>
@@ -43375,7 +43704,7 @@ const PeakUp = {
     if (cur && cur !== c) last = cur;
     cur = c;
     ok(() => this.noteRecent(c));
-    const r = tune1(c, metaIn);
+    const r = c.stb && window.MkStb ? MkStb.tune(c, metaIn, tune1) : tune1(c, metaIn);   // 3.4.1: a portal hands out a fresh address each time
     hookNative();
     [700, 1600].forEach((ms) => setTimeout(() => { if (cur === c) banner(c, true); }, ms));
     return r;
@@ -47338,6 +47667,7 @@ body.mk-player-on .rec-pill,html.tv .rec-pill{bottom:auto;top:calc(14px + env(sa
 
     /* ---------- the sheet that starts one ---------- */
     offer(c, prog) {
+      if (c && c.stb) return toast('Portal channels can’t be recorded yet. Watch them live from the guide.', 'info', 6000, 'rec');
       if (this.oldApp()) return toast('Update the MKCinema app to record TV: Settings › Updates.', 'info', 7000, 'rec');
       const d = C.data.get(c.list), t = now();
       const cur = prog && prog.start > t ? null : ((d && d.epg && d.epg.get(C.key(c))) || []).find((p) => p.start <= t && t < p.end);
@@ -63996,6 +64326,87 @@ const AudioRx = {
 AudioRx.init();
 window.MkAudioRx = AudioRx;
 </script>
+<script id="mkc-dns">
+/* ---------------- 3.4.2 Private DNS (Android / Android TV / Fire TV app 1.17.20+, Windows 1.6.5+, Mac 1.3.3+) ----------------
+   Settings › Streams & addons › Private DNS. The app looks up the addresses of addons, services and video hosts over
+   an encrypted DNS-over-HTTPS connection (Cloudflare, Quad9, Google or the person's own address) instead of the
+   network's DNS; the page, the player and the app's own requests all follow it (see the native PrivateDns / doh code).
+   If the service can't be reached the app falls back to the network's DNS. Off until the person picks a service.
+   Browsers, iPhone/iPad and Samsung/LG TVs can't do this for a web page, so the rows only appear in the apps.
+   The choice lives in the app on that device (not synced): it is a property of the network the device is on.
+   Android applies a change at once; Windows and Mac apply it after a restart, which is offered. */
+const MkDns = {
+  st: null,
+  NAMES: { cloudflare: 'Cloudflare', quad9: 'Quad9', google: 'Google' },
+  droid() { try { return !!(window.MKAndroid && typeof MKAndroid.dnsGet === 'function'); } catch (e) { return false; } },
+  desk() { try { return !!(window.MKDesktop && MKDesktop.dns); } catch (e) { return false; } },
+  can() { return (this.droid() || this.desk()) && !(this.st && this.st.supported === false); },
+  async load() {
+    try {
+      if (this.droid()) this.st = JSON.parse(MKAndroid.dnsGet() || '{}');
+      else if (this.desk()) this.st = await MKDesktop.dns.get();
+    } catch (e) { /* older app: no rows */ }
+    return this.st;
+  },
+  name(s) { s = s || this.st || {}; return this.NAMES[s.mode] || (s.url ? String(s.url).replace(/^https:\/\//, '').split(/[/:]/)[0] : ''); },
+  redraw() { if (typeof renderSettings === 'function' && $('#settings') && !$('#settings').hidden) try { renderSettings(); } catch (e) { /* ignore */ } },
+  async save(c) {
+    try {
+      let r;
+      if (this.droid()) { r = MKAndroid.dnsSet(JSON.stringify(c)); if (/^error:/.test(r)) throw new Error(r.replace(/^error:\s*/, '')); r = JSON.parse(r); }
+      else r = await MKDesktop.dns.set(c);
+      this.st = r;
+    } catch (e) {
+      toast(/https:\/\//.test(String(e && e.message)) ? 'Type a DNS-over-HTTPS address starting with https://' : 'Couldn’t save Private DNS. Try again.', 'err', 4200);
+      return false;
+    }
+    this.redraw();
+    if (this.desk()) { if (this.st && this.st.restart) this.offerRestart(); }
+    else toast(c.mode === 'off' ? 'Private DNS is off' : `Private DNS on: ${this.name(c)}`, 'ok', 2800);
+    return true;
+  },
+  pick(v) {
+    if (v === 'custom') {
+      const st = this.st || {};
+      if (st.mode === 'custom' && st.url) return;
+      this.st = { ...st, mode: 'custom' }; // saved once the address is typed
+      this.redraw();
+      toast('Type your DNS-over-HTTPS address below', 'info', 3200);
+      return;
+    }
+    this.save({ mode: v });
+  },
+  async offerRestart() {
+    const ok = await Gate.ask({ icon: 'rotate-ccw', eyebrow: 'Private DNS', title: 'Restart MKCinema to use it?',
+      html: 'This computer’s app starts using your choice after a restart. It takes a few seconds.', yes: 'Restart now', no: 'Later', timeout: 30000 });
+    if (ok) { try { await MKDesktop.dns.restart(); } catch (e) { toast('Close and open MKCinema to use Private DNS.', 'info', 5000); } }
+  },
+  async check() {
+    const st = this.st || {};
+    toast('Checking Private DNS…', 'info', 2000, 'dnscheck');
+    let r = {};
+    try { r = this.droid() ? JSON.parse(MKAndroid.dnsTest('') || '{}') : await MKDesktop.dns.test(); } catch (e) { r = {}; }
+    const n = r.name || this.name(st);
+    if (r.ok) toast(`Private DNS works: ${n} answered in ${Math.max(1, Math.round(r.ms || 0))} ms`, 'ok', 4200, 'dnscheck');
+    else toast(`Couldn’t reach ${n}. MKCinema uses your network’s DNS until it can.`, 'err', 5200, 'dnscheck');
+  },
+  rows() {
+    if (!this.can()) return [];
+    if (!this.st && this.droid()) { try { this.st = JSON.parse(MKAndroid.dnsGet() || '{}'); } catch (e) { this.st = {}; } }
+    const s = this.st || { mode: 'off' }, mode = s.mode || 'off';
+    // grouped under "Private DNS" by SetTidy.PLAN.streams (no group row here: it would pull in the rows that follow)
+    const r = [{ key: 'privDns', label: 'Private DNS', help: 'The app and its player look up addons, services and video hosts over an encrypted connection (DNS over HTTPS) instead of your internet provider’s DNS. Your provider can’t read or change those lookups, and it helps when its DNS is slow or can’t find a service. If the service can’t be reached, your network’s DNS is used, so nothing stops. It is not a VPN.',
+        type: 'select', options: [['off', 'Off (your network’s DNS)'], ['cloudflare', 'Cloudflare'], ['quad9', 'Quad9'], ['google', 'Google'], ['custom', 'Your own address']], get: () => mode, set: (v) => this.pick(v) }];
+    if (mode === 'custom') r.push({ key: 'privDnsUrl', label: 'DNS-over-HTTPS address', help: 'The address your DNS service gives for DNS over HTTPS, such as https://dns.example/dns-query', type: 'text', get: () => s.url || '', set: (v) => { if (v) this.save({ mode: 'custom', url: v }); } });
+    if (mode !== 'off' && (mode !== 'custom' || s.url)) r.push({ key: 'privDnsCheck', label: 'Check Private DNS', help: 'Asks the DNS service for one address and says how long it took.', type: 'button', text: 'Check', icon: 'shield-check', run: () => this.check() });
+    if (this.desk() && s.restart) r.push({ key: 'privDnsRestart', label: 'Restart to apply', help: 'MKCinema on this computer starts using your choice after a restart.', type: 'button', text: 'Restart now', icon: 'rotate-ccw', run: () => this.offerRestart() });
+    return r;
+  },
+  init() { if (this.desk()) this.load(); },
+};
+window.MkDns = MkDns;
+MkDns.init();
+</script>
 <style id="mk-30-css">/* 3.0 house cinema */
 .mkb-list{display:flex;flex-direction:column;gap:2px;max-height:min(48vh,480px);overflow:auto;padding-right:4px}
 .mkb-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line-soft);font-size:calc(14px * var(--ts,1))}
@@ -66116,6 +66527,10 @@ html.pv #heroEyebrow:not(.pv-isnew){visibility:hidden}
 html.pv.mk-pill #mkPillTog{height:20px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 /* Home drawn again with the same title on the banner: no fade, it simply stays */
 html.pv-noswap .hero-body.swap>*,html.pv-noswap #heroLogoWrap>.hero-logo,html.pv-noswap #heroLogoWrap>.hero-title{animation:none!important}
+
+/* TV Home scrolled by a mouse, touchpad or air remote: the banner words step back so the rows never run over them */
+html.pv.tv.pv-home.pv-free #hero .hero-body{opacity:0;pointer-events:none}
+html.pv.tv.pv-free .dock-wrap{background:rgba(var(--ground-rgb),.94);box-shadow:0 1px 0 var(--line-soft);padding-bottom:12px}
 </style>
 <script id="mk-330-premiere">
 /* 3.3.0 Premiere: MKCinema's new look (TV first; phones, tablets and computers follow in the same release).
@@ -66277,7 +66692,7 @@ const Premiere = {
     const de = this.de, view = document.getElementById('view-home');
     if (el.closest('#hero') || el.closest('.dock-wrap')) {
       this.poke();
-      if (de.classList.contains('pv-rows')) { de.classList.remove('pv-rows', 'pv-tall'); this.away(null); scrollTo({ top: 0, behavior: 'auto' }); }
+      if (de.classList.contains('pv-rows') || scrollY > 0) { de.classList.remove('pv-rows', 'pv-tall'); this.away(null); scrollTo({ top: 0, behavior: 'auto' }); }
       return;
     }
     if (!view || !view.contains(el)) return;
@@ -66501,7 +66916,7 @@ const Premiere = {
         if (k >= 0) { args = [k, dir]; const de = Premiere.de; de.classList.add('pv-noswap'); requestAnimationFrame(() => requestAnimationFrame(() => de.classList.remove('pv-noswap'))); }
       }
       const r = sh.apply(this, args); try { if (Premiere.on()) Premiere.heroExtras(); } catch (e) { /* optional */ } return r; };
-    const g0 = go; go = function () { const r = g0.apply(this, arguments); try { Premiere.view(); Premiere.poke(); if (!Premiere.on() || S.view !== 'home') { Premiere.de.classList.remove('pv-rows', 'pv-tall', 'pv-deep'); Premiere.away(null); } Premiere.stopTrailer(); } catch (e) { /* optional */ } return r; };
+    const g0 = go; go = function () { const r = g0.apply(this, arguments); try { Premiere.view(); Premiere.poke(); if (!Premiere.on() || S.view !== 'home') { Premiere.de.classList.remove('pv-rows', 'pv-tall', 'pv-deep', 'pv-free'); Premiere.away(null); } Premiere.stopTrailer(); } catch (e) { /* optional */ } return r; };
     const rs = renderStreamsPanel; renderStreamsPanel = function () { const r = rs.apply(this, arguments); try { if (Premiere.on() && D.meta) { const t = document.querySelector('#detailPanel .pv-tech'); if (t) Premiere.tech(D.meta, t); } } catch (e) { /* optional */ } return r; };
     // title pages draw themselves again often (full details, seasons, scores): add the extras after each draw
     const panel = document.getElementById('detailPanel');
@@ -66518,7 +66933,11 @@ const Premiere = {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stopTrailer(); });
     CFG_HOOKS.push((k) => { if (k === 'pvRowNums' || k === 'look') this.apply(); if (k === 'pvTrailer' && CFG.pvTrailer === false) this.stopTrailer(); });
     // computers, tablets, phones: the menu floats over the picture, and gets its own backing once the page scrolls
-    const sc = () => this.de.classList.toggle('pv-scrolled', scrollY > 24);
+    const sc = () => {
+      this.de.classList.toggle('pv-scrolled', scrollY > 24);
+      // TV Home moved by a mouse, touchpad or air remote (not the arrow keys): the banner words fade out so they never sit behind the rows
+      this.de.classList.toggle('pv-free', this.tv() && S.view === 'home' && scrollY > 40 && !this.de.classList.contains('pv-rows'));
+    };
     addEventListener('scroll', sc, { passive: true }); sc();
     // a picture that arrives or changes later (fuller details, better art) is framed when it loads
     document.addEventListener('load', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && this.on() && t.matches('#heroBg img, #detailPanel .d-hero > img.bg')) try { this.Focus.fit(t); } catch (er) { /* optional */ } }, true);
@@ -66678,6 +67097,1121 @@ L.addEventListener('click',e=>{const b=e.target.closest('[data-ns],[data-nsx]');
  else if(k==='again'){D.streams=[];D.status=null;smartPlayDetail()}});
 const t0=toast;toast=function(m){if(m===MSG&&typeof D!=='undefined'&&!document.getElementById('detail').hidden){show();return}return t0.apply(this,arguments)};
 const b0=back;back=function(){if(!L.hidden){close();try{const p=document.getElementById('dSmart');if(p&&typeof IS_TV!=='undefined'&&IS_TV&&Nav.focus)Nav.focus(p,true)}catch(e){}return}return b0.apply(this,arguments)};
+})();
+</script>
+<style id="mk-340-tm-css">
+/* 3.4.0 True Minimalist mode (html.tm). Glass: html.tm-glass (phones/computers, full graphics) blurs only the fixed
+   chips and buttons; TVs, Snappy and every scrolling surface use the flat glass. Motion: transform and opacity only. */
+html.tm{--tm-t:#f5f3ef;--tm-t2:rgba(245,243,239,.62);--tm-gx:clamp(16px,4vw,96px);--tm-gy:clamp(14px,4.2vh,60px)}
+#tmHome,#tmBg{display:none}
+html.tm.tm-v-home #tmHome{display:block}
+html.tm.tm-v-home #tmBg,html.tm.tm-v-tmg #tmBg{display:block}
+html.tm.tm-v-home #view-home{display:none!important}
+html.tm.tm-v-home .dock-wrap,html.tm.tm-v-tmg .dock-wrap,html.tm.tm-v-home footer.foot,html.tm.tm-v-tmg footer.foot{display:none!important}
+html.tm.tm-v-home body{overflow:hidden}
+html.tm.tm-v-tmg main,html.tm.tm-deep main{padding-top:0!important}
+html.tm.tm-v-tmg main .wrap{padding-top:0}
+html.tm #view-tmg{padding-inline:max(0px,calc(var(--tm-gx) - 16px))}
+
+/* a page opened from a group (service, network, universe, studio): no top menu, a Back button, no switcher, no small print */
+#tmDeep{display:none}
+html.tm.tm-deep #tmDeep{display:grid;position:fixed;left:16px;top:var(--tm-gy);z-index:30}
+html.tm.tm-deep .dock-wrap,html.tm.tm-deep footer.foot{display:none!important}
+html.tm.tm-deep main .wrap{padding-top:calc(var(--tm-gy) + clamp(52px,5vw,78px))}
+html.tm.tm-deep :is(#view-network,#view-universe,#view-browse) :is(.page-sub,.mk-pick-btn,.mk-pick-src){display:none!important}
+html.tm.tm-deep .net-switch:has([data-nsw],[data-usw],[data-brsw],[data-ucat]){display:none!important}
+html.tm.tm-deep #view-network .net-title .net-logo{max-height:clamp(40px,9vh,96px);width:auto}
+
+/* the glass: flat by default (cheap everywhere), real blur only on fixed parts with html.tm-glass */
+.tm-g{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 60%),rgba(18,18,22,.58);border:1px solid rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 24px rgba(0,0,0,.28);color:var(--tm-t)}
+html.tm-glass #tmHome .tm-g,html.tm-glass .tm-head .tm-g{background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+
+/* backdrop: two layers that cross-fade */
+#tmBg{position:fixed;inset:0;z-index:0;pointer-events:none;background:#050506}
+#tmBg i{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .45s ease}
+#tmBg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(5,5,6,.45),rgba(5,5,6,.93) 78%),linear-gradient(0deg,rgba(5,5,6,.92),rgba(5,5,6,0) 45%)}
+html.tm-v-tmg #tmBg:after{background:linear-gradient(180deg,rgba(5,5,6,.6),rgba(5,5,6,.9) 40%,#050506 85%)}
+html.tm-still #tmBg i,html.lite #tmBg i{transition:none}
+
+/* Home */
+#tmHome{position:fixed;inset:0;z-index:2;color:var(--tm-t);font-family:var(--f-body,inherit);user-select:none;-webkit-user-select:none}
+.tm-top{position:absolute;left:var(--tm-gx);right:var(--tm-gx);top:var(--tm-gy);display:flex;align-items:center;gap:clamp(8px,1vw,16px);z-index:3}
+.tm-sp{flex:1}
+.tm-clock{--tm-cs:calc(clamp(28px,3.6vw,64px) * var(--tm-cks,1));font-weight:300;font-size:var(--tm-cs);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;color:var(--tm-ck,var(--tm-t));text-shadow:0 2px 14px rgba(0,0,0,.4);white-space:nowrap}
+html[data-tmck=bold] .tm-clock{font-weight:700;letter-spacing:-.03em}
+html[data-tmck=classic] .tm-clock{font-family:var(--f-serif,Georgia,serif);font-weight:400;letter-spacing:0}
+.tm-dig{display:inline-flex;align-items:center;gap:calc(var(--tm-cs) * .07);height:var(--tm-cs);filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))}
+.tm-seg{height:100%;width:auto;fill:currentColor;overflow:visible}
+.tm-seg .off{opacity:.07}
+.tm-cprev-wrap{display:flex;justify-content:center;align-items:center;min-height:calc(clamp(28px,3.6vw,64px) * 1.9 + 28px);padding:14px;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#2a2430,#0b0b0e 75%)}
+.tm-cprev{text-shadow:none}
+.tm-wx{display:flex;align-items:center;gap:.55em;border-radius:999px;padding:.45em 1em .45em .75em;font-size:clamp(13px,1vw,18px);white-space:nowrap}
+.tm-wx svg{width:1.35em;height:1.35em;flex:none}.tm-wx b{font-weight:500}.tm-wx span{color:var(--tm-t2)}
+.tm-ib{width:clamp(40px,3vw,56px);height:clamp(40px,3vw,56px);border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer}
+.tm-ib svg{width:45%;height:45%}
+.tm-car{position:absolute;left:0;right:0;top:50%;height:0;z-index:1}
+.tm-card{--cw:min(54vw,96vh);position:absolute;left:50%;top:0;width:var(--cw);aspect-ratio:16/9;border-radius:clamp(14px,1.4vw,24px);overflow:hidden;padding:0;border:0;background:#141418;color:var(--tm-t);cursor:pointer;box-shadow:0 28px 60px rgba(0,0,0,.5);transition:transform .38s cubic-bezier(.2,.7,.2,1),opacity .38s ease;will-change:transform}
+.tm-card.far{visibility:hidden}
+.tm-card .tm-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tm-card:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.78),rgba(0,0,0,0) 55%)}
+.tm-card .tm-name{position:absolute;left:clamp(16px,2.6vw,40px);right:clamp(16px,2.6vw,40px);bottom:clamp(14px,2.4vw,34px);z-index:1;text-align:start;font-weight:500;font-size:clamp(24px,3.4vw,58px);letter-spacing:-.02em;line-height:1.02;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.tm-name.tm-more:after{content:"\2026"}
+.tm-card:not(.on) .tm-name{font-size:clamp(20px,2.6vw,44px)}
+html.kbnav .tm-card.on,html.tv .tm-card.on{outline:clamp(2px,.2vw,3px) solid rgba(245,243,239,.92);outline-offset:clamp(3px,.35vw,6px)}
+html.tv .tm-card.on{outline-color:var(--brand,#d8c29a)}
+.tm-card:focus{outline:none}
+html.tm-still .tm-card{transition:none}
+html.lite .tm-card{transition-duration:.2s;box-shadow:none}
+.tm-dots{position:absolute;left:50%;bottom:calc(var(--tm-gy) + 2vh);transform:translateX(-50%);display:flex;gap:8px;z-index:1}
+.tm-dots i{width:6px;height:6px;border-radius:9px;background:rgba(255,255,255,.3);transition:transform .3s ease,background-color .3s ease}
+.tm-dots i.on{background:#f5f3ef;transform:scaleX(2.6)}
+.tm-dots i.on{margin:0 6px}
+.tm-arr{position:absolute;top:50%;width:48px;height:48px;border-radius:50%;display:none;place-items:center;padding:0;cursor:pointer;z-index:2;transform:translateY(-50%)}
+.tm-arr svg{width:42%;height:42%}
+.tm-arr-l{left:calc(50% - min(27vw,48vh) - 24px)}.tm-arr-r{left:calc(50% + min(27vw,48vh) - 24px)}
+@media (hover:hover) and (pointer:fine){html:not(.tv) .tm-arr{display:grid}}
+
+/* phones and portrait tablets: a tall card, the phone's own menus stay */
+@media (max-width:699px),(orientation:portrait) and (max-width:1100px){
+  .tm-card{--cw:min(76vw,52vh);aspect-ratio:2/3}
+  .tm-card .tm-name{font-size:clamp(26px,8vw,44px)}
+  .tm-card:not(.on) .tm-name{font-size:clamp(20px,6vw,34px)}
+  .tm-top{top:max(var(--tm-gy),env(safe-area-inset-top))}
+  .tm-clock{--tm-cs:calc(clamp(28px,8vw,40px) * min(var(--tm-cks,1),1.5))}
+  .tm-dots{bottom:calc(110px + env(safe-area-inset-bottom))}
+  .tm-car{top:47%}
+  .tm-ib{display:none}
+}
+
+/* a group's tiles */
+html.tm #view-tmg{position:relative;z-index:1;padding-top:calc(var(--tm-gy) + 6px);color:var(--tm-t)}
+.tm-head{display:flex;align-items:center;gap:clamp(12px,1.4vw,22px);margin:0 0 clamp(18px,3vh,34px)}
+.tm-back{width:clamp(40px,3vw,56px);height:clamp(40px,3vw,56px);border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.tm-back svg{width:42%;height:42%}
+.tm-h1.page-title{margin:0;font-weight:500;font-size:clamp(28px,3.2vw,56px);letter-spacing:-.02em;line-height:1.05}
+.tm-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,20vw,360px),1fr));gap:clamp(12px,1.6vw,30px);padding-bottom:calc(var(--tm-gy) + 90px)}
+.tm-tile{aspect-ratio:16/9;border-radius:clamp(12px,1.2vw,20px);display:grid;place-items:center;padding:0 10%;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04) 60%),rgba(20,20,24,.62);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.32);color:var(--tm-t);transition:transform .2s ease}
+.tm-tile img{max-width:62%;max-height:40%;object-fit:contain;opacity:.94}
+.tm-tile img.tm-w1{filter:brightness(0) invert(1)}
+.tm-tile img.tm-w2{filter:invert(1) grayscale(1) brightness(1.6)}
+.tm-tile span{font-weight:500;font-size:clamp(17px,1.6vw,30px);letter-spacing:-.01em;text-align:center;line-height:1.15}
+.tm-tile.tm-all span{color:var(--tm-t2);font-size:clamp(15px,1.2vw,22px)}
+.tm-tile:focus-visible,.tm-tile.nav-focus,.tm-back.nav-focus,.tm-ib.nav-focus{outline:clamp(2px,.2vw,3px) solid rgba(245,243,239,.92);outline-offset:4px}
+html.tv .tm-tile.nav-focus,html.tv .tm-back.nav-focus,html.tv .tm-ib.nav-focus{outline-color:var(--brand,#d8c29a)}
+@media (hover:hover) and (pointer:fine){.tm-tile:hover{transform:translateY(-3px)}}
+.tm-wait{grid-column:1/-1;height:40vh}
+@media (max-width:699px){.tm-tiles{grid-template-columns:repeat(2,1fr)}}
+.tm-credit{font-size:13px;opacity:.7;margin:4px 0 0}
+.tm-credit a{color:inherit;text-decoration:underline}
+</style>
+<script id="mk-340-tm">
+/* 3.4.0 True Minimalist mode (html.tm). Opt-in in Settings › Appearance. Home becomes one card per group
+   (My list, Streaming services, Networks, Universes, Studios, Decades, Genres...) that you move through left and right.
+   A group opens a calm page of logo tiles; a tile opens that service, network, universe or studio's own page.
+   Clock and an optional weather chip (Open-Meteo: free, no key, no account; place chosen by the person) sit top left.
+   Glass: real blur only on parts that never scroll, on phones and computers with full graphics. TVs, Snappy (html.lite)
+   and everything that scrolls get the flat glass (tint + light edge, no blur).
+   Hooks for later patches: html.tm while on, window.TrueMin.on(), CFG.tmOn. Kids seats keep the usual Home. */
+(function () {
+  'use strict';
+  if (window.TrueMin) return;
+  const D = document.documentElement;
+  const IMG = 'https://image.tmdb.org/t/p/';
+  const ART = { lib: '/8sNiAPPYU14PUepFNeSNGUTiHW.jpg', svc: '/iHSwvRVsRyxpX7FE7GbviaDvgGZ.jpg', ch: '/nO7EzksrBzlNpAg5rgv8HzaBIkx.jpg' };
+  const E = (s) => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
+  const q = (s, r) => (r || document).querySelector(s);
+  const qa = (s, r) => [...(r || document).querySelectorAll(s)];
+  const HAS_CFG = () => typeof CFG !== 'undefined' && !!CFG;
+  const HAS_NAV = () => typeof Nav !== 'undefined' && !!Nav;
+  const tv = () => typeof IS_TV !== 'undefined' && IS_TV;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (HAS_CFG() && CFG.reduceMotion === true);
+  const SV = {
+    l: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
+    r: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+    find: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
+  };
+
+  /* ---------- weather: Open-Meteo, only after the person turns it on and picks a place ---------- */
+  const WX = {
+    K: 'mkc:tmWx',
+    get() { try { return JSON.parse(localStorage.getItem(this.K) || 'null') || {}; } catch (e) { return {}; } },
+    put(o) { try { localStorage.setItem(this.K, JSON.stringify(o)); } catch (e) { /* private window: shown until reload */ } this.mem = o; },
+    unit() { const u = HAS_CFG() && CFG.tmUnit; return u === 'c' || u === 'f' ? u : /-(US|LR|MM)\b/i.test(navigator.language || '') ? 'f' : 'c'; },
+    // ~11 km: enough for the weather, never a home address
+    round(n) { return Math.round(Number(n) * 10) / 10; },
+    word(c) {
+      if (c === 0) return 'Clear sky'; if (c <= 2) return 'Partly cloudy'; if (c === 3) return 'Cloudy'; if (c <= 48) return 'Fog';
+      if (c <= 57) return 'Drizzle'; if (c <= 67 || (c >= 80 && c <= 82)) return 'Rain'; if (c <= 77 || c === 85 || c === 86) return 'Snow'; return 'Storm';
+    },
+    icon(c, day) {
+      const p = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+      const cloud = '<path d="M17.5 19H8a5 5 0 1 1 1.3-9.83A6 6 0 0 1 20.9 12 3.5 3.5 0 0 1 17.5 19z"/>';
+      let b;
+      if (c === 0) b = day === 0 ? '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>';
+      else if (c >= 51 && c <= 82 && !(c >= 71 && c <= 77)) b = `${cloud.replace('19H', '15H').replace('3.5 3.5 0 0 1 17.5 19', '3.5 3.5 0 0 1 17.5 15')}<path d="M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/>`;
+      else if ((c >= 71 && c <= 77) || c === 85 || c === 86) b = `${cloud.replace('19H', '15H').replace('3.5 3.5 0 0 1 17.5 19', '3.5 3.5 0 0 1 17.5 15')}<path d="M9 19h.01M13 20h.01M17 19h.01"/>`;
+      else if (c >= 95) b = `${cloud.replace('19H', '15H').replace('3.5 3.5 0 0 1 17.5 19', '3.5 3.5 0 0 1 17.5 15')}<path d="m13 15-2 3.5h3L12 22"/>`;
+      else b = cloud;
+      return `<svg viewBox="0 0 24 24" ${p} aria-hidden="true">${b}</svg>`;
+    },
+    busy: null,
+    async refresh(force) {
+      const o = this.get(); if (!(HAS_CFG() && CFG.tmWeather === true) || o.lat == null) { TM.paintWx(); return; }
+      const u = this.unit();
+      if (!force && o.at && Date.now() - o.at < 30 * 60e3 && o.u === u) { TM.paintWx(); return; }
+      if (this.busy) return this.busy;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${o.lat}&longitude=${o.lon}&current=temperature_2m,weather_code,is_day&timezone=auto${u === 'f' ? '&temperature_unit=fahrenheit' : ''}`;
+      this.busy = fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((j) => {
+        const c = j && j.current; if (!c) return;
+        this.put({ ...this.get(), t: Math.round(c.temperature_2m), c: c.weather_code, day: c.is_day, u, at: Date.now() });
+      }).catch(() => { /* the chip keeps the last reading, or stays away */ }).finally(() => { this.busy = null; TM.paintWx(); });
+      return this.busy;
+    },
+    async place(name) {
+      name = String(name || '').trim(); if (!name) { this.put({}); TM.paintWx(); return; }
+      try {
+        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=${encodeURIComponent(name)}`, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+        const j = await r.json(); const g = j && j.results && j.results[0];
+        if (!g) { if (typeof toast === 'function') toast('That place was not found. Try a nearby city.', 'info', 3200); return; }
+        this.put({ lat: this.round(g.latitude), lon: this.round(g.longitude), name: g.name });
+        this.refresh(true);
+      } catch (e) { if (typeof toast === 'function') toast('The weather could not be reached. Try again in a moment.', 'info', 3200); }
+    },
+    here() {
+      if (!navigator.geolocation) { if (typeof toast === 'function') toast('This device cannot share its location. Type a city instead.', 'info', 3200); return; }
+      navigator.geolocation.getCurrentPosition((p) => {
+        this.put({ lat: this.round(p.coords.latitude), lon: this.round(p.coords.longitude), name: '' });
+        if (HAS_CFG() && CFG.tmWeather !== true && typeof setCfg === 'function') setCfg('tmWeather', true);
+        this.refresh(true);
+      }, () => { if (typeof toast === 'function') toast('Location was not shared. Type a city instead.', 'info', 3200); }, { maximumAge: 6 * 3600e3, timeout: 15000, enableHighAccuracy: false });
+    },
+  };
+
+  const TM = {
+    i: 0, groups: [], g: null, from: '', clockT: 0, wxT: 0, built: false,
+    on() { return !!(HAS_CFG() && CFG.tmOn === true) && !(typeof Seats !== 'undefined' && Seats.kids && Seats.kids()); },
+
+    /* ---------- the groups ---------- */
+    list() {
+      const out = [{ id: 'lib', name: 'My list', art: IMG + 'w1280' + ART.lib, go: () => go('library') }];
+      if (typeof Networks !== 'undefined') {
+        out.push({ id: 'svc', name: 'Streaming services', art: IMG + 'w1280' + ART.svc, tiles: () => Networks.LIST.map(([id, name]) => ({ id, name, logo: `net/${id}.svg`, white: 1, open: () => Networks.open(id) })) });
+        if (Networks.chLoad) out.push({ id: 'ch', name: 'Networks', art: IMG + 'w1280' + ART.ch, tiles: () => Networks.chLoad().then((l) => l.map((c) => ({ id: c.id, name: c.name, logo: `net/ch/${c.logo}`, white: c.f ? 2 : 1, open: () => Networks.open(`ch:${c.id}`) }))) });
+      }
+      if (typeof Universes !== 'undefined') {
+        out.push({ id: 'uni', name: 'Universes', art: IMG + 'w1280/7RyHsO4yDXtBv1zUU3mTpHeQ0d5.jpg', tiles: async () => {
+          const j = await Universes.loadHome(); const l = (j && j.universes) || (Universes.data || []).slice(0, 30);
+          return l.map((u) => ({ id: u.id, name: u.name, logo: u.logo ? `${IMG}w300${u.logo}` : '', white: 0, open: () => Universes.open(u.id) }))
+            .concat([{ id: '__all', name: 'All universes', all: 1, open: () => Universes.open(null) }]);
+        } });
+      }
+      if (typeof Browse !== 'undefined' && Browse.ROWS) {
+        Browse.ROWS.filter((r) => !r.posters).forEach((r) => out.push({ id: `br-${r.id}`, name: r.title, art: '', br: r.id, tiles: async () => {
+          await Browse.load(); return Browse.tiles(r.id).map((t) => ({ id: t.id, name: t.name, logo: t.logo ? `${Browse.IMG}w300${t.logo}` : '', white: t.m === 0 ? 0 : 1, open: () => Browse.open(r.id, t.id) }))
+            .concat([{ id: '__all', name: 'See all', all: 1, open: () => Browse.open(r.id, '') }]);
+        } }));
+      }
+      return out;
+    },
+    // Browse groups take their picture from their first tile once the list has loaded
+    async arts() {
+      if (typeof Browse === 'undefined') return;
+      try { await Browse.load(); } catch (e) { return; }
+      let ch = false;
+      this.groups.forEach((g) => { if (g.br && !g.art) { const t = (Browse.tiles(g.br) || []).find((x) => x.art); if (t) { g.art = `${Browse.IMG}w1280${t.art}`; ch = true; } } });
+      if (ch && this.built) { this.paintCards(); this.bg(); }
+    },
+
+    /* ---------- Home ---------- */
+    mount() {
+      if (this.built) return;
+      const home = q('#view-home'), app = q('#app'); if (!home || !app) return;
+      const el = document.createElement('div'); el.id = 'tmHome';
+      el.innerHTML = `<div class="tm-top"><div class="tm-clock" id="tmClock" translate="no"></div><div class="tm-wx tm-g" id="tmWx" hidden></div><span class="tm-sp"></span>`
+        + `<button type="button" class="tm-ib tm-g" id="tmSearch" data-nav aria-label="Search" title="Search">${SV.find}</button>`
+        + `<button type="button" class="tm-ib tm-g" id="tmMenu" data-nav aria-label="Menu" title="Menu">${SV.menu}</button></div>`
+        + `<div class="tm-car" id="tmCar"></div><div class="tm-dots" id="tmDots" aria-hidden="true"></div>`
+        + `<button type="button" class="tm-arr tm-g tm-arr-l" tabindex="-1" aria-label="Previous">${SV.l}</button><button type="button" class="tm-arr tm-g tm-arr-r" tabindex="-1" aria-label="Next">${SV.r}</button>`;
+      // outside the Home view: views move while they change, which would carry a fixed layer with them
+      app.prepend(el);
+      const dp = document.createElement('button'); dp.type = 'button'; dp.id = 'tmDeep'; dp.className = 'tm-back tm-g'; dp.setAttribute('data-nav', ''); dp.setAttribute('aria-label', 'Back'); dp.title = 'Back'; dp.innerHTML = SV.l;
+      dp.onclick = () => { const g = this.groups.find((x) => x.id === this.from); if (g && g.tiles) this.group(g); else this.home(); };
+      app.prepend(dp);
+      const bg = document.createElement('div'); bg.id = 'tmBg'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = '<i></i><i></i>'; document.body.prepend(bg);
+      const sec = document.createElement('section'); sec.className = 'view'; sec.id = 'view-tmg';
+      const last = qa('main .wrap > section.view').pop(); if (last) last.after(sec); else home.after(sec);
+      q('#tmSearch').onclick = () => { const b = q('#ezbSearch') || q('#openPalette'); if (b) b.click(); };
+      q('#tmMenu').onclick = () => { const b = q('#ezbMenuB') || q('#sideBtn'); if (b) b.click(); };
+      q('.tm-arr-l', el).onclick = () => this.move(-1);
+      q('.tm-arr-r', el).onclick = () => this.move(1);
+      this.swipe(q('#tmCar'));
+      this.groups = this.list(); this.built = true;
+      this.paintCards(); this.arts();
+      if (tv()) setTimeout(() => { if (D.classList.contains('tm-v-home')) { const c = q(`#tmCar [data-tmg="${this.i}"]`); if (c && HAS_NAV()) Nav.focus(c, true); } }, 400);
+    },
+    paintCards() {
+      const car = q('#tmCar'); if (!car) return;
+      if (this.i >= this.groups.length) this.i = 0;
+      car.innerHTML = this.groups.map((g, k) => `<button type="button" class="tm-card" data-nav data-tmg="${k}" aria-label="${E(g.name)}">${g.art ? `<img class="tm-art" src="${E(g.art)}" alt="" decoding="async" draggable="false"${Math.abs(k - this.i) > 2 ? ' loading="lazy"' : ''}>` : ''}<span class="tm-name${g.id === 'br-based' ? ' tm-more' : ''}">${E(g.name)}</span></button>`).join('');
+      qa('.tm-card', car).forEach((b) => {
+        b.addEventListener('click', () => { const k = +b.dataset.tmg; if (k === this.i) this.open(this.groups[k]); else this.to(k); });
+        b.addEventListener('focus', () => { const k = +b.dataset.tmg; if (k !== this.i) this.to(k, true); });
+      });
+      q('#tmDots').innerHTML = this.groups.map((g, k) => `<i${k === this.i ? ' class="on"' : ''}></i>`).join('');
+      this.place();
+    },
+    // positions are written in one pass: read the card width once, then set transforms
+    place() {
+      const car = q('#tmCar'); if (!car) return;
+      const cards = qa('.tm-card', car); if (!cards.length) return;
+      const cw = cards[0].offsetWidth || 600, gap = Math.max(18, cw * 0.06), sc = 0.78;
+      cards.forEach((c, k) => {
+        let o = k - this.i; const n = cards.length; if (n >= 5) { if (o > n / 2) o -= n; else if (o < -n / 2) o += n; } // the ring wraps, so the last group sits left of the first
+        const a = Math.abs(o), s = Math.sign(o);
+        const x = o === 0 ? 0 : s * (cw / 2 + gap + (cw * sc) / 2) + (a > 1 ? s * (a - 1) * (cw * sc + gap) : 0);
+        c.style.transform = `translate(-50%,-50%) translateX(${x.toFixed(1)}px) scale(${o === 0 ? 1 : sc})`;
+        c.style.opacity = o === 0 ? '1' : a === 1 ? '.5' : a === 2 ? '.22' : '0';
+        c.classList.toggle('on', o === 0); c.classList.toggle('far', a > 2);
+        c.tabIndex = o === 0 ? 0 : -1;
+      });
+      qa('#tmDots i').forEach((d, k) => d.classList.toggle('on', k === this.i));
+    },
+    to(k, fromFocus) {
+      const n = this.groups.length; if (!n) return;
+      this.i = (k + n) % n; this.place(); this.bg();
+      if (!fromFocus) { const c = q(`#tmCar [data-tmg="${this.i}"]`); if (c && (tv() || (HAS_NAV() && Nav.kb))) { if (HAS_NAV()) Nav.focus(c, true); else c.focus({ preventScroll: true }); } }
+    },
+    move(d) { this.to(this.i + d); },
+    bg() {
+      const b = q('#tmBg'); if (!b) return; const g = this.g && D.classList.contains('tm-v-tmg') ? this.g : this.groups[this.i]; const u = g && g.art;
+      const [a, c] = qa('i', b), cur = b._f ? c : a, nxt = b._f ? a : c;
+      if (!u) { a.style.opacity = c.style.opacity = '0'; return; }
+      if (cur.dataset.u === u && cur.style.opacity === '1') return;
+      nxt.style.backgroundImage = `url("${u}")`; nxt.dataset.u = u; nxt.style.opacity = '1'; cur.style.opacity = '0'; b._f = !b._f;
+    },
+    swipe(el) {
+      let x0 = null, y0 = 0;
+      el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; }, { passive: true });
+      el.addEventListener('pointerup', (e) => {
+        if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { this.swiped = Date.now(); this.move(dx < 0 ? 1 : -1); }
+      }, { passive: true });
+      // a swipe must not also open the card under the finger
+      el.addEventListener('click', (e) => { if (this.swiped && Date.now() - this.swiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+    },
+    open(g) { if (!g) return; if (g.go) { this.from = ''; g.go(); return; } this.group(g); },
+
+    /* ---------- a group's tiles ---------- */
+    async group(g) {
+      this.g = g; this.from = g.id;
+      const box = q('#view-tmg'); if (!box) return;
+      box.innerHTML = `<div class="tm-head"><button type="button" class="tm-back tm-g" data-nav aria-label="Back" title="Back">${SV.l}</button><h1 class="page-title tm-h1">${E(g.name)}</h1></div><div class="tm-tiles" id="tmTiles"><div class="tm-wait"></div></div>`;
+      q('.tm-back', box).onclick = () => this.home();
+      go('tmg'); this.bg();
+      let tiles = [];
+      try { tiles = await g.tiles(); } catch (e) { tiles = null; }
+      if (this.g !== g || S.view !== 'tmg') return;
+      const grid = q('#tmTiles');
+      if (!tiles || !tiles.length) { grid.innerHTML = '<div class="empty">This list did not load. Try again in a moment.</div>'; return; }
+      grid.innerHTML = tiles.map((t, k) => `<button type="button" class="tm-tile${t.all ? ' tm-all' : ''}" data-nav data-tmt="${k}" aria-label="${E(t.name)}">${t.logo ? `<img src="${E(t.logo)}" alt="" loading="lazy" decoding="async" draggable="false" class="tm-w${t.white || 0}">` : `<span>${E(t.name)}</span>`}</button>`).join('');
+      qa('.tm-tile', grid).forEach((b) => {
+        const t = tiles[+b.dataset.tmt];
+        b.onclick = () => { this.from = g.id; t.open(); };
+        const im = b.querySelector('img'); if (im) im.onerror = () => { im.replaceWith(Object.assign(document.createElement('span'), { textContent: t.name })); };
+      });
+      if (tv() || (HAS_NAV() && Nav.kb)) { const f = grid.querySelector('.tm-tile'); if (f && HAS_NAV()) Nav.focus(f, true); }
+    },
+    home() {
+      this.g = null; go('home');
+      if (tv() || (HAS_NAV() && Nav.kb)) setTimeout(() => { const c = q(`#tmCar [data-tmg="${this.i}"]`); if (c && HAS_NAV()) Nav.focus(c, true); }, 30);
+    },
+
+    /* ---------- clock + weather ---------- */
+    // clock: style (thin, bold, classic, digital), colour, size and 12/24 hour, all on this device's settings
+    CK: {
+      COLORS: { white: '#f5f3ef', gold: '#d8c29a', ice: '#bfe3ff', rose: '#ffb8c6', mint: '#aef0d2', amber: '#ffcf70' },
+      SIZES: { s: 0.75, m: 1, l: 1.4, xl: 1.9 },
+      // seven segments a..g for each digit (digital style)
+      SEG: ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'],
+      P: { a: '9,3 51,3 43,12 17,12', b: '54,6 54,47 45,42 45,14', c: '54,53 54,94 45,86 45,58', d: '9,97 51,97 43,88 17,88', e: '6,53 15,58 15,86 6,94', f: '6,6 15,14 15,42 6,47', g: '10,50 18,45 42,45 50,50 42,55 18,55' },
+    },
+    h24() {
+      const v = HAS_CFG() ? CFG.tmClock24 : '';
+      if (v === '24') return true; if (v === '12') return false;
+      try { const hc = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle; return hc === 'h23' || hc === 'h24'; } catch (e) { return false; }
+    },
+    timeText() {
+      const d = new Date(); let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, '0');
+      h = this.h24() ? String(h).padStart(2, '0') : String(h % 12 || 12);
+      return `${h}:${m}`;
+    },
+    digital(t) {
+      const K = this.CK;
+      return t.split('').map((ch) => {
+        if (ch === ':') return '<svg class="tm-seg tm-colon" viewBox="0 0 20 100" aria-hidden="true"><rect x="5" y="28" width="10" height="10" rx="1.5"/><rect x="5" y="62" width="10" height="10" rx="1.5"/></svg>';
+        const on = K.SEG[+ch] || '';
+        return `<svg class="tm-seg" viewBox="0 0 60 100" aria-hidden="true">${Object.keys(K.P).map((k) => `<polygon points="${K.P[k]}"${on.includes(k) ? '' : ' class="off"'}/>`).join('')}</svg>`;
+      }).join('');
+    },
+    clockLook() {
+      const st = (HAS_CFG() && CFG.tmClockStyle) || 'thin', col = this.CK.COLORS[(HAS_CFG() && CFG.tmClockColor) || 'white'] || this.CK.COLORS.white;
+      const sz = this.CK.SIZES[(HAS_CFG() && CFG.tmClockSize) || 'm'] || 1;
+      D.style.setProperty('--tm-ck', col); D.style.setProperty('--tm-cks', String(sz)); D.dataset.tmck = st;
+      return st;
+    },
+    clockHTML() {
+      const st = this.clockLook(), t = this.timeText();
+      return st === 'digital' ? `<span class="tm-dig" role="img" aria-label="${t}">${this.digital(t)}</span>` : E(t);
+    },
+    paintClock() {
+      const html = this.clockHTML();
+      const p = q('#tmCPrev'); if (p) p.innerHTML = html;
+      const c = q('#tmClock'); if (!c) return;
+      const show = !(HAS_CFG() && CFG.tmClock === false);
+      c.hidden = !show; if (!show) return;
+      if (c._t !== html) { c.innerHTML = html; c._t = html; }
+    },
+    paintWx() {
+      const w = q('#tmWx'); if (!w) return; const o = WX.get();
+      const show = HAS_CFG() && CFG.tmWeather === true && o.t != null && o.u === WX.unit();
+      w.hidden = !show; if (!show) return;
+      w.innerHTML = `${WX.icon(o.c, o.day)}<b translate="no">${E(o.t)}°</b><span>${E(WX.word(o.c))}</span>`;
+    },
+    tick() {
+      clearTimeout(this.clockT);
+      if (!D.classList.contains('tm') || S.view !== 'home' || document.hidden) return;
+      this.paintClock();
+      this.clockT = setTimeout(() => this.tick(), 60e3 - (Date.now() % 60e3) + 50);
+    },
+
+    /* ---------- on / off and view changes ---------- */
+    apply() {
+      const on = this.on();
+      D.classList.toggle('tm', on);
+      // real glass only where it is cheap: never on TVs or in Snappy mode
+      D.classList.toggle('tm-glass', on && !tv() && !D.classList.contains('lite') && !(HAS_CFG() && CFG.blur === false));
+      D.classList.toggle('tm-still', on && still());
+      if (on) { this.mount(); if (this.built) this.paintCards(); }
+      this.view();
+    },
+    view() {
+      const on = D.classList.contains('tm'), v = typeof S !== 'undefined' ? S.view : '';
+      D.classList.toggle('tm-v-home', on && v === 'home');
+      D.classList.toggle('tm-v-tmg', on && v === 'tmg');
+      // a service, network, universe or studio page opened from a group: the same calm frame, Back returns to the tiles
+      D.classList.toggle('tm-deep', on && !!this.from && ['network', 'universe', 'browse'].includes(v));
+      if (!on && v === 'tmg') { go('home'); return; }
+      if (on && v === 'home') {
+        this.g = null; this.place(); this.bg(); this.tick(); this.paintWx();
+        clearTimeout(this.wxT); if (HAS_CFG() && CFG.tmWeather === true) { WX.refresh(); this.wxT = setTimeout(() => WX.refresh(), 30 * 60e3); }
+      }
+      if (on && v !== 'home' && v !== 'tmg' && !['network', 'universe', 'browse', 'library'].includes(v)) this.from = '';
+    },
+    keys(e) {
+      if (!D.classList.contains('tm') || S.view !== 'home' || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (document.body.classList.contains('layer-open') || D.classList.contains('ezb-menu-open') || (q('#player') && !q('#player').hidden)) return;
+      const a = document.activeElement, inCar = !!(a && a.closest && a.closest('#tmCar'));
+      const loose = !a || a === document.body || a === D;
+      if (!inCar && !loose) return;
+      const rtl = getComputedStyle(D).direction === 'rtl';
+      const card = () => q(`#tmCar [data-tmg="${this.i}"]`);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (loose && HAS_NAV() && !tv()) Nav.kbOn();
+        this.move((e.key === 'ArrowRight') !== rtl ? 1 : -1);
+      } else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); if (loose) { if (HAS_NAV() && !tv()) Nav.kbOn(); const c = card(); if (c && HAS_NAV()) Nav.focus(c, true); } }
+      else if (e.key === 'ArrowUp' && inCar) { e.preventDefault(); e.stopImmediatePropagation(); const m = q('#tmMenu'); if (m && m.offsetParent && HAS_NAV()) Nav.focus(m, true); }
+      else if (e.key === 'Enter' && loose) { e.preventDefault(); e.stopImmediatePropagation(); this.open(this.groups[this.i]); }
+    },
+    settings() {
+      try {
+        const ap = typeof secById === 'function' && secById('appearance'); if (!ap) return;
+        const rows = ap.rows;
+        ap.rows = () => [
+          { group: 'True Minimalist mode' },
+          { key: 'tmOn', label: 'True Minimalist mode', help: 'A calm Home with one card per group: services, networks, universes, studios, decades and more. Move left or right, pick a group, then a service or studio, then a film. Turn it off for the usual Home.', type: 'toggle', get: () => CFG.tmOn === true, set: (v) => setCfg('tmOn', !!v) },
+          { key: 'tmClock', label: 'Clock', help: 'The time in the top corner of the minimalist Home.', type: 'toggle', get: () => CFG.tmClock !== false, set: (v) => { setCfg('tmClock', !!v); this.paintClock(); } },
+          { html: () => `<div class="tm-cprev-wrap"><div class="tm-clock tm-cprev" id="tmCPrev" translate="no">${(() => { try { return this.clockHTML(); } catch (e) { return ''; } })()}</div></div>` },
+          { key: 'tmClockStyle', label: 'Clock style', help: '', type: 'select', options: [['thin', 'Thin'], ['bold', 'Bold'], ['classic', 'Elegant'], ['digital', 'Digital']], get: () => CFG.tmClockStyle || 'thin', set: (v) => { setCfg('tmClockStyle', v); this.paintClock(); } },
+          { key: 'tmClockColor', label: 'Clock color', help: '', type: 'select', options: [['white', 'White'], ['gold', 'Gold'], ['ice', 'Ice blue'], ['rose', 'Rose'], ['mint', 'Mint green'], ['amber', 'Amber']], get: () => CFG.tmClockColor || 'white', set: (v) => { setCfg('tmClockColor', v); this.paintClock(); } },
+          { key: 'tmClockSize', label: 'Clock size', help: '', type: 'select', options: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']], get: () => CFG.tmClockSize || 'm', set: (v) => { setCfg('tmClockSize', v); this.paintClock(); } },
+          { key: 'tmClock24', label: 'Hour format', help: '', type: 'select', options: [['', 'Match this device'], ['12', '12-hour'], ['24', '24-hour']], get: () => CFG.tmClock24 || '', set: (v) => { setCfg('tmClock24', v); this.paintClock(); } },
+          { key: 'tmWeather', label: 'Weather', help: 'The weather where you choose, from Open-Meteo. Off until you turn it on. Only a rounded spot (about 10 km) is sent, never your address, and it stays on this device.', type: 'toggle', get: () => CFG.tmWeather === true, set: (v) => { setCfg('tmWeather', !!v); if (v) WX.refresh(true); else this.paintWx(); } },
+          { key: 'tmPlace', label: 'Weather place', help: 'Type a city or town.', type: 'text', get: () => WX.get().name || '', set: (v) => WX.place(v) },
+          { key: 'tmHere', label: 'Use this device’s location', help: 'Asks this device once for a rough location. You can say no and type a city instead.', type: 'button', text: 'Use location', icon: 'map-pin', run: () => WX.here() },
+          { key: 'tmUnit', label: 'Temperature', help: '', type: 'select', options: [['c', '°C'], ['f', '°F']], get: () => WX.unit(), set: (v) => { setCfg('tmUnit', v); WX.refresh(true); } },
+          { html: () => '<p class="tm-credit"><span>Weather data</span>: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" translate="no">Open-Meteo.com (CC BY 4.0)</a></p>' },
+          ...rows()];
+      } catch (e) { /* settings keep their old rows */ }
+    },
+    init() {
+      const og = window.go;
+      if (typeof og === 'function') window.go = function () { const r = og.apply(this, arguments); try { TM.view(); } catch (e) { /* the page still changes */ } return r; };
+      const ob = window.back;
+      if (typeof ob === 'function') window.back = function () {
+        try {
+          const quiet = D.classList.contains('tm') && !document.body.classList.contains('layer-open') && (!q('#player') || q('#player').hidden) && !D.classList.contains('ezb-menu-open') && (!q('#detail') || q('#detail').hidden);
+          if (quiet && S.view === 'tmg') { TM.home(); return; }
+          if (quiet && TM.from && ['network', 'universe', 'browse'].includes(S.view)) { const g = TM.groups.find((x) => x.id === TM.from); if (g && g.tiles) { TM.group(g); return; } }
+        } catch (e) { /* the usual Back */ }
+        return ob.apply(this, arguments);
+      };
+      // the usual Home and the top menu are hidden here: a highlight sent to them (after a panel closes) lands on the current card
+      if (HAS_NAV() && typeof Nav.focus === 'function') {
+        const of = Nav.focus;
+        Nav.focus = function (el) {
+          try {
+            if (el && el.closest && D.classList.contains('tm-v-home') && !el.closest('#tmHome') && el.closest('#app') && (el.closest('#view-home, .dock-wrap, footer.foot') || !el.getClientRects().length)) {
+              const c = q(`#tmCar [data-tmg="${TM.i}"]`); if (c) arguments[0] = c;
+            }
+          } catch (e) { /* the usual focus */ }
+          return of.apply(this, arguments);
+        };
+      }
+      addEventListener('keydown', (e) => this.keys(e), true);
+      addEventListener('resize', () => { if (D.classList.contains('tm')) requestAnimationFrame(() => this.place()); }, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && D.classList.contains('tm-v-home')) { this.tick(); WX.refresh(); } });
+      if (typeof CFG_HOOKS !== 'undefined') CFG_HOOKS.push((k) => { if (k === 'tmOn' || k === 'blur' || k === 'reduceMotion') this.apply(); if (k === 'tmUnit') this.paintWx(); if (/^tmClock/.test(k)) this.paintClock(); });
+      this.settings();
+      if (location.hash === '#tmg') try { history.replaceState(null, '', '#home'); } catch (e) { /* sandboxed */ }
+      this.apply();
+      if (typeof S !== 'undefined' && S.view === 'tmg') go('home');
+      // seats change (a kids seat keeps the usual Home)
+      setInterval(() => { const on = this.on(); if (on !== D.classList.contains('tm')) this.apply(); }, 4000);
+    },
+  };
+  window.TrueMin = { on: () => D.classList.contains('tm'), apply: () => TM.apply(), weather: WX, _tm: TM };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => TM.init()); else TM.init();
+})();
+</script>
+<style id="mk-341-ss-css">
+/* 3.4.1 Simple start */
+#tour .tour-nav{display:flex;align-items:center;gap:10px}
+#tour .tour-nav #tourBack{margin-inline-end:auto}
+#tour .tour-nav #tourNext{flex:none;white-space:nowrap}
+#tour .tour-nav .ss-skip{min-height:44px;padding:0 18px;border-radius:999px;font-size:clamp(15px,1.05vw,19px);font-weight:500;white-space:nowrap;flex:none;opacity:.82;text-transform:none!important;letter-spacing:0!important}
+#tour .tour-nav .ss-skip:hover,#tour .tour-nav .ss-skip:focus-visible,#tour .tour-nav .ss-skip.nav-focus{opacity:1}
+#tour .tour-nav .ss-skip.nav-focus{outline:2px solid var(--brand,#d8c29a);outline-offset:3px}
+.ss-mode{text-align:center}
+.ss-opts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,24px);margin:clamp(16px,3vh,30px) auto 0;max-width:820px}
+.ss-opt{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:clamp(10px,1vw,16px);border-radius:clamp(14px,1.2vw,20px);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);color:inherit;text-align:start;cursor:pointer;transition:transform .2s ease,border-color .2s ease,background-color .2s ease}
+.ss-opt[aria-checked="true"]{border-color:rgba(245,243,239,.85);background:rgba(255,255,255,.08)}
+.ss-opt.nav-focus,.ss-opt:focus-visible{outline:2px solid var(--brand,#d8c29a);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.ss-opt:hover{transform:translateY(-2px)}}
+.ss-txt b{display:block;font-weight:600;font-size:clamp(16px,1.25vw,22px)}
+.ss-txt small{display:block;margin-top:4px;opacity:.7;font-size:clamp(13px,.95vw,17px);line-height:1.4}
+.ss-note{margin:clamp(14px,2.4vh,24px) 0 0;opacity:.6;font-size:clamp(13px,.95vw,16px)}
+/* little drawings of each Home */
+.ss-pic{position:relative;display:block;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:#0d0d10;border:1px solid rgba(255,255,255,.08)}
+.ss-pic-full i{position:absolute;left:6%;right:6%;top:7%;height:38%;border-radius:6px;background:linear-gradient(120deg,#3a2f28,#1a1d2a)}
+.ss-pic-full b{position:absolute;width:19%;height:18%;border-radius:4px;background:rgba(255,255,255,.14)}
+.ss-pic-full b:nth-of-type(1){left:6%;top:52%}.ss-pic-full b:nth-of-type(2){left:28%;top:52%}.ss-pic-full b:nth-of-type(3){left:50%;top:52%}.ss-pic-full b:nth-of-type(4){left:72%;top:52%}
+.ss-pic-full b:nth-of-type(5){left:6%;top:75%}.ss-pic-full b:nth-of-type(6){left:28%;top:75%}.ss-pic-full b:nth-of-type(7){left:50%;top:75%}.ss-pic-full b:nth-of-type(8){left:72%;top:75%}
+.ss-pic-tm i{position:absolute;left:22%;right:22%;top:18%;bottom:24%;border-radius:8px;background:linear-gradient(140deg,#5a3442,#1b2440);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.ss-pic-tm em{position:absolute;top:26%;bottom:32%;width:12%;border-radius:6px;background:rgba(255,255,255,.12)}
+.ss-pic-tm em:nth-of-type(1){left:6%}.ss-pic-tm em:nth-of-type(2){right:6%}
+.ss-pic-tm u{position:absolute;left:50%;bottom:10%;width:24%;height:4px;transform:translateX(-50%);background:radial-gradient(circle,rgba(255,255,255,.8) 1.5px,transparent 2px) 0 0/12.5% 100% repeat-x}
+@media (max-width:520px){.ss-opts{grid-template-columns:1fr;max-width:340px}.ss-pic{aspect-ratio:16/7}}
+html.tm-still .ss-opt,html.lite .ss-opt{transition:none}
+/* phones: Back shrinks to its arrow so Skip and Next keep their words in every language */
+@media (max-width:520px){#tour .tour-nav #tourBack{font-size:0;gap:0;min-width:48px;padding-inline:12px;flex:none}#tour .tour-nav #tourBack svg{width:22px;height:22px;margin:0}#tour .tour-nav .ss-skip{padding:0 10px}}
+</style>
+<script id="mk-341-ss">
+/* 3.4.1 Simple start: the first-launch walkthrough is three screens (Welcome, How Home looks, Ready) and the
+   Home choice (usual Home or True Minimalist mode) is made there. Skip sits in the bottom row beside Next.
+   Replay from Settings or the command menu still shows the full walkthrough. Needs 3.4.0-true-minimalist. */
+(() => {
+  'use strict';
+  if (typeof TOUR === 'undefined' || typeof window.openTour !== 'function') return;
+  const q = (s, r) => (r || document).querySelector(s);
+  const toured = () => { try { return !!Store.get('toured', false); } catch (e) { return true; } };
+  const solo = () => typeof PlayerAsk !== 'undefined' && PlayerAsk.solo;
+  const tmOn = () => typeof CFG !== 'undefined' && CFG.tmOn === true;
+  let FULL = null, short = false;
+
+  const MODE = {
+    id: 'mode',
+    html: () => `<div class="tw-sec ss-mode"><span class="tw-kicker">Make it yours</span><h2 class="tw-h">Choose your Home screen</h2>
+      <div class="ss-opts" role="radiogroup" aria-label="Home">
+        <button type="button" class="ss-opt" role="radio" data-nav data-ss="full" aria-checked="${!tmOn()}"><span class="ss-pic ss-pic-full" aria-hidden="true"><i></i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span><span class="ss-txt"><b>Rows and banner</b><small>A banner and rows of films, shows and streaming services.</small></span></button>
+        <button type="button" class="ss-opt" role="radio" data-nav data-ss="tm" aria-checked="${tmOn()}"><span class="ss-pic ss-pic-tm" aria-hidden="true"><i></i><em></em><em></em><u></u></span><span class="ss-txt"><b translate="no">True Minimalist mode</b><small>One big card per group. Slide, pick and press play.</small></span></button>
+      </div><p class="ss-note">You can switch any time in Settings › Appearance.</p></div>`,
+    after: () => {
+      document.querySelectorAll('#tourBody [data-ss]').forEach((b) => {
+        b.onclick = () => {
+          const on = b.dataset.ss === 'tm';
+          try { setCfg('tmOn', on); } catch (e) { /* the setting stays as it was */ }
+          document.querySelectorAll('#tourBody [data-ss]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+          setTimeout(() => { try { tourGo(1); } catch (e) { /* stays on this screen */ } }, 260);
+        };
+      });
+      // TV remote: start on the current choice, not on Next
+      setTimeout(() => {
+        try {
+          const c = q('#tourBody [data-ss][aria-checked="true"]');
+          if (c && c.isConnected && typeof IS_TV !== 'undefined' && IS_TV && typeof Nav !== 'undefined') Nav.focus(c, true);
+        } catch (e) { /* focus stays on Next */ }
+      }, 140);
+    },
+  };
+
+  function build() {
+    if (!FULL) FULL = TOUR.slice();
+    const f = (id) => FULL.find((t) => t.id === id);
+    const list = [f('welcome'), MODE, f('ready')].filter(Boolean);
+    TOUR.length = 0; list.forEach((t) => TOUR.push(t)); short = true;
+  }
+  function restore() { if (FULL && short) { TOUR.length = 0; FULL.forEach((t) => TOUR.push(t)); } short = false; }
+
+  const og = window.openTour;
+  let want = false;
+  window.openTour = function () {
+    try { if (!solo()) { if (want || !toured()) build(); else restore(); } } catch (e) { /* the usual walkthrough */ }
+    return og.apply(this, arguments);
+  };
+  for (const k in og) try { window.openTour[k] = og[k]; } catch (e) { /* keeps the wrapper */ }
+
+  // after the start screens end, a replay from Settings shows the full walkthrough again
+  const oe = window.endTour;
+  if (typeof oe === 'function') window.endTour = function () {
+    const r = oe.apply(this, arguments);
+    try { if (want) { want = false; localStorage.setItem('mkc:ssDone', '1'); localStorage.removeItem('mkc:ssWant'); } restore(); } catch (e) { /* fine */ }
+    return r;
+  };
+
+  // a brand-new device gets the start screens once, after the language pick (which reloads the page).
+  // Devices that already used MKCinema never see them.
+  const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return '1'; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+  // fresh = no settings before this load, and the first-open code just skipped the old walkthrough for this device
+  if (window.__mkFresh === true && LS.get('mk:easyFresh') === '1' && !LS.get('mkc:ssDone')) LS.set('mkc:ssWant', '1');
+  const busy = () => !!(q('#mkLangPick') || document.body.classList.contains('layer-open') || document.body.classList.contains('intro-on') || document.body.classList.contains('locked')
+    || (window.MKCalm && MKCalm.busy && MKCalm.busy()) || (q('#player') && !q('#player').hidden) || /^#(party=|login=|glogin=|play\?|title\?)/.test(location.hash || ''));
+  if (LS.get('mkc:ssWant') === '1' && !LS.get('mkc:ssDone') && !/[?&](kiosk|embed)=/.test(location.search)) {
+    let n = 0;
+    const tryOpen = () => {
+      if (LS.get('mkc:ssDone')) return;
+      if (busy() || !q('#tour') || !q('#tour').hidden) { if (n++ < 120) setTimeout(tryOpen, 500); return; }
+      want = true; window.openTour(0);
+    };
+    setTimeout(tryOpen, 900);
+  }
+
+  // chapter name in the counter
+  try { if (typeof Tour240 !== 'undefined' && Tour240.CHAPTER) Tour240.CHAPTER.mode = 'Home screen'; } catch (e) { /* no label */ }
+
+  // Skip goes to the bottom row, next to Next, where a thumb and a remote reach it
+  const moveSkip = () => {
+    const sk = q('#tourSkip'), nav = q('#tour .tour-nav'), nx = q('#tourNext');
+    if (!sk || !nav || !nx) return;
+    if (sk.parentElement !== nav) { nav.insertBefore(sk, nx); sk.classList.add('ss-skip'); }
+    const bk = q('#tourBack'); if (bk && !bk.getAttribute('aria-label')) bk.setAttribute('aria-label', 'Back');
+    const st = (TOUR[typeof tourIdx !== 'undefined' ? tourIdx : 0] || {}).id;
+    sk.hidden = st === 'ready';
+  };
+  const or = window.renderTour;
+  if (typeof or === 'function') window.renderTour = function () { const r = or.apply(this, arguments); try { moveSkip(); } catch (e) { /* stays at the top */ } return r; };
+  moveSkip();
+})();
+</script>
+<style id="mk-342-trailers-css">
+/* 3.4.2: the trailer's close button sat above the top edge on TVs (16:9 picture fills a short screen): beside it instead */
+@media (max-height:620px) and (min-width:700px){#trailer .tr-box:not(.tr-win):not(:fullscreen) .tr-x{top:0;right:-54px}}
+/* 3.4.2: first-open language picker on mid-width screens (TVs): names wrap at spaces instead of "Engli..." */
+@media (min-width:561px) and (max-width:1100px){#mkLangPick .mlp-t{gap:12px;padding-inline:14px 12px}#mkLangPick .mlp-t b{white-space:normal;line-height:1.2}#mkLangPick .mlp-t[aria-checked=true] b{padding-inline-end:24px}#mkLangPick .mlp-t i{inset-inline-end:10px}}
+</style>
+<script id="mk-342-trailers">
+/* 3.4.2 instant trailers (Owner 2026-11-30: "Trailer shouldn't make user pick 1 or 2, it should just play whatever is
+   available and faster"). Trailer never shows a picker: the best official trailer plays at once. Order: the trailer in
+   your language (when the interface is not English), then Apple TV for films when that is the chosen source, then the
+   title's official YouTube trailers, real trailers before teasers and clips. If one will not play inside MKCinema the next
+   one starts by itself, then Apple TV, and only then the old message. Faster: the YouTube script, the Apple lookup and the
+   trailer in your language are fetched while the title page or banner is on screen, so the tap has nothing left to wait for. */
+{
+  const TQ = { list: [], i: 0, meta: null, tok: 0, cur: '', apple: false };
+  const appleFirst = () => CFG.trailerSource !== 'youtube';
+  const cap = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), sleep(ms).then(() => null)]);
+  const NOT_TRAILER = /teaser|clip|featurette|behind|making of|recap|tv spot|spot\b|promo|interview|review|reaction|blooper|deleted|scene|sneak|first look|opening|bts\b|vignette|soundtrack/i;
+  const ranked = (meta, local) => {
+    const all = [], seen = new Set(), nm = String(meta.name || '').toLowerCase();
+    const add = (id, title) => {
+      id = String(id || '').trim(); if (!/^[\w-]{6,20}$/.test(id) || seen.has(id)) return;
+      seen.add(id); let t = String(title || '').toLowerCase(); if (nm) t = t.split(nm).join(' ');
+      all.push({ ytId: id, n: all.length, s: (local === id ? 0 : 10) + (NOT_TRAILER.test(t) ? 5 : 0) + (/official/.test(t) ? 0 : 1) });
+    };
+    if (local) add(local, '');
+    (meta.trailerStreams || []).forEach((t) => add(t.ytId, t.title));
+    (meta.trailers || []).forEach((t) => add(t.source, `${t.type || ''} ${t.name || t.title || ''}`));
+    return all.sort((a, b) => a.s - b.s || a.n - b.n);
+  };
+  const localYt = async (meta) => {
+    if (!window.MkLangArt || !MkLangArt.wants()) return '';
+    const hit = MkLangArt.peek(meta); if (hit) return hit.yt || '';
+    const v = await cap(MkLangArt.get(meta), 1200); return (v && v.yt) || '';
+  };
+  const ytNext = () => {
+    const t = TQ.list[TQ.i]; if (!t) return false;
+    TQ.cur = t.ytId; openTrailer(t.ytId); return true;
+  };
+  const toApple = (meta, then) => {
+    if (TQ.apple || !meta || meta.type !== 'movie' || engine.offline) { then(); return; }
+    TQ.apple = true; const tok = TQ.tok;
+    AppleTrailer.find(meta).then((hit) => { if (tok !== TQ.tok || !$('#player').hidden) return; if (hit) AppleTrailer.play(hit, meta, then); else then(); }).catch(then);
+  };
+  playTrailer = async function (meta) {
+    if (!meta) return;
+    const tok = TR.req = (TR.req || 0) + 1, wasDetail = !$('#detail').hidden; TQ.tok = tok;
+    // a trailer found late never opens over a film, or after the person left the page or pressed again
+    const still = () => TR.req === tok && $('#player').hidden && (!wasDetail || !$('#detail').hidden);
+    Object.assign(TQ, { list: [], i: 0, meta, cur: '', apple: false });
+    const none = () => toast('No official trailer is listed for this title', 'err');
+    const [local, hit] = await Promise.all([
+      localYt(meta),
+      meta.type === 'movie' && appleFirst() && !engine.offline ? cap(AppleTrailer.find(meta), 1500) : null,
+    ]);
+    if (!still()) return;
+    TQ.list = ranked(meta, local);
+    // your language first; then Apple TV when it is the chosen source; then YouTube
+    if (local) { ytNext(); return; }
+    if (hit) { TQ.apple = true; AppleTrailer.play(hit, meta, () => { if (still() && !ytNext()) none(); }); return; }
+    if (ytNext()) return;
+    toApple(meta, () => { if (still()) none(); });
+  };
+  // a trailer YouTube will not play here: the next one starts by itself, then Apple TV, then the old message
+  const tm = trMsg;
+  trMsg = function (html) {
+    if (html && TQ.cur && TR.id === TQ.cur && /YouTube|blocks embedded|did not load|timed out/i.test(html)) {
+      const self = this, args = arguments, give = () => tm.apply(self, args), meta = TQ.meta;
+      TQ.cur = '';
+      // the YouTube script itself failed: every YouTube trailer would fail the same way
+      const ytDown = /did not load|timed out|blocks embedded/i.test(html);
+      if (!ytDown && TQ.list[TQ.i + 1]) { TQ.i += 1; setTimeout(ytNext, 0); return; }
+      toApple(meta, give);
+      return;
+    }
+    return tm.apply(this, arguments);
+  };
+  /* ---------- warm up while the title is on screen ---------- */
+  let pre = false;
+  const preconnect = () => {
+    if (pre) return; pre = true;
+    ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://i.ytimg.com', 'https://itunes.apple.com'].forEach((h) => {
+      const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
+    });
+  };
+  const later = (fn) => { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1500 }); else setTimeout(fn, 300); };
+  const warm = (m) => {
+    if (!m || !m.id || engine.offline || CFG.trailerMode === 'link' || window.MK_WARM_SLOW) return;
+    later(() => {
+      try {
+        preconnect(); loadYouTubeApi().catch(() => {});
+        if (m.type === 'movie' && m.name && appleFirst()) AppleTrailer.find(m);
+        if (window.MkLangArt && MkLangArt.wants()) MkLangArt.get(m);
+      } catch (e) { /* warm-up only */ }
+    });
+  };
+  window.MkTrailerWarm = warm;
+  const od = openDetail;
+  openDetail = function (seed) {
+    const r = od.apply(this, arguments);
+    try { warm(seed); setTimeout(() => { if (D.meta && seed && D.meta.id === seed.id && D.meta !== seed) warm(D.meta); }, 900); } catch (e) { /* warm-up only */ }
+    return r;
+  };
+  // the banner: the shown title's details (with its trailer list) load once it has settled, a few per session
+  const heroDone = new Set(); let heroT = 0;
+  const heroWarm = () => {
+    const m = S.hero && S.hero[S.heroIdx]; if (!m || window.MK_LITE || heroDone.has(m.id) || heroDone.size > 24) return;
+    heroDone.add(m.id);
+    later(async () => {
+      try {
+        if (!(m.trailerStreams || []).length && !(m.trailers || []).length) Object.assign(m, remember({ ...m, ...((await engine.fetchMeta(m.type, m.id)) || {}) }));
+      } catch (e) { /* the tap fetches it again */ }
+      warm(m);
+    });
+  };
+  const sh = showHero;
+  showHero = function () { const r = sh.apply(this, arguments); clearTimeout(heroT); heroT = setTimeout(heroWarm, 1500); return r; };
+  { const b = $('#heroTrailer'); if (b) ['pointerenter', 'focus', 'touchstart'].forEach((e) => b.addEventListener(e, () => { clearTimeout(heroT); heroWarm(); }, { passive: true })); }
+  if (S.hero && S.hero.length) heroT = setTimeout(heroWarm, 2500);
+}
+</script>
+<style id="mk-343-badges-css">
+/* 3.4.3 Badge studio */
+html[data-bdgf="fill"] .tb.tb{border-color:transparent}
+:is(html:not([data-bdg]),html[data-bdg="outline"],html[data-bdg="minimal"],html[data-bdg="neon"],html[data-bdg="mono"])[data-bdgf="fill"] .tb.tb:not(.res):not(.deb){background-image:linear-gradient(color-mix(in srgb,currentColor 17%,transparent),color-mix(in srgb,currentColor 17%,transparent))}
+html[data-bdgf="text"] .tb.tb{border-color:transparent!important;background:none!important;box-shadow:none!important;padding-inline:2px;color:var(--nd6d6d9,#d6d6d9)}
+html[data-bdgf="text"] .tb.tb.res,html[data-bdgf="text"] .tb.tb.k4{color:var(--ink,#f4f4f5)}
+html[data-bdgf="text"] .tb.tb.bx-hero,html[data-bdgf="text"] .tb.tb.deb{color:var(--gold,#e3b341)}
+html[data-bdgf="text"] .tb.tb.hdr{color:#d9c6ff}html[data-bdgf="text"] .tb.tb.aud{color:#a5f3fc}html[data-bdgf="text"] .tb.tb.warn{color:#fde68a}
+html[data-bdgz="s"] .tb.tb{font-size:calc(10.5px * var(--ts,1));padding:2px 6px}
+html[data-bdgz="l"] .tb.tb{font-size:calc(13.5px * var(--ts,1));padding:4px 10px}
+html.bdg-bold .tb.tb{font-weight:800}
+/* player: what is playing now, under the title */
+.mk-pbdg{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
+.mk-pbdg[hidden]{display:none}
+.mk-pbdg .pb{display:inline-flex;align-items:center;gap:4px;height:calc(21px * var(--ts,1));padding:0 7px;border:1.5px solid rgba(255,255,255,.88);border-radius:6px;background:rgba(0,0,0,.24);color:#fff;font-family:var(--f-body);font-size:calc(11.5px * var(--ts,1));font-weight:700;letter-spacing:.01em;line-height:1;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.mk-pbdg .pb svg{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+html[data-bdgz="s"] .mk-pbdg .pb{height:calc(18px * var(--ts,1));font-size:calc(10.5px * var(--ts,1));padding:0 6px}
+html[data-bdgz="l"] .mk-pbdg .pb{height:calc(25px * var(--ts,1));font-size:calc(13.5px * var(--ts,1));padding:0 9px}
+html.tv .mk-pbdg .pb{height:calc(24px * var(--ts,1));font-size:calc(13px * var(--ts,1));padding:0 9px}
+@media (max-width:760px){.mk-pbdg{gap:5px;margin-top:7px}.mk-pbdg .pb{height:calc(20px * var(--ts,1));font-size:calc(11px * var(--ts,1));padding:0 6px}}
+/* posters: separate badges in the corner */
+.badge-q.mk-bq{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 16px);gap:3px;padding:0;border:0;background:none;box-shadow:none;letter-spacing:0}
+.badge-q.mk-bq .tb.tb{font-size:calc(10px * var(--ts,1));padding:2px 5px;line-height:1.3;border-radius:calc(var(--r-s) * 0.5);box-shadow:0 1px 6px rgba(0,0,0,.45)}
+/* over film art and posters: a dark backing for the colour sets whose badges are see-through */
+:is(html:not([data-bdg]),html[data-bdg="outline"],html[data-bdg="minimal"],html[data-bdg="neon"]) .badge-q.mk-bq .tb.tb:not(.res):not(.deb){background-color:rgba(10,10,12,.72)}
+html[data-bdgf="text"] .badge-q.mk-bq .tb.tb{background:rgba(10,10,12,.8)!important;padding-inline:5px}
+html[data-bdgz="l"] .badge-q.mk-bq .tb.tb{font-size:calc(11.5px * var(--ts,1));padding:3px 6px}
+html.tv .badge-q.mk-bq .tb.tb{font-size:calc(11px * var(--ts,1));padding:2px 6px}
+/* Settings > Badges */
+.bdg-pv-wrap{display:block}
+.bdg-pv{display:grid;gap:10px;width:100%}
+.bdg-pv-k{display:block;font-size:calc(11px * var(--ts,1));letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.bdg-pv .tele{display:flex;flex-wrap:wrap;gap:5px}
+.bdg-pv-src,.bdg-pv-pl,.bdg-pv-po{padding:12px;border-radius:var(--r-m);background:rgba(var(--kffffff-c,255,255,255),.035);border:1px solid rgba(var(--kffffff-c,255,255,255),.07)}
+.bdg-pv-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.bdg-pv-pl{display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),rgba(var(--kffffff-c,255,255,255),.035)}
+.bdg-pv-pl b{display:block;font-size:calc(16px * var(--ts,1))}.bdg-pv-pl small{color:var(--mute)}
+.bdg-pv-card{position:relative;width:96px;aspect-ratio:2/3;border-radius:var(--r-s);background:linear-gradient(160deg,#3a2a1a,#0d1420 60%,#05070b);overflow:hidden}
+.bdg-pv-card .badge-q{top:6px;right:6px}
+.bdg-g .bdg-ctl{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.bdg-g.is-off>div:first-child b,.bdg-g.is-off>div:first-child>small{opacity:.55}
+.bdg-mv{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:var(--r-s);color:var(--dim);background:rgba(var(--kffffff-c,255,255,255),.05);border:1px solid rgba(var(--kffffff-c,255,255,255),.08)}
+.bdg-mv svg{width:16px;height:16px}
+.bdg-mv:hover:not(:disabled),.bdg-mv:focus-visible{color:var(--ink);background:rgba(var(--kffffff-c,255,255,255),.12)}
+.bdg-mv:disabled{opacity:.3;cursor:default}
+.bdg-pick{margin-top:10px}
+.bdg-pick>small{display:block;margin-bottom:6px}
+.bdg-pick>div{display:flex;flex-wrap:wrap;gap:6px}
+.bdg-one{cursor:pointer}
+.bdg-one.off{opacity:.38;text-decoration:line-through}
+.bdg-ch svg{width:16px;height:16px}
+@media (max-width:760px){#settings .set-row.bdg-g{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px}.bdg-g .bdg-ctl{gap:5px}#settings .bdg-ch{width:32px;height:32px;min-height:0;padding:0;justify-content:center;border-radius:var(--r-s)}.bdg-g .bdg-pick{grid-column:1/-1}.bdg-ch span{display:none}.bdg-mv{width:32px;height:32px;border-radius:50%}
+.bdg-pv-row{grid-template-columns:minmax(0,1fr) 92px}.bdg-pv-po{padding:10px 8px}.bdg-pv-card{width:76px}}
+</style>
+<script id="mk-343-badges">
+'use strict';
+/* 3.4.3 Badge studio: one badge system for sources, the player and posters.
+   - Every label is in a named group (picture size, HDR, sound format, channels, release type, editions, service,
+     video details, language, link and file). Groups can be turned off, put in any order, and single badges hidden.
+   - Look: the colour sets from 2.87 plus shape (bordered, filled, text only), size, bold and short labels.
+   - Player: badges for what is playing now (picture size read from the video itself, the audio language from the
+     track that is really playing), under the title. Posters: the remembered best picture as separate badges.
+   Display only: Telemetry.parse, stream scoring and choosing are untouched. */
+(() => {
+  const safe = (fn, d) => { try { return fn(); } catch (e) { console.warn('3.4.3 badges', e); return d; } };
+  const DEF = { bdgOrder: [], bdgHide: [], bdgShape: 'border', bdgSize: 'm', bdgBold: false, bdgShort: false, bdgPlayer: true, bdgPoster: 'chips' };
+  if (typeof CFG_DEFAULTS === 'object') Object.assign(CFG_DEFAULTS, DEF);
+  Object.keys(DEF).forEach((k) => { if (!(k in CFG)) CFG[k] = Array.isArray(DEF[k]) ? [] : DEF[k]; });
+
+  const ED = ['IMAX', 'Director’s Cut', 'Extended', 'Unrated', 'Uncut', 'Remastered', 'Criterion', 'Theatrical', 'Open Matte', 'Final Cut', 'Special Edition', 'Anniversary', 'Director’s Edition'];
+  const SVC = ['Netflix', 'Prime Video', 'Disney+', 'Apple TV+', 'Max', 'Hulu', 'Paramount+', 'Peacock', 'Crave', 'Stan', 'JioHotstar', 'ZEE5', 'MUBI', 'Crunchyroll', 'iTunes', 'BBC iPlayer', 'Tubi', 'Showtime', 'Starz', 'Viki'];
+  /* [id, name, examples, badges a person can hide one by one] */
+  const GROUPS = [
+    ['res', 'Picture size', '8K, 4K, 1440p, 1080p, 720p, SD', ['8K', '4K', '1440p', '1080p', '720p', 'SD']],
+    ['hdr', 'HDR and Dolby Vision', 'Dolby Vision, HDR10+, HDR10, HLG, 3D', ['Dolby Vision', 'HDR10+', 'HDR10', 'HDR', 'HLG', '3D']],
+    ['aud', 'Sound format', 'Atmos, DTS:X, TrueHD, DTS-HD MA, DD+, AAC', ['Atmos', 'DTS:X', 'TrueHD', 'DTS-HD MA', 'DTS-HD', 'DTS', 'DD+', 'DD', 'AAC', 'FLAC', 'Opus']],
+    ['ch', 'Sound channels', '7.1, 6.1, 5.1, 2.0', ['7.1', '6.1', '5.1', '2.0']],
+    ['src', 'Release type', 'Remux, Blu-ray, WEB-DL, WEBRip, TV recording', ['Remux', 'Blu-ray', 'WEB-DL', 'WEBRip', 'TV recording', 'DVD', 'Camera copy']],
+    ['ed', 'Editions and IMAX', 'IMAX, Director’s Cut, Extended, Remastered', ED],
+    ['svc', 'Streaming service', 'Where a web release came from', SVC],
+    ['vid', 'Video details', '10-bit, 12-bit, 60 fps', ['10-bit', '12-bit', '50 fps', '60 fps', '120 fps']],
+    ['lang', 'Audio language and subtitles', 'EN · ES, Multi audio, Dubbed, Subtitles', ['Languages', 'Multi audio', 'Dual audio', 'Dubbed', 'Subtitles']],
+    ['tech', 'Link and file', 'Link type, video codec, file size, torrent peers', ['Link type', 'Codec', 'File size', 'Torrent peers']],
+  ];
+  const GID = GROUPS.map((g) => g[0]);
+  const SHORT = {
+    '8K': '8K', '4K': '4K', 'Dolby Vision': 'DV', 'DTS-HD MA': 'DTS-MA', 'Camera copy': 'CAM', 'TV recording': 'HDTV', 'Blu-ray': 'BD',
+    'Director’s Cut': 'DC', 'Director’s Edition': 'DE', 'Special Edition': 'SE', 'Multi audio': 'Multi', 'Dual audio': 'Dual', 'Subtitles': 'Subs',
+    'Instant HTTP/Debrid': 'HTTP', 'P2P InfoHash': 'P2P', 'HLS Stream': 'HLS', 'Prime Video': 'Prime', 'Paramount+': 'P+', 'BBC iPlayer': 'iPlayer',
+  };
+  const FULL = { '4K': '4K UHD', '8K': '8K UHD' };
+
+  const S0 = {
+    on(g) { return !(Array.isArray(CFG.bdgOff) && CFG.bdgOff.includes(g)); },
+    shown(g, k) { return this.on(g) && !(Array.isArray(CFG.bdgHide) && CFG.bdgHide.includes(`${g}:${k}`)); },
+    order() { const o = (Array.isArray(CFG.bdgOrder) ? CFG.bdgOrder : []).filter((g) => GID.includes(g)); GID.forEach((g) => { if (!o.includes(g)) o.push(g); }); return o; },
+    label(k) { return CFG.bdgShort ? SHORT[k] || k : FULL[k] || k; },
+  };
+
+  /* ---- what a release name says (display only) ---- */
+  const N = (re) => new RegExp(`(^|[^a-z0-9])(${re})(?=[^a-z0-9]|$)`);
+  const RX = {
+    k8: N('4320p|8k'), dv: /dolby[\s.-]?vision|(^|[^a-z0-9])(dovi|dv)(?=[^a-z0-9]|$)/, hdrp: /hdr10(\+|plus)/, hdr10: /hdr10(?![+p0-9])/, hdr: N('hdr'), hlg: N('hlg'),
+    atmos: /atmos/, dtsx: /dts[\s.:-]?x(?![a-z0-9])/, truehd: /true[\s.-]?hd/, dtsma: /dts[\s.-]?hd[\s.-]?ma|dts[\s.-]?ma(?![a-z])/, dtshd: /dts[\s.-]?hd/, dts: N('dts'),
+    ddp: /(^|[^a-z0-9])(ddp|dd\+|e-?ac-?3|eac3)/, dd: /(^|[^a-z0-9])(dd(?=[\s.]?[1-7][\s.]?[01])|ac-?3(?![a-z0-9])|dolby[\s.-]?digital(?![\s.-]?plus))/,
+    aac: /(^|[^a-z0-9])aac/, flac: N('flac'), opus: N('opus'),
+  };
+  const CH = [['7.1', /(^|[^0-9])7[.\s]1(?![0-9])/], ['6.1', /(^|[^0-9])6[.\s]1(?![0-9])/], ['5.1', /(^|[^0-9])5[.\s]1(?![0-9])/], ['2.0', /(^|[^0-9.v])2[.\s]0(?![0-9])/]];
+  const textOf = (s) => { const bh = (s && s.behaviorHints) || {}; return [s && s.name, s && s.title, s && s.description, bh.filename].filter(Boolean).join(' ').toLowerCase().replace(/_/g, ' '); };
+  const hero = (c, k) => ((k === '4K' || k === '8K' || k === 'Dolby Vision' || k === 'Atmos') ? `${c} bx-hero` : c);
+  const resKey = (r) => (r === '4K UHD' ? '4K' : r || '');
+  function tech(s, tel, T) {
+    const out = [];
+    const res = RX.k8.test(T) ? '8K' : resKey(tel.res);
+    if (res) out.push(['res', res, hero(`res${res === '4K' || res === '8K' ? ' k4' : ''}`, res)]);
+    const hd = [];
+    if (tel.hdr === 'Dolby Vision' || RX.dv.test(T)) hd.push('Dolby Vision');
+    if (RX.hdrp.test(T) || tel.hdr === 'HDR10+') hd.push('HDR10+');
+    else if (RX.hdr10.test(T)) hd.push('HDR10');
+    else if (!hd.length && (tel.hdr === 'HDR' || RX.hdr.test(T))) hd.push('HDR');
+    if (RX.hlg.test(T)) hd.push('HLG');
+    hd.forEach((k) => out.push(['hdr', k, hero('hdr', k)]));
+    if (tel.is3d) out.push(['hdr', '3D', 'hdr']);
+    const au = [];
+    if (RX.atmos.test(T)) au.push('Atmos');
+    if (RX.dtsx.test(T)) au.push('DTS:X');
+    if (RX.truehd.test(T)) au.push('TrueHD');
+    if (RX.dtsma.test(T)) au.push('DTS-HD MA'); else if (RX.dtshd.test(T)) au.push('DTS-HD'); else if (!au.includes('DTS:X') && RX.dts.test(T)) au.push('DTS');
+    if (RX.ddp.test(T)) au.push('DD+'); else if (RX.dd.test(T)) au.push('DD');
+    if (!au.length || au.length === 1 && au[0] === 'Atmos') { if (RX.aac.test(T)) au.push('AAC'); else if (RX.flac.test(T)) au.push('FLAC'); else if (RX.opus.test(T)) au.push('Opus'); }
+    au.forEach((k) => out.push(['aud', k, hero('aud', k)]));
+    const ch = CH.find(([, re]) => re.test(T)); if (ch) out.push(['ch', ch[0], 'aud bx-ch']);
+    return out;
+  }
+  /* a badge someone else made: which group it belongs to, and the key used to hide it */
+  function sort(el) {
+    const c = el.classList, x = (el.textContent || '').trim();
+    if (c.contains('deb') || c.contains('grp') || c.contains('chk') || c.contains('unc')) return ['lead'];
+    if (c.contains('res') || c.contains('aud') || (c.contains('hdr') && !c.contains('bx-vid'))) return ['drop'];
+    if (c.contains('bx-src') || c.contains('mk-rel')) return ['src', x];
+    if (c.contains('bx-ed')) return ['ed', x];
+    if (c.contains('bx-svc') || c.contains('mk-prov')) return ['svc', x];
+    if (c.contains('bx-vid')) return x === 'HLG' ? ['drop'] : ['vid', x];
+    if (c.contains('bx-lang') || c.contains('mk-lang')) return ['lang', /^(Multi audio|Dual audio|Dubbed|Subtitles)$/.test(x) ? x : 'Languages'];
+    if (c.contains('src') && !c.contains('trl')) return ['tech', 'Link type'];
+    if (c.contains('size')) return ['tech', /peers$/.test(x) ? 'Torrent peers' : /\d\s?(TB|GB|MB|KB)$/i.test(x) ? 'File size' : 'Codec'];
+    return ['tail'];
+  }
+  const span = (cls, k, title) => `<span class="tb ${cls}"${/\b(res|hdr|aud|bx-svc)\b/.test(cls) ? ' translate="no"' : ''}${title ? ` title="${esc(title)}"` : ''}>${esc(S0.label(k))}</span>`;
+  const tpl = document.createElement('template');
+  function render(s, tel, h) {
+    tpl.innerHTML = h;
+    const lead = [], tail = [], by = {};
+    const put = (g, html) => { (by[g] = by[g] || []).push(html); };
+    Array.from(tpl.content.childNodes).forEach((n) => {
+      if (n.nodeType !== 1) { if (n.textContent.trim()) tail.push(n.textContent); return; }
+      const [g, k] = sort(n);
+      if (g === 'drop') return;
+      if (g === 'lead') { lead.push(n.outerHTML); return; }
+      if (g === 'tail') { tail.push(n.outerHTML); return; }
+      if (!S0.shown(g, k)) return;
+      if (CFG.bdgShort && n.children.length === 0 && SHORT[n.textContent.trim()]) n.textContent = SHORT[n.textContent.trim()];
+      put(g, n.outerHTML);
+    });
+    tech(s, tel, textOf(s)).forEach(([g, k, c]) => { if (S0.shown(g, k)) put(g, span(c, k, k === '3D' ? 'Two pictures side by side, for 3D TVs and glasses' : '')); });
+    return lead.join('') + S0.order().map((g) => (by[g] || []).join('')).join('') + tail.join('');
+  }
+
+  /* ---- the player: what is playing now ---- */
+  const LN = {};
+  const langName = (c) => { if (!c) return ''; if (CFG.bdgShort) return c.slice(0, 3).toUpperCase(); if (LN[c] != null) return LN[c]; let n = ''; try { n = new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(c) || ''; } catch (e) { n = ''; } return (LN[c] = n && n.toLowerCase() !== c.toLowerCase() ? n.charAt(0).toLocaleUpperCase() + n.slice(1) : c.toUpperCase()); };
+  const Player = {
+    t: 0, key: '',
+    res(v) { const w = v.videoWidth || 0, h = v.videoHeight || 0; if (!w || !h) return ''; return w >= 6000 || h >= 3400 ? '8K' : w >= 3200 || h >= 1800 ? '4K' : w >= 2300 || h >= 1300 ? '1440p' : w >= 1700 || h >= 900 ? '1080p' : w >= 1100 || h >= 650 ? '720p' : 'SD'; },
+    lang() {
+      return safe(() => {
+        if (P.hls && P.hls.audioTracks && P.hls.audioTracks.length) { const t = P.hls.audioTracks[P.hls.audioTrack]; if (t && t.lang) return String(t.lang); }
+        const at = video.audioTracks; if (at && at.length) { for (let i = 0; i < at.length; i++) if (at[i].enabled && at[i].language) return at[i].language; }
+        const tl = P.stream && P.stream._tel && P.stream._tel.langs; if (Array.isArray(tl) && tl.length === 1) return tl[0];
+        return '';
+      }, '');
+    },
+    items(s, tel, real) {
+      const T = textOf(s), out = tech(s, tel, T).filter(([g]) => g !== 'res');
+      const r = real.res || (RX.k8.test(T) ? '8K' : resKey(tel.res));
+      if (r) out.unshift(['res', r, hero(`res${r === '4K' || r === '8K' ? ' k4' : ''}`, r)]);
+      const rel = Array.isArray(window.MkBadges && MkBadges.SRC) && !tel.release ? (MkBadges.SRC.find(([re]) => re.test(T.replace(/[.]/g, ' '))) || [])[1] : tel.release;
+      if (rel) out.push(['src', rel, rel === 'Remux' ? 'bx-src bx-hero' : 'bx-src']);
+      const sv = /\bweb\b|web[\s-]?(dl|rip)/.test(T.replace(/[.]/g, ' ')) && Array.isArray(window.MkBadges && MkBadges.SVC) ? ([...MkBadges.SVC, [/\bcr\b/, 'Crunchyroll'], [/\bfuni\b/, 'Funimation'], [/\bhidive\b/, 'HIDIVE']].find(([re]) => re.test(T.replace(/[.]/g, ' '))) || [])[1] : tel.provider;
+      if (sv) out.push(['svc', sv, 'bx-svc']);
+      if (window.MkBadges && MkBadges.ED) MkBadges.ED.forEach(([re, l]) => { if (l === 'IMAX' && re.test(T.replace(/[.]/g, ' '))) out.push(['ed', l, 'bx-ed']); });
+      if (real.lang) out.push(['lang', 'Languages', 'bx-lang mk-pl-lang', langName(real.lang)]);
+      const by = {}; out.forEach((x) => { if (S0.shown(x[0], x[1])) (by[x[0]] = by[x[0]] || []).push(x); });
+      // the player reads left to right like a spec line: where it came from, then picture, then sound, then language
+      const ord = Array.isArray(CFG.bdgOrder) && CFG.bdgOrder.length ? S0.order() : ['svc', 'res', 'src', 'hdr', 'ed', 'aud', 'ch', 'vid', 'lang', 'tech'];
+      return ord.flatMap((g) => by[g] || []);
+    },
+    /* the player look: small clean outline pills, white on the picture, an icon where it says more than a word */
+    IC: {
+      web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+      disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+      svc: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M10.5 9.2v4.6l4-2.3z"/>',
+      tv: '<path d="M4 17V7l3 4 3-4v10M14 7h3a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-3z"/>',
+      lang: '<path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    },
+    PS: { '4K UHD': '4K', '8K UHD': '8K', 'Dolby Vision': 'Dolby Vision', 'TV recording': 'HDTV', 'Camera copy': 'CAM', 'DTS-HD MA': 'DTS-HD MA' },
+    icon(g, k) { return g === 'lang' ? 'lang' : g === 'svc' ? 'svc' : g === 'src' ? (/^WEB/.test(k) ? 'web' : /Blu-ray|Remux|DVD/.test(k) ? 'disc' : /TV/.test(k) ? 'tv' : '') : ''; },
+    html(list) {
+      return list.map(([g, k, , txt]) => {
+        const lab = txt || (CFG.bdgShort ? SHORT[k] || k : this.PS[k] || k), ic = this.icon(g, k);
+        return `<span class="pb"${g === 'lang' ? '' : ' translate="no"'}>${ic ? `<svg viewBox="0 0 24 24" aria-hidden="true">${this.IC[ic]}</svg>` : ''}${esc(lab === '4K UHD' ? '4K' : lab)}</span>`;
+      }).join('');
+    },
+    paint() {
+      const pl = $('#player'); if (!pl || pl.hidden) return;
+      const sub = $('#pSub'); if (!sub) return;
+      // under the title: only the year or the episode line, never the addon, link type or service names
+      { const t = sub.textContent, k = t.split('  ·  ')[0]; if (t !== k) sub.textContent = k; }
+      let box = $('#mkPbdg');
+      const on = CFG.bdgPlayer !== false && P.stream && P.stream._tel && !P.stream._tel.isTrailer;
+      if (!on) { if (box) box.hidden = true; return; }
+      if (!box) { box = document.createElement('div'); box.id = 'mkPbdg'; box.className = 'mk-pbdg'; box.setAttribute('aria-label', 'Now playing'); sub.insertAdjacentElement('afterend', box); }
+      const s = P.stream, tel = s._tel, real = { res: this.res(video), lang: this.lang() };
+      const list = this.items(s, tel, real);
+      const key = `${s.url || s.infoHash || ''}|${JSON.stringify(list)}|${CFG.bdgShort}`;
+      if (key !== this.key) { this.key = key; box.innerHTML = this.html(list); }
+      box.hidden = !list.length;
+    },
+    start() { clearInterval(this.t); this.key = ''; this.paint(); this.t = setInterval(() => { if ($('#player').hidden) { clearInterval(this.t); this.t = 0; return; } safe(() => this.paint()); }, 1500); },
+  };
+
+  /* ---- posters: the best picture found, as separate badges ---- */
+  const POSTER = { '4K': ['res', '4K', 'res k4 bx-hero'], '8K': ['res', '8K', 'res k4 bx-hero'], '1440p': ['res', '1440p', 'res'], '1080p': ['res', '1080p', 'res'], '720p': ['res', '720p', 'res'], SD: ['res', 'SD', 'res'], DV: ['hdr', 'Dolby Vision', 'hdr bx-hero'], HDR: ['hdr', 'HDR', 'hdr'], 'HDR10+': ['hdr', 'HDR10+', 'hdr'], Atmos: ['aud', 'Atmos', 'aud bx-hero'] };
+  function posterChips(q) {
+    const parts = String(q).split(/\s*·\s*/).filter(Boolean);
+    if (!parts.length || parts.some((p) => !POSTER[p])) return null;
+    const list = parts.map((p) => POSTER[p]).filter(([g, k]) => S0.shown(g, k));
+    const ord = S0.order();
+    list.sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0]));
+    return list.map(([, k, c]) => `<span class="tb ${c}" translate="no">${esc(k === 'Dolby Vision' ? 'DV' : k)}</span>`).join('');
+  }
+
+  /* ---- look ---- */
+  const Look = {
+    apply() {
+      const de = document.documentElement;
+      const sh = ['fill', 'text'].includes(CFG.bdgShape) ? CFG.bdgShape : ''; if (sh) de.setAttribute('data-bdgf', sh); else de.removeAttribute('data-bdgf');
+      const z = ['s', 'l'].includes(CFG.bdgSize) ? CFG.bdgSize : ''; if (z) de.setAttribute('data-bdgz', z); else de.removeAttribute('data-bdgz');
+      de.classList.toggle('bdg-bold', !!CFG.bdgBold);
+      de.classList.toggle('bdg-pchips', CFG.bdgPoster !== 'one');
+    },
+  };
+
+  /* ---- Settings: a Badges page ---- */
+  const SAMPLE = { name: 'Sample', title: 'Film.2024.IMAX.2160p.AMZN.WEB-DL.DV.HDR10.TrueHD.7.1.Atmos.10bit.MULTi.ESub', url: 'https://example.invalid/a.mp4' };
+  const Page = {
+    sample() { const t = Telemetry.parse(SAMPLE); t.cached = true; return Telemetry.badges(SAMPLE, t, '', true); },
+    prevHTML() {
+      const t = safe(() => Telemetry.parse(SAMPLE), {}) || {};
+      const pl = safe(() => Player.html(Player.items(SAMPLE, t, { res: '4K', lang: 'en' })), '');
+      const pq = safe(() => posterChips('4K · DV · Atmos'), '');
+      return `<div class="bdg-pv-src"><span class="bdg-pv-k">Sources</span><div class="tele">${safe(() => this.sample(), '')}</div></div>
+        <div class="bdg-pv-row"><div class="bdg-pv-pl"><span class="bdg-pv-k">Player</span><b>Film</b><small>2024</small><div class="mk-pbdg">${pl}</div></div>
+        <div class="bdg-pv-po"><span class="bdg-pv-k">Poster</span><div class="bdg-pv-card">${CFG.qualTags !== false ? (CFG.bdgPoster === 'one' ? '<span class="badge-q">4K · DV · Atmos</span>' : pq ? `<span class="badge-q mk-bq">${pq}</span>` : '') : ''}</div></div></div>`;
+    },
+    prev() { const p = document.getElementById('bdgPrev'); if (p) p.innerHTML = this.prevHTML(); },
+    listHTML() {
+      const ord = S0.order(), G = Object.fromEntries(GROUPS.map((g) => [g[0], g]));
+      return ord.map((id, i) => {
+        const [, name, ex, keys] = G[id], on = S0.on(id);
+        const nt = ['res', 'hdr', 'aud', 'ch', 'svc'].includes(id) ? ' translate="no"' : '';
+        const chips = keys.map((k) => { const shown = S0.shown(id, k) || !on; return `<button type="button"${nt} class="tb bdg-one ${id === 'res' ? 'res' : id === 'hdr' ? 'hdr' : id === 'aud' || id === 'ch' ? 'aud' : `bx-${id}`}${shown ? '' : ' off'}" data-nav data-bk="${esc(`${id}:${k}`)}" aria-pressed="${shown}">${esc(S0.label(k))}</button>`; }).join('');
+        return `<div class="set-row bdg-g${on ? '' : ' is-off'}" data-g="${id}"><div><b>${esc(name)}</b><small>${esc(ex)}</small><div class="bdg-pick" hidden><small>Tap a badge to hide or show it.</small><div>${chips}</div></div></div>
+          <div class="set-ctl bdg-ctl"><button type="button" class="bdg-mv" data-nav data-mv="-1"${i ? '' : ' disabled'} aria-label="Move up" title="Move up"><i data-lucide="chevron-up"></i></button><button type="button" class="bdg-mv" data-nav data-mv="1"${i < ord.length - 1 ? '' : ' disabled'} aria-label="Move down" title="Move down"><i data-lucide="chevron-down"></i></button><button type="button" class="btn btn-ghost btn-sm bdg-ch" data-nav aria-expanded="false" aria-label="Choose" title="Choose"><i data-lucide="list-checks"></i><span>Choose</span></button><button class="switch ${on ? 'on' : ''}" type="button" role="switch" data-nav data-bg="${id}" aria-checked="${on}" aria-label="${esc(name)}"></button></div></div>`;
+      }).join('');
+    },
+    bindList(focus) {
+      const box = document.getElementById('bdgList'); if (!box) return;
+      box.innerHTML = this.listHTML(); if (typeof icons === 'function') icons();
+      $$('[data-mv]', box).forEach((b) => b.addEventListener('click', () => {
+        const g = b.closest('[data-g]').dataset.g, d = Number(b.dataset.mv), o = S0.order(), i = o.indexOf(g), j = i + d;
+        if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setCfg('bdgOrder', o);
+        this.bindList(`[data-g="${g}"] [data-mv="${d}"]`);
+      }));
+      $$('[data-bg]', box).forEach((b) => b.addEventListener('click', () => {
+        const on = !b.classList.contains('on'), set = new Set(Array.isArray(CFG.bdgOff) ? CFG.bdgOff : []);
+        if (on) set.delete(b.dataset.bg); else set.add(b.dataset.bg); setCfg('bdgOff', [...set]);
+        this.bindList(`[data-bg="${b.dataset.bg}"]`);
+      }));
+      $$('.bdg-ch', box).forEach((b) => b.addEventListener('click', () => {
+        const row = b.closest('[data-g]'), p = $('.bdg-pick', row), open = p.hidden; p.hidden = !open; b.setAttribute('aria-expanded', open);
+        const t = $('span', b); if (t) t.textContent = open ? I18N_T('Done') : I18N_T('Choose'); if (open) { const f = $('.bdg-one', p); if (f && document.documentElement.classList.contains('tv')) f.focus(); }
+      }));
+      $$('[data-bk]', box).forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.bk, g = k.split(':')[0]; if (!S0.on(g)) return;
+        const set = new Set(Array.isArray(CFG.bdgHide) ? CFG.bdgHide : []); const hide = !set.has(k);
+        if (hide) set.add(k); else set.delete(k); setCfg('bdgHide', [...set]);
+        b.classList.toggle('off', hide); b.setAttribute('aria-pressed', !hide);
+      }));
+      if (focus) { const f = $(focus, box); if (f && !f.disabled) f.focus(); else { const r = f && f.closest('[data-g]'); const o = r && $('.bdg-ch', r); if (o) o.focus(); } }
+    },
+    reset() { ['bdgOrder', 'bdgHide', 'bdgOff'].forEach((k) => setCfg(k, [])); ['bdgShape', 'bdgSize', 'bdgBold', 'bdgShort', 'bdgPlayer', 'bdgPoster'].forEach((k) => setCfg(k, DEF[k])); setCfg('bdgStyle', 'classic'); if (typeof renderSettingsBody === 'function') renderSettingsBody(); },
+    section() {
+      return {
+        id: 'badges', icon: 'tag', label: 'Badges',
+        intro: 'The small labels on sources, in the player and on posters. Pick which ones appear, in what order, and how they look.',
+        rows: () => [
+          { html: () => `<div class="set-row bdg-pv-wrap"><div class="bdg-pv" id="bdgPrev" aria-live="off">${this.prevHTML()}</div></div>` },
+          { group: 'How they look' },
+          { key: 'bdgStyle', label: 'Colours', help: 'The colour set every badge uses.', type: 'select', options: (window.MkBadges && MkBadges.STYLES) || [['classic', 'Classic']], get: () => CFG.bdgStyle || 'classic' },
+          { key: 'bdgShape', label: 'Shape', type: 'seg', options: [['border', 'Bordered'], ['fill', 'Filled'], ['text', 'Text only']], get: () => CFG.bdgShape || 'border' },
+          { key: 'bdgSize', label: 'Size', type: 'seg', options: [['s', 'Small'], ['m', 'Standard'], ['l', 'Large']], get: () => CFG.bdgSize || 'm' },
+          { key: 'bdgBold', label: 'Bold text', type: 'toggle', get: () => !!CFG.bdgBold },
+          { key: 'bdgShort', label: 'Short labels', help: '4K instead of 4K UHD, DV instead of Dolby Vision, CAM instead of Camera copy.', type: 'toggle', get: () => !!CFG.bdgShort },
+          { group: 'Where they show' },
+          { key: 'bdgPlayer', label: 'In the player', help: 'Under the title: the picture size of the video itself, HDR, sound and the audio language that is really playing.', type: 'toggle', get: () => CFG.bdgPlayer !== false },
+          { key: 'qualTags', label: 'On posters', help: 'Once MKCinema has looked for sources for a title, its best picture and sound show on the poster, and are remembered.', type: 'toggle', get: () => CFG.qualTags !== false, set: (v) => { setCfg('qualTags', v); document.documentElement.classList.toggle('mk-noq', !v); } },
+          { key: 'bdgPoster', label: 'Poster badges', type: 'seg', options: [['chips', 'Separate badges'], ['one', 'One label']], get: () => (CFG.bdgPoster === 'one' ? 'one' : 'chips') },
+          { group: 'Which badges, in what order' },
+          { html: () => `<div id="bdgList">${this.listHTML()}</div>` },
+          { key: 'bdgReset', label: 'Start over', help: 'Every badge back on, in the usual order and look.', type: 'button', text: 'Reset badges', icon: 'rotate-ccw', run: () => this.reset() },
+        ],
+        bind: () => { this.bindList(); },
+      };
+    },
+  };
+  const I18N_T = (s) => safe(() => (typeof I18N === 'object' && typeof I18N.t === 'function' ? I18N.t(s) : s), s) || s;
+
+  /* ---- install ---- */
+  // technical names stay as they are in every language (Atmos, TrueHD, HDR10, service names), like on the box
+  safe(() => { if (typeof I18N === 'object' && typeof I18N.SKIP === 'string' && I18N.SKIP.indexOf('.tb.aud') < 0) I18N.SKIP += ',.tb.res,.tb.hdr,.tb.aud,.tb.bx-svc,.tb.mk-prov'; });
+  safe(() => {
+    if (typeof Telemetry !== 'object' || typeof Telemetry.badges !== 'function') return;
+    const base = Telemetry.badges;
+    Telemetry.badges = function (s, tel) { const h = base.apply(this, arguments); return safe(() => render(s || {}, tel || {}, h), h); };
+  });
+  safe(() => {
+    if (typeof cardHTML !== 'function') return;
+    const card = cardHTML;
+    cardHTML = function () {
+      const h = card.apply(this, arguments);
+      if (CFG.bdgPoster === 'one' || h.indexOf('<span class="badge-q">') < 0) return h;
+      return safe(() => h.replace(/<span class="badge-q">([^<]*)<\/span>/, (m, q) => { const c = posterChips(q.replace(/&middot;/g, '·')); return c == null ? m : c ? `<span class="badge-q mk-bq">${c}</span>` : ''; }), h);
+    };
+  });
+  safe(() => {
+    const sec = Page.section();
+    if (!secById('badges')) { const i = SECTIONS.findIndex((x) => x.id === 'appearance'); SECTIONS.splice(i >= 0 ? i + 1 : SECTIONS.length, 0, sec); }
+    if (typeof SET_GROUPS !== 'undefined') { const g = SET_GROUPS.find(([, ids]) => ids.includes('appearance')); if (g && !g[1].includes('badges')) g[1].splice(g[1].indexOf('appearance') + 1, 0, 'badges'); }
+    if (typeof SET_BLURB === 'object') SET_BLURB.badges = 'Sources, player and posters';
+  });
+  // the old Stream badges rows in Streams & addons now point to the Badges page
+  safe(() => {
+    if (!window.MkBadges) return;
+    MkBadges.html = () => '<div class="set-group">Badges</div><div class="set-row"><div><b>Badges</b><small>Which labels show on sources, in the player and on posters, their order and their look.</small></div><div class="set-ctl"><button type="button" class="btn btn-ghost btn-sm" data-nav id="bdgGo"><i data-lucide="tag"></i>Open Badges</button></div></div>';
+    MkBadges.bind = () => { const b = document.getElementById('bdgGo'); if (b) b.addEventListener('click', () => { if (typeof setSection !== 'undefined') { setSection = 'badges'; setPhoneHome = false; markSettingsNav(); renderSettingsBody(); $('#setBody').scrollTop = 0; } }); };
+  });
+  CFG_HOOKS.push((k) => {
+    if (!/^bdg|^qualTags$/.test(k)) return;
+    Look.apply();
+    if (k === 'bdgShort' || k === 'bdgOff' || k === 'bdgOrder') safe(() => { const box = document.getElementById('bdgList'); if (box && !box.contains(document.activeElement)) Page.bindList(); else if (box && k === 'bdgShort') Page.bindList(); });
+    Page.prev(); Player.key = ''; safe(() => Player.paint());
+    if (k === 'bdgPoster' || k === 'bdgOff' || k === 'bdgHide' || k === 'bdgOrder' || k === 'bdgShort') clearTimeout(Page.rt), Page.rt = setTimeout(() => safe(() => { if (typeof rerender === 'function') rerender(); }), 400);
+  });
+  // the line under the player title keeps only the year or the episode, the moment it is written
+  safe(() => {
+    const sub = document.getElementById('pSub'); if (!sub) return;
+    const tidy = () => { const t = sub.textContent, k = t.split('  ·  ')[0]; if (t !== k) sub.textContent = k; };
+    new MutationObserver(tidy).observe(sub, { childList: true, characterData: true, subtree: true }); tidy();
+  });
+  safe(() => {
+    const v = video;
+    ['loadedmetadata', 'resize', 'playing'].forEach((e) => v.addEventListener(e, () => { if (!Player.t) Player.start(); else safe(() => Player.paint()); }));
+    if (v.audioTracks && v.audioTracks.addEventListener) v.audioTracks.addEventListener('change', () => safe(() => Player.paint()));
+  });
+  window.MkBadgeStudio = { S: S0, render, Player, Page, posterChips, tech: (s, t) => tech(s, t || {}, textOf(s)) };
+  Look.apply();
 })();
 </script>
 </body>

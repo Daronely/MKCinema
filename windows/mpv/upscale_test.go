@@ -89,6 +89,13 @@ func TestPictureEnhance(t *testing.T) {
 	if ops[0].Val != "no" || len(names(ops)) != len(animeChain) {
 		t.Errorf("vibrance off keeps anime: %v", names(ops))
 	}
+	ops, err = Translate("upscale", `{"mode":"fsr"}`)
+	if err != nil || strings.Join(names(ops), ",") != "FSR.glsl" {
+		t.Errorf("fsr: %v %v", names(ops), err)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "FSR.glsl")); err != nil || !strings.Contains(string(b), "EASU") || !strings.Contains(string(b), "RCAS") {
+		t.Errorf("FSR.glsl missing: %v", err)
+	}
 	for _, bad := range []string{`{"vibe":3}`, `{"vibe":-1}`, `x`} {
 		if _, err := Translate("picfx", bad); err == nil {
 			t.Errorf("picfx accepted %q", bad)

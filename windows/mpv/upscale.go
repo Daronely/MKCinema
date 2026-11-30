@@ -55,7 +55,7 @@ type UpReq struct {
 // upscaling mode's own shaders.
 var upMode, vibe = "off", 0
 
-// Anime upscaling (MIT-licensed Anime4K shaders, see NOTICE): line-art restore, then a x2 neural upscale, then
+// Anime upscaling (MIT-licensed Anime4K shaders, see shaders/NOTICE.md): line-art restore, then a x2 neural upscale, then
 // a second x2 pass that only runs when the screen is still more than twice the size (its WHEN lines decide).
 var animeChain = []string{"Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_M.glsl", "Anime4K_Upscale_CNN_x2_M.glsl",
 	"Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_S.glsl"}
@@ -78,6 +78,8 @@ func shaderOps() []Op {
 		for _, n := range animeChain {
 			add(n)
 		}
+	case "fsr":
+		add("FSR.glsl") // AMD FidelityFX Super Resolution 1 (EASU + RCAS) on the luma plane, up to 2x
 	}
 	return ops
 }
@@ -96,7 +98,7 @@ func Upscale(raw string) ([]Op, error) {
 			return append(ops, cmd("change-list", "glsl-shaders", "clr", ""), set("scale", "lanczos")), nil
 		}
 		return append(ops, shaderOps()...), nil
-	case "soft", "crisp", "anime":
+	case "soft", "crisp", "anime", "fsr":
 		if shaderDir == "" {
 			return nil, ErrBad
 		}

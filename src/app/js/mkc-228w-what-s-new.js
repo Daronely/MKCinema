@@ -8,6 +8,11 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.3.3', date: '2026-11-30', items: [
+    ['better', 'Pictures show the people', 'On phones, title and banner pictures now center on the people in the shot instead of the empty side.'],
+    ['better', 'Clock in the TV player', 'The clock on screen now shows in the TV player too, with Android TV app 1.17.19.'],
+    ['better', 'Sound to a receiver on Windows', 'Dolby Atmos, TrueHD and DTS-HD can now go to your receiver untouched in the Windows app too.'],
+  ] },
   { v: '3.3.2', date: '2026-11-30', items: [
     ['better', 'Steadier Home banner', 'Titles on the Home banner now change with a soft fade, and new films get a clear New badge.'],
     ['better', 'Layout Studio banners fit the new look', 'In Layout Studio, the short banner is now truly shorter, and when you turn the banner off, Home starts below the top menu.'],

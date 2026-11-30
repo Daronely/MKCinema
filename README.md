@@ -6,8 +6,8 @@
 
 <p align="center">
   <b>Plays what others can't. Anywhere.</b><br>
-  MKV, Dolby, DTS and TrueHD right in your browser, the full app on iPhone and iPad with no App Store,<br>
-  and a free home cinema for the whole family on every screen you own.
+  The all-in-one cinema player. MKV with Dolby, DTS and TrueHD in any browser, 4K HDR, Smart Play,<br>
+  AI captions, watch parties, live TV and your own files, free on every screen you own.
 </p>
 
 <p align="center">
@@ -55,16 +55,16 @@ Apps like MKCinema rarely make it into the App Store, so iPhone and iPad owners 
 
 Open [app.mkcinema.app](https://app.mkcinema.app) in Safari, tap Share, then Add to Home Screen.
 
-## For the whole house
+## Everything in one cinema player
 
-MKCinema brings everything you watch into one place and turns the evening into an event. It finds something everyone likes, plays it with a player made for films, gives every person in the house their own seat, and connects every screen you own, from the TV in the living room to the phone in your pocket. Friends on other sofas can join with voice and cameras. Grandparents can get help from across town.
+MKCinema does in one app what usually takes several. **Smart Play** starts a copy that really plays and switches to the next one if it stalls. The player engine plays MKV with Dolby, DTS and TrueHD inside the browser, decodes HEVC on computers, and sends Atmos and DTS-HD untouched to your receiver in the apps. **AI captions** write subtitles on your device when a film has none. An equalizer, Anime and FSR upscaling, Vibrance and smoother gradients tune picture and sound. Watch parties with voice and cameras, live TV with a guide, your NAS and USB drives, and a phone that becomes the remote are all built in.
 
-You bring the sources: Stremio-compatible addons, your own Plex, Jellyfin or Emby server, live TV playlists, or the streaming services you already pay for. MKCinema is free forever, with no ads, no paywalls and no account needed.
+You bring the sources: Stremio-compatible addons, your own Plex, Jellyfin or Emby server, live TV playlists, your own files, or the streaming services you already pay for. MKCinema is free forever, with no ads, no paywalls and no account needed.
 
 > [!IMPORTANT]
-> **New in 2.63:** **Friends.** Pick a username, add friends, see who's online and what they're watching, chat, send watch party invites, and call with voice or camera, never during a film. Xtream TV logins now bring live channels, catch-up, films and series. 2.62 brought a Top 10 you can filter by country, network, category and year, homes for Films and Series, and Miko on every screen. [See what's new](CHANGELOG.md).
+> **New in 3.5:** **Your files** from a NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. **News and channels** on Home, **Live TV buttons** on your remote, an **equalizer**, **Anime upscaling** and **smaller Android updates**. [See what's new](CHANGELOG.md)
 
-## One house, every screen
+## One cinema, every screen
 
 <table>
 <tr>
@@ -90,7 +90,7 @@ A Home that's yours. **Your Picks** is worked out on your device. A **Top 10** f
 </td>
 <td width="50%" valign="top">
 
-### The whole family
+### Profiles and kids
 A **seat** for everyone with their own watchlist, picks and stats. **Kids seats** by age rating with a grown-up PIN, shows per day, **Family Helper** from anywhere, **sensory-friendly mode**, and every seat in its own language.
 
 </td>
@@ -252,7 +252,7 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 </details>
 
 <details>
-<summary><b>The whole family</b></summary>
+<summary><b>Profiles and kids</b></summary>
 
 - **Seats** for everyone, each with its own watchlist, progress, picks, stats, language, picture and optional PIN.
 - **Kids seats by age rating**, a grown-up PIN to leave them, and **shows per day** that stop at the end of an episode, never mid-scene.
@@ -317,10 +317,10 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 |---|---|---|
 | Web | [app.mkcinema.app](https://app.mkcinema.app) | Chrome, Edge, Firefox and Safari. Installable as an app. Every app below loads it, so all platforms update together |
 | iPhone, iPad | [app.mkcinema.app](https://app.mkcinema.app) in Safari | Share › Add to Home Screen. Opens full screen, and most MKV files play right in the browser. iOS 17.1 or later |
-| Android | [MKCinema.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.apk) (1.18.0) | Phones and tablets, with its own player, picture-in-picture and downloads |
-| Android TV, Google TV, Fire TV | [MKCinema-TV.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-TV.apk) (1.18.0, same file) | Fire TV: type `tv.mkcinema.app` or code `6400996` into Downloader |
+| Android | [MKCinema.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.apk) (1.18.1) | Phones and tablets, with its own player, picture-in-picture and downloads |
+| Android TV, Google TV, Fire TV | [MKCinema-TV.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-TV.apk) (1.18.1, same file) | Fire TV: type `tv.mkcinema.app` or code `6400996` into Downloader |
 | Windows | [MKCinema.exe](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.exe) (1.6.6) | Not code-signed yet: More info › Run anyway |
-| macOS | [ZIP](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-1.3.4-mac.zip) (1.3.4) | Not notarized yet |
+| macOS | [ZIP](https://mkcinema.app/download/MKCinema-1.3.4-mac.zip) (1.3.4) | Not notarized yet |
 | Linux | [DEB](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema_1.1_amd64.deb) or [tar.gz](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema-1.1-linux-x86_64.tar.gz) (1.1) | x86_64, WebKitGTK 4.1 |
 | Raspberry Pi | [DEB](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema_1.1_arm64.deb) or [tar.gz](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema-1.1-linux-arm64.tar.gz) (1.1) | Raspberry Pi 4 or 5, 64-bit Raspberry Pi OS |
 | Xbox | [app.mkcinema.app](https://app.mkcinema.app) in Microsoft Edge | The controller is the remote |

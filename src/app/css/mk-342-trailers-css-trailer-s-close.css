@@ -1,0 +1,5 @@
+
+/* 3.4.2: the trailer's close button sat above the top edge on TVs (16:9 picture fills a short screen): beside it instead */
+@media (max-height:620px) and (min-width:700px){#trailer .tr-box:not(.tr-win):not(:fullscreen) .tr-x{top:0;right:-54px}}
+/* 3.4.2: first-open language picker on mid-width screens (TVs): names wrap at spaces instead of "Engli..." */
+@media (min-width:561px) and (max-width:1100px){#mkLangPick .mlp-t{gap:12px;padding-inline:14px 12px}#mkLangPick .mlp-t b{white-space:normal;line-height:1.2}#mkLangPick .mlp-t[aria-checked=true] b{padding-inline-end:24px}#mkLangPick .mlp-t i{inset-inline-end:10px}}

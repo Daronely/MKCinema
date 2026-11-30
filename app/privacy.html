@@ -21,7 +21,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 <main>
 <a class="brand" href="./">MK<em>CINEMA</em></a>
 <h1>Privacy policy</h1>
-<p class="sub">Last updated 12 November 2026. This page covers the MKCinema web app at app.mkcinema.app (also reachable at mkcinema.pages.dev) and the MKCinema apps for Android, Android TV, Fire TV, LG webOS, Samsung, Windows, Mac and Linux, which all load that web app.</p>
+<p class="sub">Last updated 30 November 2026. This page covers the MKCinema web app at app.mkcinema.app (also reachable at mkcinema.pages.dev) and the MKCinema apps for Android, Android TV, Fire TV, LG webOS, Samsung, Windows, Mac and Linux, which all load that web app.</p>
 
 <div class="card"><b>The short version.</b> MKCinema works without an account. If you make one, your library and settings sync through it. We don't sell data, show ads or track you across sites. You can delete your account and everything synced with it in the app at any time.</div>
 
@@ -60,6 +60,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 <li>Trailers from Apple (iTunes) and YouTube. Skip-intro times from TheIntroDB. Subtitles from the subtitle addons you install, such as OpenSubtitles.</li>
 <li>Services you connect yourself: Trakt, Simkl, AniList, MyAnimeList and MDBList, your own Plex or Jellyfin server, and a custom poster service such as Pictorium if you add its link.</li>
 <li>Extra details when you use them: OMDb and RPDB scores if you add a key, Wikipedia and Wikidata for X-Ray, AniSkip, Jikan and arm.haglund.dev for anime episode matching, and Cloudflare's speed test server for <b>Test my connection</b>.</li>
+<li>Weather in True Minimalist mode (off by default). If you turn on the weather, MKCinema asks Open-Meteo for the weather at a rounded spot (about 10 km) or a city you type. Your exact location and your account are never sent, and the place is stored only on your device.</li>
 <li>Fonts from Google Fonts and code libraries from cdnjs, jsDelivr and unpkg. Like any website, these servers see your IP address when they send the files.</li>
 <li>Captions made by AI. When you ask MKCinema to make captions, the speech model is downloaded once from Hugging Face (huggingface.co) and kept in your browser. The film’s sound is read from your own source and turned into captions on your device; it is never sent to MKCinema or anyone else.</li>
 <li>Subtitle translation. When no subtitle exists in your language and your browser has no built-in translator, the subtitle lines (and nothing else) are sent to MKCinema’s translation service at subs.mkcinema.app, which runs on Cloudflare Workers AI. Translations are cached by their text so the same file is not translated twice; nothing about you is stored. Turn it off in <b>Settings › Subtitles</b>.</li>
@@ -69,6 +70,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 <h2>Extras in the computer and Android apps</h2>
 <ul>
 <li><b>Torrent engine</b> (Windows and Android apps, off by default). If you turn it on, your device joins BitTorrent swarms to fetch the file, and other people in each swarm can see your IP address.</li>
+<li><b>Private DNS</b> (Android, Android TV, Fire TV, Windows and Mac apps, off by default). If you turn it on, the app asks the DNS service you pick (Cloudflare, Quad9, Google or your own address) for the addresses of the sites it connects to, over an encrypted connection, instead of your network’s DNS. That service sees which site names your device looks up and handles them under its own privacy policy. MKCinema does not see or keep these lookups. If the service can’t be reached, your network’s DNS is used.</li>
 <li><b>Discord status</b> (Windows app, off by default). If you turn it on, the title you're watching is sent to the Discord app on your computer, which shows it on your profile.</li>
 </ul>
 

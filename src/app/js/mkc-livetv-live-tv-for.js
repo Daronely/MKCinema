@@ -227,7 +227,7 @@
       if (nHid || this.st.group === '⊘') sel.append(mk('⊘', `⊘ Hidden · ${nHid}`));
     }
     // the guide's time: Earlier, Now, Later (three hours at a time, a day ahead)
-    if (bar && !$('.lt-time', bar)) {
+    if (bar && mode === 'live' && !$('.lt-time', bar)) {
       const off = this.st.off || 0, t0 = Date.now() + off * 3600e3;
       bar.insertAdjacentHTML('beforeend', `<div class="lt-time" role="group" aria-label="Guide time">
         <button class="btn btn-ghost btn-sm" type="button" data-nav data-off="-3" ${off <= -6 ? 'disabled' : ''} aria-label="Earlier"><i data-lucide="chevron-left"></i></button>
@@ -361,7 +361,7 @@
     if (cur && cur !== c) last = cur;
     cur = c;
     ok(() => this.noteRecent(c));
-    const r = tune1(c, metaIn);
+    const r = c.stb && window.MkStb ? MkStb.tune(c, metaIn, tune1) : tune1(c, metaIn);   // 3.4.1: a portal hands out a fresh address each time
     hookNative();
     [700, 1600].forEach((ms) => setTimeout(() => { if (cur === c) banner(c, true); }, ms));
     return r;

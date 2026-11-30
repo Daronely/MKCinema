@@ -200,7 +200,10 @@ function setHeroList(list) {
 // The billboard only advances while it can be seen, so nothing repaints under an open panel or in a background tab
 let TV_KEY_AT = 0; if (IS_TV) addEventListener('keydown', () => { TV_KEY_AT = performance.now(); }, true);
 function nextHero() {
-  if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight || (IS_TV && performance.now() - TV_KEY_AT < 8000)) { S.heroTimer = setTimeout(nextHero, 3000); return; }
+  /* 3.4.4 banner stays */ // coming back to Home: the banner that was left there stays a full turn before it moves on
+  if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight) { S.heroAway = true; S.heroTimer = setTimeout(nextHero, 3000); return; }
+  if (S.heroAway) { S.heroAway = false; S.heroTimer = setTimeout(nextHero, IS_TV ? 14000 : 9000); return; }
+  if (IS_TV && performance.now() - TV_KEY_AT < 8000) { S.heroTimer = setTimeout(nextHero, 3000); return; }
   showHero(S.heroIdx + 1, 1);
 }
 function showHero(i, dir = 1) {

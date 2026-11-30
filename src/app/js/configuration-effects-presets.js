@@ -104,6 +104,7 @@ const Health = {
         f(() => Music.page && S.view === 'music' ? JSON.stringify(Music.page).slice(0, 40) : ''), f(() => setPhoneHome),
         f(() => (document.querySelector('#setNav .on') || {}).textContent || ''), f(() => X8.top()), f(() => !!ExitAsk.el),
         document.querySelectorAll('.focus-ask, .sup-ask, .x8-layer').length,
+        /* 3.4.4 health nosrc */ shown('#noSrc'),
       ].join(',');
       return { any: open.length > 0 || h.classList.contains('ezb-menu-open') || !!x || !!document.fullscreenElement,
         top: open[0] || (h.classList.contains('ezb-menu-open') ? 'menu' : x ? 'ask' : (window.S && S.view) || 'home'),

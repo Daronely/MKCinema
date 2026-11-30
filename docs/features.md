@@ -12,7 +12,7 @@ Coming from Stremio? **Settings › Account › Import from Stremio** (also in t
 
 ## Screenshots
 
-<p align="center"><img src="../site/shots/desktop.webp" width="100%" alt="MKCinema Home in the Noir look, with the featured banner and Top 10 films today"></p>
+<p align="center"><img src="../site/shots/desktop.webp" width="100%" alt="MKCinema Home, with the featured banner and Top 10 films today"></p>
 
 <table>
 <tr>

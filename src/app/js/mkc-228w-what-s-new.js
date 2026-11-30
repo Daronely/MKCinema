@@ -8,6 +8,14 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.4.0', date: '2026-11-30', items: [
+    ['new', 'True Minimalist mode', 'A calm Home screen with one big card per group: services, networks, universes, studios, decades and more. Slide left or right, pick a group, then a service or studio. Add a clock in your own style, color and size, and the weather if you like. Turn it on in Settings › Appearance.'],
+    ['new', 'A simpler start', 'New devices now start with three short screens, including a choice between the usual Home screen and True Minimalist mode. Skip now sits next to Next, where you can reach it.'],
+    ['new', 'Badges, your way', 'A new Badges page in Settings lets you choose which labels show on sources, in the player and on posters (4K, Dolby Vision, Atmos, 7.1, Remux, IMAX and more), arrange them, hide single ones, and pick their colors, shape and size. The player now shows what is really playing, including the audio language.'],
+    ['better', 'Trailers start straight away', 'The best official trailer plays at once, in your language when there is one, and if one will not play the next one starts by itself.'],
+    ['new', 'MAC portals in Live TV', 'Add your portal address and MAC address to watch your channels, guide, films and series. In the MKCinema app for Android, Android TV, Fire TV, Windows and Mac (Android 1.17.20, Windows 1.6.5, Mac 1.3.3).'],
+    ['new', 'Private DNS', 'The app can look up addons, services and video hosts over encrypted DNS (Cloudflare, Quad9, Google or your own), so your internet provider can\'t read or change those lookups. Settings › Streams & addons, in the Android, Windows and Mac apps.'],
+  ] },
   { v: '3.3.3', date: '2026-11-30', items: [
     ['better', 'Pictures show the people', 'On phones, title and banner pictures now center on the people in the shot instead of the empty side.'],
     ['better', 'Clock in the TV player', 'The clock on screen now shows in the TV player too, with Android TV app 1.17.19.'],

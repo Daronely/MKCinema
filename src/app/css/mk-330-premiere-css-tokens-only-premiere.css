@@ -264,3 +264,7 @@ html.pv #heroEyebrow:not(.pv-isnew){visibility:hidden}
 html.pv.mk-pill #mkPillTog{height:20px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 /* Home drawn again with the same title on the banner: no fade, it simply stays */
 html.pv-noswap .hero-body.swap>*,html.pv-noswap #heroLogoWrap>.hero-logo,html.pv-noswap #heroLogoWrap>.hero-title{animation:none!important}
+
+/* TV Home scrolled by a mouse, touchpad or air remote: the banner words step back so the rows never run over them */
+html.pv.tv.pv-home.pv-free #hero .hero-body{opacity:0;pointer-events:none}
+html.pv.tv.pv-free .dock-wrap{background:rgba(var(--ground-rgb),.94);box-shadow:0 1px 0 var(--line-soft);padding-bottom:12px}

@@ -1,0 +1,5 @@
+
+#player .drawer:not(.open){transform:translate3d(calc(100% + 40px + env(safe-area-inset-right,0px)),0,0);visibility:hidden;transition:transform .45s var(--ease),visibility 0s linear .45s}
+#player .drawer.open{visibility:visible;transition:transform .45s var(--ease),visibility 0s}
+#player.mk-endclock #rxEnds{display:none!important}
+html.mk-rx #player .drawer :is(.chips,.seasons){padding:6px;margin-left:-6px;margin-right:-6px}

@@ -240,3 +240,6 @@ html.pv-web.pv-home #heroLogoWrap{--pv-hl:120px}
 @media (min-width:1500px){html.pv-web.pv-home #heroLogoWrap{--pv-hl:clamp(120px,15vh,190px)}}
 /* Home banner: the scores line keeps its room too (scores arrive after the banner is drawn) */
 html.pv.pv-home #pvHeroRates,html.pv.pv-home #pvHeroRates:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:1.5em;line-height:1.5em}
+/* Home banner: the story always takes three lines of room, so when the banner moves on to the next title a shorter or
+   longer story never moves the logo and lines above it (the banner is anchored at the bottom) */
+html.pv.pv-home:not(.pv-rows) #hero .hero-desc{line-height:1.5;height:4.5em!important;max-height:4.5em}

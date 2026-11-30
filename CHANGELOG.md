@@ -2,6 +2,12 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.3.1 (2026-11-30)
+
+- More ratings for every title: the TMDB rating now shows next to IMDb and Rotten Tomatoes for everyone, with no account or key needed.
+- Smoother on phones: steadier Home banner, title page and Settings close buttons placed clear of the status bar, the More menu and the long-press source menu fully usable.
+- Smoother playback on phones and a smoother first start on TVs.
+
 ## Web app 3.3.0 (2026-11-30)
 
 - A new look on every screen: full-screen title pages with ratings, photos of the actors and the best stream found, a cleaner top menu, and on TVs one gold highlight that the page follows.

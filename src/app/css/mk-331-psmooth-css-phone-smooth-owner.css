@@ -1,0 +1,55 @@
+
+/* 3.3.1 phone-smooth (Owner, iPhone, 2026-11-30): steadier Home banner, close buttons clear of the clock and battery,
+   Settings close button in the same style as the title page's, a smooth long-press menu, Settings slides in and out */
+/* title page: the close button sits under the clock and battery (iPhone status bar), never on them */
+html.pv:not(.tv) #detailPanel .panel-close{top:calc(env(safe-area-inset-top,0px) + 18px)!important;right:calc(env(safe-area-inset-right,0px) + 24px)!important}
+@media (max-width:699px),(orientation:portrait) and (max-width:1100px){
+  html.pv-web #detailPanel .panel-close{top:calc(env(safe-area-inset-top,0px) + 10px)!important;right:calc(env(safe-area-inset-right,0px) + 12px)!important}
+}
+/* a calm strip behind the clock and battery once a full-screen page is scrolled, so words never run under them */
+html:not(.tv) #detail::before,html:not(.tv) #settings .modal::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:4;pointer-events:none;background:rgba(var(--ground-rgb),.94);opacity:0;transition:opacity var(--dur-quick,.18s) linear}
+html:not(.tv) #detail.mk-sb::before,html:not(.tv) #settings .modal.mk-sb::before{opacity:1}
+/* Settings: the list starts under the status bar; the close button matches the title page's and lines up with the heading */
+@media (max-width:760px){html:not(.tv) #settings .set-nav{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+  html:not(.tv) #settings .modal .panel-close{top:calc(env(safe-area-inset-top,0px) + 27px);right:calc(env(safe-area-inset-right,0px) + 14px)}}
+html:not(.tv) #settings .modal .panel-close{width:44px;height:44px;border-radius:50%;background:rgba(var(--ground-rgb),.6);border:1px solid var(--line);color:var(--text-muted);z-index:5}
+html:not(.tv) #settings .modal .panel-close .lucide,html:not(.tv) #settings .modal .panel-close svg{width:18px;height:18px}
+@media (hover:hover){html:not(.tv) #settings .modal .panel-close:hover{background:rgba(var(--ground-rgb),.85);color:var(--text)}}
+/* Home banner (phones, tablets, computers): every line keeps its room from the first frame, so a late score, cast,
+   stream badge or a longer story never pushes the title up or down (the banner is anchored at the bottom) */
+html.pv-web.pv-home:not(.pv-rows) #hero .hero-desc{line-height:1.5;height:4.5em!important;max-height:4.5em}
+html.pv-web.pv-home:not(.pv-rows) #hero .hero-desc:empty{display:-webkit-box!important;visibility:hidden}
+html.pv-web.pv-home #pvHeroTech,html.pv-web.pv-home #pvHeroTech:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:calc(var(--fs-micro) * var(--ts,1) * 1.5 + 4px)}
+html.pv-web.pv-home #pvHeroTech > *{flex:none}
+/* title page More menu: opens upward so it is never cut off by the bottom of the picture; page colours, not fixed black */
+html.pv #detailPanel #ezbMore{top:auto;bottom:calc(100% + 10px);background:var(--surface-2);border:1px solid var(--line);box-shadow:var(--shadow-3);transform-origin:100% 100%}
+html.pv #detailPanel #ezbMore:not([hidden]){animation:mkMenuIn var(--dur-quick,.2s) var(--ease-out,ease-out)}
+html.pv #detailPanel #ezbMore button{color:var(--text)}
+@keyframes mkMenuIn{0%{opacity:0;transform:translate3d(0,6px,0) scale(.96)}}
+/* touch screens: no hover name left stuck on a tapped button (the "More" label over the menu) */
+@media (hover:none){html:not(.tv):not(.kbnav) .ezb-pill>button[data-tip]::after{display:none!important}}
+/* long-press a source or a Continue watching card: no text selection or system bubble, the card sinks in slowly, the menu
+   grows out of the finger, the page dims behind it */
+html:not(.tv) .stream[data-si],html:not(.tv) .card[data-video]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html:not(.tv) .stream[data-si]{transition:transform var(--dur-quick,.2s) var(--ease-out,ease-out)}
+html:not(.tv) .stream[data-si].lp-hold{transform:scale(.975);transition:transform .48s cubic-bezier(.2,.7,.2,1)}
+html:not(.tv) .lp-menu,html:not(.tv) .cw-menu{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--shadow-3);opacity:0;transform:scale(.9);transition:opacity .16s linear,transform .26s cubic-bezier(.2,.9,.25,1);will-change:transform,opacity}
+html:not(.tv) .lp-menu.on,html:not(.tv) .cw-menu.on{opacity:1;transform:none}
+html:not(.tv) .lp-menu button:focus,html:not(.tv) .cw-menu button:focus{outline:none!important;box-shadow:none!important}
+html:not(.tv) .lp-menu button:focus-visible,html:not(.tv) .cw-menu button:focus-visible{background:rgba(var(--text-rgb,255,255,255),.08)}
+#mkLpShade{position:fixed;inset:0;z-index:399;background:rgba(var(--ground-rgb),.5);opacity:0;pointer-events:none;transition:opacity .22s linear}
+#mkLpShade.on{opacity:1}
+/* Settings on phones: slides up over the page and back down when closed, the page dims behind it */
+@media (max-width:760px){
+  html:not(.tv) body.touch-ui #settings.layer-ov{background:transparent}
+  html:not(.tv) #settings.layer-ov::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(var(--ground-rgb),1)}
+  html:not(.tv) #settings.layer-ov:not([hidden]){animation:none}
+  html:not(.tv) #settings.layer-ov:not([hidden])::before{animation:ovIn .36s ease-out}
+  html:not(.tv) #settings.layer-ov:not([hidden])>.modal{animation:mkSheetIn .52s cubic-bezier(.32,.72,0,1)}
+  html:not(.tv) #settings.layer-ov.leaving[hidden]{animation:none}
+  html:not(.tv) #settings.layer-ov.leaving[hidden]::before{animation:ovOut .34s ease-in forwards}
+  html:not(.tv) #settings.layer-ov.leaving[hidden]>.modal{animation:mkSheetOut .34s cubic-bezier(.4,0,.9,.6) forwards}
+  body.reduce-motion #settings.layer-ov::before,body.reduce-motion #settings.layer-ov>.modal{animation:none!important}
+}
+@keyframes mkSheetIn{0%{transform:translate3d(0,100%,0)}}
+@keyframes mkSheetOut{to{transform:translate3d(0,100%,0)}}

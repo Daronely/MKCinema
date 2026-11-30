@@ -69,7 +69,7 @@ const PxMenu = {
   where(h) {
     const k = String(h || '').trim().toLowerCase();
     if (/^(speed|quality|tools|subtitle timing)/.test(k)) return 'play';
-    if (/^(aspect|zoom|picture|view)/.test(k)) return 'pic';
+    if (/^(aspect|zoom|picture|view|smoother gradients|vibrance|smooth motion|hdr look)/.test(k)) return 'pic';
     if (/^(audio|volume|night|listen)/.test(k)) return 'audio';
     return 'more';
   },
@@ -87,7 +87,7 @@ const PxMenu = {
     m.insertAdjacentHTML('beforeend', PxAudio.html() + PxPicture.html() + PxMore.html());
     // cut the menu into headed segments, each with its tab and an order inside that tab
     const segs = []; let seg = null;
-    const ORDER = ['speed', 'quality', 'volume', 'audio language', 'night', 'listen', 'picture', 'aspect', 'zoom', 'tools', 'info'];
+    const ORDER = ['speed', 'quality', 'volume', 'audio language', 'night', 'listen', 'picture', 'smoother gradients', 'vibrance', 'smooth motion', 'hdr look', 'aspect', 'zoom', 'tools', 'info'];
     const rank = (h) => { const k = h.toLowerCase(), i = ORDER.findIndex((o) => k.startsWith(o)); return i < 0 ? 50 : i; };
     Array.from(m.children).forEach((el) => {
       if (el.tagName === 'H5') { seg = { tab: this.where(el.textContent), r: rank(el.textContent), els: [el] }; segs.push(seg); return; }

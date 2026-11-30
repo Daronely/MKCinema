@@ -8,6 +8,15 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.0', date: '2026-11-30', items: [
+    ['new', 'Your files', 'Play films and shows from your own NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. MKCinema finds every film and episode, adds posters, puts your copy first in the sources and shows them in two Home rows. 4K and HDR play in MKCinema\'s own player. Needs Android app 1.18.0.'],
+    ['new', 'News and channels on Home', 'Turn on a news ticker with the feeds you choose, a Headlines row, and a row of the newest videos from your YouTube channels (add them by name or bring all your subscriptions).'],
+    ['new', 'More from Ambient Mode', 'Ambient Mode can now show popular films and series with their summary and rating, and play your favorite Live TV channel when you press OK, or when the TV wakes up.'],
+    ['new', 'Live TV buttons', 'Put your Live TV channels on remote buttons: number and color buttons jump straight to a channel.'],
+    ['new', 'Picture and sound, your way', 'An equalizer with six presets and ten bands in the player\'s Sound menu, Anime upscaling for sharper lines on big screens, and smoother gradients and Vibrance for less banding and livelier color. In the Windows and Android apps: Smooth motion and an HDR look for normal screens.'],
+    ['better', 'Addon diagnostics and more source rules', 'See how fast and dependable each addon is for you. Source rules now let you set the addon order, switch off sources from one addon, prefer words, avoid video formats and limit sources per addon.'],
+    ['better', 'Smaller Android updates', 'The app now downloads only the part your device needs, about half the size.'],
+  ] },
   { v: '3.4.0', date: '2026-11-30', items: [
     ['new', 'True Minimalist mode', 'A calm Home screen with one big card per group: services, networks, universes, studios, decades and more. Slide left or right, pick a group, then a service or studio. Add a clock in your own style, color and size, and the weather if you like. Turn it on in Settings › Appearance.'],
     ['new', 'A simpler start', 'New devices now start with three short screens, including a choice between the usual Home screen and True Minimalist mode. Skip now sits next to Next, where you can reach it.'],

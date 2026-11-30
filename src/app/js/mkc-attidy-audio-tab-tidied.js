@@ -5,6 +5,7 @@
   const KIND = [
     [/^audio( language)?$/i, 'lang', 0],
     [/^sound mode/i, 'mode', 1],
+    [/^equali[sz]er/i, 'eq', 1.5],
     [/^volume/i, 'vol', 2],
     [/^audio delay/i, 'delay', 4],
   ];

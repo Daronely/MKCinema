@@ -8,6 +8,10 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.3.0', date: '2026-11-29', items: [
+    ['new', 'A new look on every screen', 'Full-screen title pages with ratings, photos of the actors and the best stream found, a cleaner top menu, and on TVs one gold highlight that the page follows. The looks have new names: Marquee, Late Show, Front Row, Nitrate, Director\'s Cut and Cel. Your choice carries over.'],
+    ['better', 'Clearer wording in every language', 'Buttons and menus now read the way video apps say them.'],
+  ] },
   { v: '3.2.3', date: '2026-11-29', items: [
     ['better', 'Smoother playback', 'When a source can\'t start, MKCinema now explains why and keeps everything inside the app.'],
   ] },

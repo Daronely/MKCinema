@@ -183,7 +183,7 @@ const AnimeComic = {
     if (!full) $$('#anScene i').forEach((i) => { i.style.transform = ''; });
   },
   init() {
-    if (typeof LOOKS !== 'undefined' && LOOKS.anime) Object.assign(LOOKS.anime, { label: 'Anime', blurb: 'A manga night: comic panels, slash wipes, a new logo and Miko. Effects scale to your device.', l0: '#0a0410', lb: '#3a0d34', li: '#fff', la: '#ff2d55' });
+    if (typeof LOOKS !== 'undefined' && LOOKS.anime) Object.assign(LOOKS.anime, { label: 'Cel', blurb: 'A manga night: comic panels, slash wipes, a new logo and Miko. Effects scale to your device.', l0: '#0a0410', lb: '#3a0d34', li: '#fff', la: '#ff2d55' });
     this.parallax(); this.tilt();
     // the burst frame and the popped icons reach past the menu bar on purpose: measure the bar without them
     if (typeof DockFit !== 'undefined') { const o = DockFit.over.bind(DockFit); DockFit.over = function () { const de = document.documentElement; if (!AnimeComic.on()) return o(); de.classList.add('an-measure'); try { return o(); } finally { de.classList.remove('an-measure'); } }; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script id="mkc-evt">/* image fallbacks, font swap and the import button, handled here instead of in on*= attributes */(function(){function fx(e){var t=e.target,g,p;if(!t||t.nodeType!==1)return;if(e.type==='error'){g=t.getAttribute('data-gone');if(g===null)return;p=t.parentNode;if(g==='label'&&p){p.textContent=p.getAttribute('aria-label')||'';return}if(g==='logo'&&p&&p.classList)p.classList.remove('has-logo');t.remove();return}if(t.hasAttribute('data-fadein'))t.classList.add('in');if(t.hasAttribute('data-print-swap'))t.media='all'}document.addEventListener('error',fx,true);document.addEventListener('load',fx,true);document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-see-home]');if(!b)return;closeLayer('stremioImport');closeLayer('settings');go('home')})})();</script>
 <script>/* settings are read and parsed once here and reused below and by CFG */window.__CFG0={};try{window.__mkFresh=!localStorage.getItem("mkc:cfg")}catch{}try{window.__CFG0=JSON.parse(localStorage.getItem('mkc:cfg')||'{}')||{}}catch(e){}try{window.__mkBoost=function(){var w=innerWidth;return w<=760&&matchMedia('(pointer:coarse)').matches&&!/AFT|Android TV|GoogleTV|BRAVIA|SMART-TV|SmartTV|Web0S|Tizen|MKCinemaTV|Xbox|PlayStation/i.test(navigator.userAgent)?Math.min(1.3,Math.max(1.06,w/390)):1};var _ts=+window.__CFG0.textScale;if(!(_ts>=85&&_ts<=130))_ts=100;var _v=_ts/100*window.__mkBoost();if(_v!==1)document.documentElement.style.setProperty('--ts',String(+_v.toFixed(3)))}catch(e){}</script>
-<script>try{var _ul=(window.__CFG0||{}).uiLang||'auto',_uc=_ul!=='auto'?_ul:((navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en']).map(function(x){x=String(x).toLowerCase().split('-')[0];return {fil:'tl','in':'id',iw:'he',bs:'hr'}[x]||x}).filter(function(x){return /^(en|es|pt|fr|de|it|hi|ta|te|bn|ml|sm|zh|ar|ru|ur|id|ja|mr|tr|vi|ko|fa|tl|sw|pa|gu|th|pl|kn|ha|nl|uk|ro|el|cs|hu|sv|he|ms|ne|my|am|uz|af|zu|xh|hr)$/.test(x)})[0]||'en');if(/^(es|pt|fr|de|it|hi|ta|te|bn|ml|sm|zh|ar|ru|ur|id|ja|mr|tr|vi|ko|fa|tl|sw|pa|gu|th|pl|kn|ha|nl|uk|ro|el|cs|hu|sv|he|ms|ne|my|am|uz|af|zu|xh|hr)$/.test(_uc))window.__i18nP=fetch('i18n/'+_uc+'.json')}catch(e){}if (/MKCinemaTV|Android TV|GoogleTV|AFT[A-Z]|SMART-TV|SmartTV|Web0S|webOS|Tizen|BRAVIA|Xbox|PlayStation/i.test(navigator.userAgent)) document.documentElement.classList.add('tv');try{/*side-default*//*2.81 one menu: no side menu*/if(false){document.documentElement.classList.add('nav-side');if(document.documentElement.classList.contains('tv')||innerWidth<1200)document.documentElement.classList.add('side-mini')}}catch(e){}try{var _fn=(window.__CFG0||{}).font,_FF={"editorial":"Bodoni+Moda:opsz,wght@6..96,400..900&family=Manrope:wght@400..800","classic":"DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400..700","wide":"Unbounded:wght@400..800&family=Inter:opsz,wght@14..32,400..700","condensed":"Oswald:wght@400..700&family=Barlow:wght@400;500;600;700","rounded":"Nunito:wght@400..900","deco":"Josefin+Sans:wght@300..700&family=Jost:wght@400..700","slab":"Zilla+Slab:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700","techno":"Chakra+Petch:wght@400;600;700&family=Barlow:wght@400;500;600;700","groovy":"Shrikhand","bubble":"Bagel+Fat+One","graffiti":"Sedgwick+Ave+Display","gothic":"Pirata+One","street":"Bungee","outline":"Rampart+One","drip":"Rubik+Wet+Paint","heavy":"Climate+Crisis","brush":"Kaushan+Script"};if(_FF[_fn]){document.documentElement.setAttribute('data-font',_fn);var _fl=document.createElement('link');_fl.rel='stylesheet';_fl.id='mkcFont';_fl.href='https://fonts.googleapis.com/css2?family='+_FF[_fn]+'&display=swap';document.head.appendChild(_fl)}}catch(e){}try{var _lk=(window.__CFG0||{}).look;if(_lk&&_lk!=='noir'&&/^[a-z]+$/.test(_lk))document.documentElement.setAttribute('data-look',_lk);if(_lk==='atelier'){var _ac=JSON.parse(localStorage.getItem('mkc:atelierCss')||'null');if(typeof _ac==='string'){var _st=document.createElement('style');_st.id='atelier';_st.textContent=_ac;document.head.appendChild(_st);}}}catch(e){}</script>
+<script>try{var _ul=(window.__CFG0||{}).uiLang||'auto',_uc=_ul!=='auto'?_ul:((navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en']).map(function(x){x=String(x).toLowerCase().split('-')[0];return {fil:'tl','in':'id',iw:'he',bs:'hr'}[x]||x}).filter(function(x){return /^(en|es|pt|fr|de|it|hi|ta|te|bn|ml|sm|zh|ar|ru|ur|id|ja|mr|tr|vi|ko|fa|tl|sw|pa|gu|th|pl|kn|ha|nl|uk|ro|el|cs|hu|sv|he|ms|ne|my|am|uz|af|zu|xh|hr)$/.test(x)})[0]||'en');if(/^(es|pt|fr|de|it|hi|ta|te|bn|ml|sm|zh|ar|ru|ur|id|ja|mr|tr|vi|ko|fa|tl|sw|pa|gu|th|pl|kn|ha|nl|uk|ro|el|cs|hu|sv|he|ms|ne|my|am|uz|af|zu|xh|hr)$/.test(_uc))window.__i18nP=fetch('i18n/'+_uc+'.json')}catch(e){}if (/MKCinemaTV|Android TV|GoogleTV|AFT[A-Z]|SMART-TV|SmartTV|Web0S|webOS|Tizen|BRAVIA|Xbox|PlayStation/i.test(navigator.userAgent)) document.documentElement.classList.add('tv');try{/*side-default*//*2.81 one menu: no side menu*/if(false){document.documentElement.classList.add('nav-side');if(document.documentElement.classList.contains('tv')||innerWidth<1200)document.documentElement.classList.add('side-mini')}}catch(e){}try{var _fn=(window.__CFG0||{}).font,_FF={"editorial":"Bodoni+Moda:opsz,wght@6..96,400..900&family=Manrope:wght@400..800","classic":"DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400..700","wide":"Unbounded:wght@400..800&family=Inter:opsz,wght@14..32,400..700","condensed":"Oswald:wght@400..700&family=Barlow:wght@400;500;600;700","rounded":"Nunito:wght@400..900","deco":"Josefin+Sans:wght@300..700&family=Jost:wght@400..700","slab":"Zilla+Slab:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700","techno":"Chakra+Petch:wght@400;600;700&family=Barlow:wght@400;500;600;700","groovy":"Shrikhand","bubble":"Bagel+Fat+One","graffiti":"Sedgwick+Ave+Display","gothic":"Pirata+One","street":"Bungee","outline":"Rampart+One","drip":"Rubik+Wet+Paint","heavy":"Climate+Crisis","brush":"Kaushan+Script"};if(_FF[_fn]){document.documentElement.setAttribute('data-font',_fn);var _fl=document.createElement('link');_fl.rel='stylesheet';_fl.id='mkcFont';_fl.href='https://fonts.googleapis.com/css2?family='+_FF[_fn]+'&display=swap';document.head.appendChild(_fl)}}catch(e){}try{var _lk=(window.__CFG0||{}).look;/* 3.3.0 dark looks only */if(_lk==='daylight'||_lk==='linen'){_lk='noir';try{window.__CFG0.look='noir'}catch(e){}}if(_lk&&_lk!=='noir'&&/^[a-z]+$/.test(_lk))document.documentElement.setAttribute('data-look',_lk);if(_lk==='atelier'){var _ac=JSON.parse(localStorage.getItem('mkc:atelierCss')||'null');if(typeof _ac==='string'){var _st=document.createElement('style');_st.id='atelier';_st.textContent=_ac;document.head.appendChild(_st);}}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script id="mkc-lite-head">/* 2.87 Snappy mode (was Lite mode): decided before the first paint, so a slow device never builds the heavy page first.
    Automatic (default) turns it on for every Fire TV, for TVs with 2 GB of memory or less or 2 cores, and for phones and
@@ -2236,8 +2236,6 @@ body.layer-open .rm-hint{opacity:0!important;pointer-events:none}</style>
 .net-rail .net-tile.net-ch .net-logo{height:44%;left:19%;right:19%;width:62%}
 #netBody .net-title img.net-logo.net-ch-logo{filter:brightness(0) invert(1);object-fit:contain;height:clamp(64px,8vw,112px);max-width:min(300px,62vw)}
 #netBody .net-title .net-ch-logo.net-ch-inv{filter:invert(1) grayscale(1) brightness(1.6)}
-html[data-look="daylight"] #netBody .net-title .net-ch-logo,html[data-look="linen"] #netBody .net-title .net-ch-logo{filter:brightness(0)}
-html[data-look="daylight"] #netBody .net-title .net-ch-logo.net-ch-inv,html[data-look="linen"] #netBody .net-title .net-ch-logo.net-ch-inv{filter:grayscale(1) brightness(.5)}
 /* 2.90.3 update progress */
 #updBar .upd-prog{display:block;position:relative;height:4px;margin-top:8px;border-radius:2px;overflow:hidden;background:rgba(var(--kffffff-c,255,255,255),.12);min-width:180px}
 #updBar .upd-prog i{position:absolute;inset:0;display:block;border-radius:2px;background:var(--accent,#d9d4c7);transform-origin:0 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
@@ -2310,7 +2308,8 @@ html.mk-pill.ezb-bar main{padding-top:calc(var(--dock-h) + 28px)}
 html.mk-pill.mk-pad.ezb-bar main{padding-top:calc(var(--dock-h) + 28px + env(safe-area-inset-top,0px) / 2)}
 </style>
 <style id="mk-2976-ipad-top">@supports (-webkit-touch-callout:none){@media (display-mode:standalone){html.mk-pill.mk-pad{--mk-ios-top:30px}html.mk-pill.mk-pad .dock-wrap{padding-top:calc(8px + var(--mk-ios-top) + env(safe-area-inset-top,0px))}html.mk-pill.mk-pad .dock-wrap:before,html.mk-pill.mk-pad body .dock-wrap:before{height:calc(100% - 20px)!important;background:linear-gradient(var(--void,#000) calc(100% - 26px),rgba(var(--k000000-c,0,0,0),0))!important}html.mk-pill.mk-pad.ezb-bar body main{padding-top:calc(var(--dock-h) + 28px + var(--mk-ios-top) + env(safe-area-inset-top,0px) / 2)}}}</style>
-</head>
+<style id="mk-325-play-sub">/* 3.2.5: the small line under Play (Best stream) ran past the button edge on phones in long languages */
+@media (max-width:600px){html:not(.tv):not(.pv) .cta .sp-l{min-width:0;overflow:hidden}html:not(.tv):not(.pv) .cta .sp-l small{font-size:calc(10px * var(--ts,1));letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html:not(.tv):not(.pv) #heroPlay.cta{padding-right:10px!important}}</style></head>
 <body class="locked">
 <script id="mk-2881-pre">
 /* 2.88.1 quick start. A few page-wide settings were only switched on by scripts that load after Home is already on
@@ -2829,12 +2828,10 @@ html.mk-pill.mk-pad.ezb-bar main{padding-top:calc(var(--dock-h) + 28px + env(saf
    ===================================================================== */
 /* One look, by design: Noir. Matte black, platinum type, graphite hairlines, nothing moving behind the page. */
 const LOOKS = {
-  noir: { label: 'Noir', blurb: 'Matte black, platinum type and fine hairlines. The original.', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7', meta: '#000000' },
-  midnight: { label: 'Midnight', blurb: 'Ink blue blacks and ice silver type, like a cinema before the lights go down.', l0: '#05070c', lb: '#0f1625', li: '#f0f2f5', la: '#bccde4', meta: '#05070c' },
-  velvet: { label: 'Velvet', blurb: 'Deep oxblood and soft ivory, with rose gold for the small highlights.', l0: '#0a0506', lb: '#221014', li: '#f4f1f2', la: '#e3c8bd', meta: '#0a0506' },
-  sepia: { label: 'Sepia', blurb: 'Warm umber blacks, cream type and amber highlights, like old film stock.', l0: '#0a0805', lb: '#211912', li: '#f5f2f0', la: '#e8d7b8', meta: '#0a0805' },
-  daylight: { label: 'Daylight', blurb: 'Bright paper white and deep ink, for sunny rooms and daytime watching.', l0: '#f5f6f7', lb: '#dcdee1', li: '#21242d', la: '#886746', meta: '#f5f6f7', light: true },
-  linen: { label: 'Linen', blurb: 'Warm ivory and espresso type with bronze highlights, soft on the eyes in daylight.', l0: '#f5f2ec', lb: '#e6decf', li: '#352922', la: '#8f5935', meta: '#f5f2ec', light: true }
+  noir: { label: 'Marquee', blurb: 'Matte black, platinum type and fine hairlines. The original.', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7', meta: '#000000' },
+  midnight: { label: 'Late Show', blurb: 'Ink blue blacks and ice silver type, like a cinema before the lights go down.', l0: '#05070c', lb: '#0f1625', li: '#f0f2f5', la: '#bccde4', meta: '#05070c' },
+  velvet: { label: 'Front Row', blurb: 'Deep oxblood and soft ivory, with rose gold for the small highlights.', l0: '#0a0506', lb: '#221014', li: '#f4f1f2', la: '#e3c8bd', meta: '#0a0506' },
+  sepia: { label: 'Nitrate', blurb: 'Warm umber blacks, cream type and amber highlights, like old film stock.', l0: '#0a0805', lb: '#211912', li: '#f5f2f0', la: '#e8d7b8', meta: '#0a0805' }
 };
 
 /* Effects presets. High adds depth: raised, shimmering buttons, posters that lift and tilt, the 3D logo pulse, and
@@ -2957,6 +2954,7 @@ const Health = {
   },
   play: null,
   init() {
+    /* 3.2.6 app exits */setTimeout(() => { try { if (window.MKAndroid && typeof MKAndroid.exits === 'function') JSON.parse(MKAndroid.exits() || '[]').slice(0, 12).forEach((k) => { this.add('err:app_exit'); this.add(`err:app_exit:${String(k).slice(0, 50)}`); }); } catch (e) { /* older app */ } }, 4000);
     addEventListener('error', (e) => { if (e && e.filename !== undefined && !e.target.tagName) { this.add('err:js', 5);
       const t = String((e.error && e.error.name) || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 20), fl = String(e.filename || '').split(/[?#]/)[0].split('/').pop().slice(0, 20) || 'page';
       this.add(`err:js:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5); } }, true);
@@ -11908,7 +11906,7 @@ const SECTIONS = [
     { key: 'tourAgain', label: 'Walkthrough', help: 'The quick tour of what MKCinema offers.', type: 'button', text: 'Replay walkthrough', icon: 'map', run: () => { closeLayer('settings'); openTour(0); } },
     { key: 'clearTaste', label: 'Reset my taste', type: 'button', text: 'Clear favorites', icon: 'trash-2', danger: true, run: () => { Taste.clear(); Recs.cache = null; renderSettings(); toast('Favorites cleared'); } },
   ], bind: () => { const b = $('#set-qp'); if (b) b.onclick = () => { closeLayer('settings'); openQuickPick(); }; } },
-  { id: 'appearance', icon: 'palette', label: 'Appearance', intro: 'Four looks, all dark and quiet so nothing competes with the poster art. Your choice syncs to your account.', bind: () => $$('#setBody [data-look]').forEach((b) => b.addEventListener('click', () => { setCfg('look', b.dataset.look); $$('#setBody [data-look]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); })), rows: () => [
+  { id: 'appearance', icon: 'palette', label: 'Appearance', intro: 'Six looks, all dark so nothing competes with the poster art. Cel is in early access. Your choice syncs to your account.', bind: () => $$('#setBody [data-look]').forEach((b) => b.addEventListener('click', () => { setCfg('look', b.dataset.look); $$('#setBody [data-look]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); })), rows: () => [
     { html: lookHTML },
     { key: 'contrast', label: 'Text contrast', help: 'High makes every label and description brighter and a touch bolder, for bright rooms and small screens.', type: 'seg', options: [['standard', 'Standard'], ['high', 'High']] },
     { group: 'Posters' },
@@ -12207,7 +12205,7 @@ const SET_GROUPS = [
 ];
 const SET_BLURB = {
   start: 'VLC, debrid and your first sources', account: 'Sign in and sync', picks: 'Recommendations made on this device', home: 'Start page and rows',
-  appearance: 'Theme, Anime look, posters', performance: 'Effects and smoothness', playback: 'Player, skips, audio, trailers', subtitles: 'Size, colour, language',
+  appearance: 'Theme, Cel look, posters', performance: 'Effects and smoothness', playback: 'Player, skips, audio, trailers', subtitles: 'Size, colour, language',
   streams: 'Addons and how sources load', debrid: 'AllDebrid, Premiumize, Real-Debrid, TorBox', sync: 'Scrobble and watchlists', devices: 'Phone remote, screen mirroring, install',
   sound: 'Volume and interface sounds', keys: 'Keyboard and gamepad', data: 'Setup Cloner, backup, restore', support: 'Keep MKCinema going',
   about: 'Version, credits, third-party licenses',
@@ -12408,7 +12406,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.2.4';
+const APP_VERSION = '3.3.0';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -17177,7 +17175,7 @@ const Atelier = {
     let st = $('#atelier'); if (!st) { st = document.createElement('style'); st.id = 'atelier'; document.head.appendChild(st); }
     st.textContent = css;
     try { localStorage.setItem('mkc:atelierCss', JSON.stringify(css)); } catch (e) { /* blocked */ }
-    LOOKS.atelier = { label: 'Atelier', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 };
+    LOOKS.atelier = { label: 'Director\'s Cut', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 };
     CFG.atelier = a; saveCfg();
     if (select) setCfg('look', 'atelier'); else applyAll();
     Account.schedule();
@@ -17187,7 +17185,7 @@ const Atelier = {
     const a = this.get(), on = CFG.look === 'atelier';
     const sw = (list, key) => list.map(([id, label, h, s]) => { const c = this.hls2rgb(h / 360, key === 'shadow' ? 0.22 : 0.74, s || 0); return `<button type="button" data-nav data-at="${key}" data-v="${id}" class="at-sw ${a[key] === id ? 'on' : ''}" style="--c:rgb(${c.join(',')})" title="${esc(label)}"><i></i><span>${esc(label)}</span></button>`; }).join('');
     const seg = (key, obj) => `<div class="segc">${Object.entries(obj).map(([id, v]) => `<button type="button" data-nav data-at="${key}" data-v="${id}" class="${a[key] === id ? 'on' : ''}">${esc(v[0])}</button>`).join('')}</div>`;
-    return `<div class="atelier" id="atelierBox"><div class="at-head"><div><b>Atelier</b><small>${on ? 'Your own theme is on. Every change shows straight away.' : 'Make your own theme. The first change switches it on.'}</small></div>
+    return `<div class="atelier" id="atelierBox"><div class="at-head"><div><b>Director's Cut</b><small>${on ? 'Your own theme is on. Every change shows straight away.' : 'Make your own theme. The first change switches it on.'}</small></div>
         <div class="inrow"><button class="btn btn-ghost btn-sm" type="button" data-nav id="atCopy"><i data-lucide="copy"></i>Copy code</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="atImp"><i data-lucide="download"></i>Use a code</button></div></div>
       <div class="at-lab">Blacks</div><div class="at-sws">${sw(this.SHADOWS, 'shadow')}</div>
       <div class="at-lab">Highlights</div><div class="at-sws">${sw(this.LIGHTS, 'light')}</div>
@@ -17202,13 +17200,13 @@ const Atelier = {
     $('#atImp').onclick = () => { $('#atImpRow').hidden = false; if (!TOUCH_UI) $('#atCode').focus(); if (IS_TV) Nav.settle(); };
     $('#atCode').addEventListener('keydown', (e) => e.stopPropagation());
     $('#atCodeGo').onclick = () => {
-      try { const raw = $('#atCode').value.trim(); if (!raw.startsWith('MKA1.')) throw new Error('not an Atelier code'); const a = { ...this.def(), ...X8.b64d(raw.slice(5)) };
+      try { const raw = $('#atCode').value.trim(); if (!raw.startsWith('MKA1.')) throw new Error('not a Director\'s Cut code'); const a = { ...this.def(), ...X8.b64d(raw.slice(5)) };
         ['shadow', 'light'].forEach((k) => { if (!(k === 'shadow' ? this.SHADOWS : this.LIGHTS).some((x) => x[0] === a[k])) throw new Error('unknown colour'); });
         this.apply(a); renderSettingsBody(); toast('Theme applied', 'ok'); } catch (e) { toast(`That code did not work (${e.message})`, 'err'); }
     };
   },
   init() {
-    if (CFG.atelier || CFG.look === 'atelier') { try { this.css(this.get()); LOOKS.atelier = { label: 'Atelier', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 }; if (!$('#atelier')) this.apply(this.get(), { select: false }); } catch (e) { console.warn('atelier', e); } }
+    if (CFG.atelier || CFG.look === 'atelier') { try { this.css(this.get()); LOOKS.atelier = { label: 'Director\'s Cut', blurb: 'Your own colours, type and corners.', ...this.swatch, meta: this.swatch.l0 }; if (!$('#atelier')) this.apply(this.get(), { select: false }); } catch (e) { console.warn('atelier', e); } }
     const sec = secById('appearance'); if (!sec) return;
     const rows = sec.rows, bind = sec.bind;
     sec.rows = () => { const r = rows(), i = r.findIndex((d) => d.html === lookHTML); const add = { html: () => this.html() }; if (i >= 0) r.splice(i + 1, 0, add); else r.unshift(add); return [...r, { group: 'For power users' }, { html: () => CustomCss.html() }]; };
@@ -18756,7 +18754,7 @@ const TvPlayer = {
       (async () => {
         const [subUrl, tvx] = await Promise.all([TvPlayer.subUrl(ctx), typeof TvParity !== 'undefined' ? TvParity.prep(ctx).catch(() => ({})) : Promise.resolve({})]);
         if (P.stream !== stream) return;
-        const ok = (() => { try { return MKAndroid.play(JSON.stringify({ url: src, title: ctx.meta.name || '', sub: v ? `S${v.season} · E${v.episode}${v.name || v.title ? ` · ${v.name || v.title}` : ''}` : [yearOf(ctx.meta), stream._tel && stream._tel.res].filter(Boolean).join(' · '), startMs: Math.round((startAt || 0) * 1000), subUrl, matchRate: CFG.matchRate !== false, audioLang: (typeof MkAudioWant === 'function' ? MkAudioWant() : CFG.audioOnly) || '', headers: nativeHdr ? headers : undefined, ...tvx, ...(window.MkAudioRx ? MkAudioRx.open() : {}) })); } catch (e) { return false; } })();
+        const ok = (() => { try { return MKAndroid.play(JSON.stringify({ url: src, title: ctx.meta.name || '', sub: v ? `S${v.season} · E${v.episode}${v.name || v.title ? ` · ${v.name || v.title}` : ''}` : [yearOf(ctx.meta), stream._tel && stream._tel.res].filter(Boolean).join(' · '), startMs: Math.round((startAt || 0) * 1000), subUrl, matchRate: CFG.matchRate !== false, clock: CFG.clockShow || 'off', /* 3.2.6 tv clock */audioLang: (typeof MkAudioWant === 'function' ? MkAudioWant() : CFG.audioOnly) || '', headers: nativeHdr ? headers : undefined, ...tvx, ...(window.MkAudioRx ? MkAudioRx.open() : {}) })); } catch (e) { return false; } })();
         if (!ok) { TvPlayer.cur = null; lu.call(this, stream, startAt); return; }
         Loader.hide && Loader.hide();
       })();
@@ -19333,7 +19331,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.11.1 TV: no surprise keyboards, no focus jumping in Settings ----------------
-   Reported on Reddit (Android TV): "the focus jumping around and also the constant keyboard popups".
+   Reported by a user (Android TV): "the focus jumping around and also the constant keyboard popups".
    1. Every text box on TV stays closed until you press OK on it (TvType.guard, the 2.9.5 Addon Directory fix,
       now on every input): moving the remote past an API key field no longer opens the keyboard.
    2. Settings has two columns. The remote now stays in the column it is in: Up and Down never spill from the
@@ -19378,7 +19376,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.13.1 TV remote: side menu lane, Settings lanes ----------------
-   Reported on Reddit (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
+   Reported by a user (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
    and, in Settings › Plugins & themes, Down never reached the Add buttons.
    1. In the side menu, Up and Down walk the menu in order, from Search down to Settings at the bottom, and stop there.
    2. In the walkthrough, Up and Down scroll a step that is taller than the screen.
@@ -22280,7 +22278,7 @@ const MkvSubs = {
    - Trailers: Apple TV first or YouTube first, each falling back to the other.
    ===================================================================== */
 
-LOOKS.anime = { label: 'Anime', blurb: 'Early access. Crimson and violet night, sakura and Miko, our mascot.', l0: '#0e0616', lb: '#2a0d2c', li: '#fff0f6', la: '#ff2d55', meta: '#0e0616', early: true };
+LOOKS.anime = { label: 'Cel', blurb: 'Early access. Crimson and violet night, sakura and Miko, our mascot.', l0: '#0e0616', lb: '#2a0d2c', li: '#fff0f6', la: '#ff2d55', meta: '#0e0616', early: true };
 
 const AnimeLook = {
   on: () => document.documentElement.getAttribute('data-look') === 'anime',
@@ -22312,16 +22310,16 @@ const AnimeLook = {
     if (CFG.look === 'anime') applyAll();
     sync();
     // the Appearance grid has five looks now
-    const ap = secById('appearance'); if (ap) ap.intro = 'Five looks, all dark so nothing competes with the poster art. Anime is in early access. Your choice syncs to your account.';
+    const ap = secById('appearance'); if (ap) ap.intro = 'Six looks, all dark so nothing competes with the poster art. Cel is in early access. Your choice syncs to your account.';
     const lh = lookHTML; lookHTML = function () { return lh.apply(this, arguments).replace(/(<button[^>]*data-look="anime"[^>]*>[\s\S]*?<b>[\s\S]*?Anime)/, '$1<span class="lk-early">Early access</span>'); };
   },
   early(back) {
-    X8.layer('anEarly', { label: 'Anime look', icon: 'sparkles', eyebrow: 'Early access' });
+    X8.layer('anEarly', { label: 'Cel look', icon: 'sparkles', eyebrow: 'Early access' });
     const b = X8.body('anEarly');
     b.innerHTML = `<div class="an-early"><img src="anime/miko.svg" alt="Miko, the MKCinema mascot" width="120" height="142"><div>
-      <h3 class="x8-h">The Anime look is in early access</h3>
+      <h3 class="x8-h">The Cel look is in early access</h3>
       <p class="sub">It is new and may still have bugs${IS_TV ? ', especially on older TVs' : ''}. If anything looks wrong or feels slow, switch back here or any time in Settings › Appearance. Your other settings stay as they are.</p></div></div>
-      <div class="actions"><button class="btn btn-prime" type="button" data-nav id="anKeep"><i data-lucide="check"></i>Keep Anime</button><button class="btn btn-ghost" type="button" data-nav id="anBack"><i data-lucide="undo-2"></i>Switch back to ${esc((LOOKS[back] || LOOKS.noir).label)}</button></div>`;
+      <div class="actions"><button class="btn btn-prime" type="button" data-nav id="anKeep"><i data-lucide="check"></i>Keep Cel</button><button class="btn btn-ghost" type="button" data-nav id="anBack"><i data-lucide="undo-2"></i>Switch back to ${esc((LOOKS[back] || LOOKS.noir).label)}</button></div>`;
     icons(); X8.open('anEarly');
     $('#anKeep').onclick = () => X8.close('anEarly');
     $('#anBack').onclick = () => { X8.close('anEarly'); this.prev = back; setCfg('look', back); applyAll(); if (!$('#settings').hidden) renderSettingsBody(); toast(`${(LOOKS[back] || LOOKS.noir).label} is back`, 'ok'); };
@@ -24427,7 +24425,7 @@ const AnimeComic = {
     if (!full) $$('#anScene i').forEach((i) => { i.style.transform = ''; });
   },
   init() {
-    if (typeof LOOKS !== 'undefined' && LOOKS.anime) Object.assign(LOOKS.anime, { label: 'Anime', blurb: 'A manga night: comic panels, slash wipes, a new logo and Miko. Effects scale to your device.', l0: '#0a0410', lb: '#3a0d34', li: '#fff', la: '#ff2d55' });
+    if (typeof LOOKS !== 'undefined' && LOOKS.anime) Object.assign(LOOKS.anime, { label: 'Cel', blurb: 'A manga night: comic panels, slash wipes, a new logo and Miko. Effects scale to your device.', l0: '#0a0410', lb: '#3a0d34', li: '#fff', la: '#ff2d55' });
     this.parallax(); this.tilt();
     // the burst frame and the popped icons reach past the menu bar on purpose: measure the bar without them
     if (typeof DockFit !== 'undefined') { const o = DockFit.over.bind(DockFit); DockFit.over = function () { const de = document.documentElement; if (!AnimeComic.on()) return o(); de.classList.add('an-measure'); try { return o(); } finally { de.classList.remove('an-measure'); } }; }
@@ -26077,7 +26075,7 @@ const FromStremio = {
   html() {
     return `<div class="tw-sec fs-step"><span class="tw-kicker">Coming from Stremio?</span><h2 class="tw-h">Bring everything over</h2>
       <p class="tw-lede">Sign in with your Stremio account once and MKCinema copies your addons, library, Continue watching and watched episodes. Your password goes only to Stremio and is never saved.</p>
-      <ul class="fs-list">${[['users', 'Seats for the whole house, with PINs and kids seats'], ['layout-list', 'Hide, move and rename any Home row'], ['download', 'Downloads in the Android and Windows apps'], ['captions', 'Subtitles that sync themselves'], ['palette', 'Four looks and your own colour']].map(([i, t]) => `<li><i data-lucide="${i}"></i><span>${t}</span></li>`).join('')}</ul>
+      <ul class="fs-list">${[['users', 'Seats for the whole house, with PINs and kids seats'], ['layout-list', 'Hide, move and rename any Home row'], ['download', 'Downloads in the Android and Windows apps'], ['captions', 'Subtitles that sync themselves'], ['palette', 'Five looks and your own colour']].map(([i, t]) => `<li><i data-lucide="${i}"></i><span>${t}</span></li>`).join('')}</ul>
       <p class="fs-free">All free, forever. No plans, no ads.</p>
       <div class="inrow"><button class="btn btn-prime" type="button" data-nav data-fs-import><i data-lucide="download"></i>Import from Stremio</button></div>
       <p class="tour-note">New to all this? Press Next. You can import any time from Settings or the search bar.</p></div>`;
@@ -26135,6 +26133,10 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.3.0', date: '2026-11-29', items: [
+    ['new', 'A new look on every screen', 'Full-screen title pages with ratings, photos of the actors and the best stream found, a cleaner top menu, and on TVs one gold highlight that the page follows. The looks have new names: Marquee, Late Show, Front Row, Nitrate, Director\'s Cut and Cel. Your choice carries over.'],
+    ['better', 'Clearer wording in every language', 'Buttons and menus now read the way video apps say them.'],
+  ] },
   { v: '3.2.3', date: '2026-11-29', items: [
     ['better', 'Smoother playback', 'When a source can\'t start, MKCinema now explains why and keeps everything inside the app.'],
   ] },
@@ -28391,7 +28393,7 @@ const AppFont = {
   },
   html() {
     const cur = this.cur();
-    const card = ([id, f]) => `<button type="button" class="fnt-opt${id === cur ? ' on' : ''}" data-nav data-font="${id}" role="radio" aria-checked="${id === cur}"><span class="fs" style="font-family:${f.d}">Film night</span><span class="fb">${f.label}</span></button>`;
+    const card = ([id, f]) => `<button type="button" class="fnt-opt${id === cur ? ' on' : ''}" data-nav data-font="${id}" role="radio" aria-checked="${id === cur}"><span class="fs" translate="no" style="font-family:${f.d}">Film night</span><span class="fb" translate="no">${f.label}</span></button>`;
     const all = Object.entries(this.LIST), clean = all.filter(([, f]) => !f.bold), bold = all.filter(([, f]) => f.bold);
     return `<div class="fnt-box" role="radiogroup" aria-label="Font"><div class="fnt-grid">${clean.map(card).join('')}</div><p class="fnt-sub">Bold headings (your text stays easy to read)</p><div class="fnt-grid">${bold.map(card).join('')}</div></div>`;
   },
@@ -30508,7 +30510,7 @@ const Tour240 = {
     ];
   },
   also() {
-    return [IS_TV ? '' : 'Downloads in the Android and Windows apps', 'Plex and Jellyfin', IS_TV ? '' : 'Sharp upscaling', 'Couch match', 'Four looks'].filter(Boolean).join(' · ');
+    return [IS_TV ? '' : 'Downloads in the Android and Windows apps', 'Plex and Jellyfin', IS_TV ? '' : 'Sharp upscaling', 'Couch match', 'Six looks'].filter(Boolean).join(' · ');
   },
   welcome() {
     return `<div class="tw">
@@ -32377,7 +32379,7 @@ const AnimeSwitch = {
     }
     if (typeof Account !== 'undefined' && Account.schedule) Account.schedule();
     this.sync();
-    toast(v ? 'Anime look is on' : 'Anime look is off', 'ok');
+    toast(v ? 'Cel look is on' : 'Cel look is off', 'ok');
   },
   sync() {
     const on = this.on();
@@ -32385,7 +32387,7 @@ const AnimeSwitch = {
   },
   btnHTML() {
     const on = this.on();
-    return `<button type="button" class="chip an-lookbtn" data-nav role="switch" aria-checked="${on}" title="Give the whole app the Anime look"><i data-lucide="sparkles"></i>Anime look<span class="switch ${on ? 'on' : ''}" aria-hidden="true"></span></button>`;
+    return `<button type="button" class="chip an-lookbtn" data-nav role="switch" aria-checked="${on}" title="Give the whole app the Cel look"><i data-lucide="sparkles"></i>Cel look<span class="switch ${on ? 'on' : ''}" aria-hidden="true"></span></button>`;
   },
   init() {
     if (!LOOKS.anime) return;
@@ -32395,7 +32397,7 @@ const AnimeSwitch = {
       const rows = ap.rows;
       ap.rows = () => {
         const r = typeof rows === 'function' ? rows() : rows;
-        const row = { key: 'animeLookOn', label: 'Anime look', help: 'Comic panels, a new logo and Miko. Off returns to your colour.', type: 'toggle',
+        const row = { key: 'animeLookOn', label: 'Cel look', help: 'Comic panels, a new logo and Miko. Off returns to your colour.', type: 'toggle',
           get: () => this.on(),
           set: (v) => { this.set(v); if (!$('#settings').hidden) { renderSettingsBody(); if (IS_TV) { const s = $('#set-animeLookOn'); if (s) Nav.focus(s, true); } } } };
         const i = r.findIndex((d) => d && d.group === 'Theme');
@@ -32407,7 +32409,7 @@ const AnimeSwitch = {
     }
     // 2.91.3: the switch lives only in Settings › Appearance › Theme (no longer on the Anime page)
     CFG_HOOKS.push((k) => { if (k === 'look') setTimeout(() => this.sync(), 0); });
-    if (typeof COMMANDS !== 'undefined') COMMANDS.push({ label: 'Anime look on or off', icon: 'sparkles', run: () => this.set(!this.on()) });
+    if (typeof COMMANDS !== 'undefined') COMMANDS.push({ label: 'Cel look on or off', icon: 'sparkles', run: () => this.set(!this.on()) });
   },
 };
 try { AnimeSwitch.init(); } catch (e) { console.warn('[anime switch]', e); }
@@ -38285,7 +38287,7 @@ const TourDeep = {
         where: 'Live TV in the menu' },
       { id: 'anime', ch: 'discover', t: 'Anime', art: 'anime',
         lede: 'Its own section with Trending, Airing now, Most popular and Top rated, filled by your addons.',
-        pts: [['fast-forward', 'Skip openings and endings', 'With any addon, on every episode.'], ['refresh-ccw', 'AniList and MyAnimeList', 'Your progress updates as you watch.'], ['palette', 'The Anime look', 'Manga frames and Kitsune, an animated mascot. Switch it on right on the Anime page.']],
+        pts: [['fast-forward', 'Skip openings and endings', 'With any addon, on every episode.'], ['refresh-ccw', 'AniList and MyAnimeList', 'Your progress updates as you watch.'], ['palette', 'The Cel look', 'Manga frames and Kitsune, an animated mascot. Switch it on in Settings › Appearance › Theme.']],
         where: 'Anime in the menu' },
       { id: 'party', ch: 'together', t: 'Watch party', art: 'party',
         lede: 'Share a six-letter code and watch in sync, with chat, reactions and push-to-talk voice. The film dips while people talk.',
@@ -38332,7 +38334,7 @@ const TourDeep = {
         logos: [['plex', 'Plex'], ['jellyfin', 'Jellyfin'], ['emby', 'Emby']],
         where: 'Library › Downloads · Settings › Media servers' },
       { id: 'looks', ch: 'yours', t: 'Make it look like yours', art: 'looks',
-        lede: 'Dark looks and light ones, from Noir to Daylight, and a colour wheel that tints the whole app.',
+        lede: 'Dark looks from Marquee to Nitrate, your own Director\'s Cut, and a colour wheel that tints the whole app.',
         pts: [['type', 'Fonts and text size', 'Nine type styles, and a size that reads well from the sofa.'], ['languages', 'Twelve languages', 'From English and Español to हिन्दी, Tamil and Samoan.'], ['blocks', 'Plugins & themes', 'A reviewed, signed gallery. Every file is checked before it runs.']],
         where: 'Settings › Appearance' },
       { id: 'ambient', ch: 'yours', t: 'Your own Ambient Mode', art: 'ambient',
@@ -42649,7 +42651,7 @@ const PeakUp = {
     hookDone();
     const h = st.behaviorHints && st.behaviorHints.proxyHeaders && st.behaviorHints.proxyHeaders.request;
     let ok = false;
-    try { ok = MKAndroid.play(JSON.stringify({ url: st.url, title: meta.name || '', sub, startMs: 0, matchRate: CFG.matchRate !== false, audioLang: CFG.audioOnly || '', headers: h && Object.keys(h).length ? h : undefined, zap: !!(meta && meta._iptv), zapFlip: !!CFG.zapFlip, ...(window.MkAudioRx ? MkAudioRx.open() : {}) })); } catch (e) { ok = false; }
+    try { ok = MKAndroid.play(JSON.stringify({ url: st.url, title: meta.name || '', sub, startMs: 0, matchRate: CFG.matchRate !== false, audioLang: CFG.audioOnly || '', headers: h && Object.keys(h).length ? h : undefined, zap: !!(meta && meta._iptv), zapFlip: !!CFG.zapFlip, clock: CFG.clockShow || 'off', ...(window.MkAudioRx ? MkAudioRx.open() : {}) })); } catch (e) { ok = false; }
     if (ok) { natCur = { st, meta, sub }; natGen++; }
     return ok;
   };
@@ -50486,7 +50488,7 @@ const LayStudio = {
     standard: { n: 'Standard', look: 'noir', cards: 'm', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
     cinema: { n: 'Cinema', look: 'noir', cards: 'l', banner: 'full', focus: 'movies-first', menu: { tv: 'side', other: 'top' } },
     binge: { n: 'Binge', look: 'midnight', cards: 'm', banner: 'short', focus: 'series-first', menu: { tv: 'side', other: 'side' } },
-    family: { n: 'Family room', look: 'linen', cards: 'l', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
+    family: { n: 'Family room', look: 'sepia', cards: 'l', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
     minimal: { n: 'Minimal', look: 'noir', cards: 's', banner: 'off', focus: 'both', menu: { tv: 'side', other: 'side' } },
   },
   kind: () => (IS_TV ? 'tv' : 'other'),
@@ -54307,43 +54309,8 @@ const ListsMgr = {
 html.tv .smk-pin .qr-wrap{width:220px}
 html.tv .smk-code{font-size:44px}
 @media (prefers-reduced-motion:reduce){.smk-wait svg.lucide{animation:none}}
-html[data-look="daylight"]{color-scheme:light;--n000000:#f5f6f7;--n000000-c:245,246,247;--n03050a:#f0f0f2;--n03050a-c:240,240,242;--n040404:#f2f2f4;--n040404-c:242,242,244;--n050505:#f1f1f3;--n050505-c:241,241,243;--n070707:#eff0f1;--n070707-c:239,240,241;--n070708:#efeff1;--n070708-c:239,239,241;--n070910:#ebecee;--n070910-c:235,236,238;--n080809:#eeeef0;--n080809-c:238,238,240;--n08080a:#edeef0;--n08080a-c:237,238,240;--n08090c:#ecedef;--n08090c-c:236,237,239;--n09090a:#edeeef;--n09090a-c:237,238,239;--n0a0a0b:#ecedee;--n0a0a0b-c:236,237,238;--n0a0a0c:#ebecee;--n0a0a0c-c:235,236,238;--n0b0b0b:#ebecee;--n0b0b0b-c:235,236,238;--n0b0b0c:#ebecee;--n0b0b0c-c:235,236,238;--n0b0b0d:#eaebed;--n0b0b0d-c:234,235,237;--n0b0e18:#e5e7e9;--n0b0e18-c:229,231,233;--n0c0c0d:#eaebed;--n0c0c0d-c:234,235,237;--n0c0c0e:#eaeaec;--n0c0c0e-c:234,234,236;--n0c0c10:#e9eaec;--n0c0c10-c:233,234,236;--n0d0c0b:#eaebed;--n0d0c0b-c:234,235,237;--n0d0d0e:#e9eaec;--n0d0d0e-c:233,234,236;--n0d0d0f:#e9eaec;--n0d0d0f-c:233,234,236;--n0e0e10:#e8e9eb;--n0e0e10-c:232,233,235;--n111111:#e6e7e9;--n111111-c:230,231,233;--n111113:#e5e6e8;--n111113-c:229,230,232;--n111114:#e5e6e8;--n111114-c:229,230,232;--n121214:#e4e5e8;--n121214-c:228,229,232;--n121215:#e4e5e7;--n121215-c:228,229,231;--n141414:#e3e4e7;--n141414-c:227,228,231;--n141416:#e2e3e6;--n141416-c:226,227,230;--n141417:#e2e3e6;--n141417-c:226,227,230;--n151517:#e1e3e5;--n151517-c:225,227,229;--n17181c:#dee0e2;--n17181c-c:222,224,226;--n19191c:#dddfe2;--n19191c-c:221,223,226;--n1a0705:#e7e8ea;--n1a0705-c:231,232,234;--n1a1a1d:#dcdee1;--n1a1a1d-c:220,222,225;--n1c1c1f:#dadcdf;--n1c1c1f-c:218,220,223;--n1d1d20:#dadbde;--n1d1d20-c:218,219,222;--n1e1e20:#d9dbde;--n1e1e20-c:217,219,222;--n1f1f22:#d8d9dd;--n1f1f22-c:216,217,221;--n222226:#d5d6da;--n222226-c:213,214,218;--n26262a:#d1d3d7;--n26262a-c:209,211,215;--n26262b:#d0d2d6;--n26262b-c:208,210,214;--n2a2a2e:#cdcfd4;--n2a2a2e-c:205,207,212;--n2b2b30:#ccced3;--n2b2b30-c:204,206,211;--n2c2c30:#cbced2;--n2c2c30-c:203,206,210;--n3a3a3f:#bec1c7;--n3a3a3f-c:190,193,199;--n5f5f66:#9a9faa;--n5f5f66-c:154,159,170;--n6b6862:#6c5237;--n6b6862-c:108,82,55;--n6f6b65:#6c5237;--n6f6b65-c:108,82,55;--n78746c:#6c5237;--n78746c-c:108,82,55;--n7a7a82:#7e8697;--n7a7a82-c:126,134,151;--n8a8a93:#6e768b;--n8a8a93-c:110,118,139;--n8b8b92:#6e768b;--n8b8b92-c:110,118,139;--n8c867c:#6c5237;--n8c867c-c:108,82,55;--n8d8d93:#6c758a;--n8d8d93-c:108,117,138;--n8d8d95:#6b7489;--n8d8d95-c:107,116,137;--n8d8d96:#6b7488;--n8d8d96-c:107,116,136;--n8e8a83:#6c5238;--n8e8a83-c:108,82,56;--n9a968e:#70553a;--n9a968e-c:112,85,58;--n9a9aa2:#61697d;--n9a9aa2-c:97,105,125;--n9a9aa3:#60697d;--n9a9aa3-c:96,105,125;--na1a1aa:#5a6377;--na1a1aa-c:90,99,119;--na29e95:#73573b;--na29e95-c:115,87,59;--na9a59c:#765a3d;--na9a59c-c:118,90,61;--na9a9b0:#555d70;--na9a9b0-c:85,93,112;--na9a9b1:#545d70;--na9a9b1-c:84,93,112;--na9a9b2:#545c70;--na9a9b2-c:84,92,112;--nb4b4bb:#4c5466;--nb4b4bb-c:76,84,102;--nb4b4bc:#4c5366;--nb4b4bc-c:76,83,102;--nb8b8c0:#485062;--nb8b8c0-c:72,80,98;--nb9b5ad:#7d5e40;--nb9b5ad-c:125,94,64;--nb9b9c0:#485062;--nb9b9c0-c:72,80,98;--nbdb8ae:#7e5f41;--nbdb8ae-c:126,95,65;--nbdbdc5:#444c5e;--nbdbdc5-c:68,76,94;--nc0c0c8:#424a5b;--nc0c0c8-c:66,74,91;--nc2c2ca:#414859;--nc2c2ca-c:65,72,89;--nc4c4cb:#3f4758;--nc4c4cb-c:63,71,88;--nc9c4ba:#826343;--nc9c4ba-c:130,99,67;--nc9c5bd:#836344;--nc9c5bd-c:131,99,68;--nc9c9ce:#3d4354;--nc9c9ce-c:61,67,84;--nc9c9cf:#3c4353;--nc9c9cf-c:60,67,83;--nc9c9d0:#3c4353;--nc9c9d0-c:60,67,83;--nc9cfdd:#373d4c;--nc9cfdd-c:55,61,76;--ncbd5e1:#353b49;--ncbd5e1-c:53,59,73;--ncfc9bd:#846444;--ncfc9bd-c:132,100,68;--ncfcac0:#856544;--ncfcac0-c:133,101,68;--ncfccc5:#866545;--ncfccc5-c:134,101,69;--ncfcfd4:#383f4e;--ncfcfd4-c:56,63,78;--ncfcfd5:#383e4d;--ncfcfd5-c:56,62,77;--ncfd5e3:#333946;--ncfd5e3-c:51,57,70;--nd2d2d8:#363c4a;--nd2d2d8-c:54,60,74;--nd4d4d8:#353b49;--nd4d4d8-c:53,59,73;--nd4d4d9:#353b49;--nd4d4d9-c:53,59,73;--nd4d4da:#343a48;--nd4d4da-c:52,58,72;--nd6d6d9:#343a48;--nd6d6d9-c:52,58,72;--nd6d6da:#343947;--nd6d6da-c:52,57,71;--nd6d6db:#333947;--nd6d6db-c:51,57,71;--nd9d4c7:#886746;--nd9d4c7-c:136,103,70;--nd9d9dd:#313744;--nd9d9dd-c:49,55,68;--ndadae0:#303542;--ndadae0-c:48,53,66;--ndddddd:#303542;--ndddddd-c:48,53,66;--ne3dcc9:#8b6947;--ne3dcc9-c:139,105,71;--ne3e3e6:#2b2f3b;--ne3e3e6-c:43,47,59;--ne4e4e7:#2a2f3a;--ne4e4e7-c:42,47,58;--ne5e7eb:#282d37;--ne5e7eb-c:40,45,55;--ne6e6e9:#282d38;--ne6e6e9-c:40,45,56;--ne6e6ea:#282d37;--ne6e6ea-c:40,45,55;--ne8e3d8:#8f6c49;--ne8e3d8-c:143,108,73;--ne9e5dc:#906d4a;--ne9e5dc-c:144,109,74;--ne9e9ec:#262b35;--ne9e9ec-c:38,43,53;--nece6d6:#8f6c4a;--nece6d6-c:143,108,74;--neceae5:#282c37;--neceae5-c:40,44,55;--nececee:#242932;--nececee-c:36,41,50;--nececef:#242832;--nececef-c:36,40,50;--nefe9dc:#916e4b;--nefe9dc-c:145,110,75;--nf0eadc:#916e4b;--nf0eadc-c:145,110,75;--nf1f1f3:#21252d;--nf1f1f3-c:33,37,45;--nf2efe8:#94704c;--nf2efe8-c:148,112,76;--nf2f2f3:#21242d;--nf2f2f3-c:33,36,45;--nf2f2f4:#20242c;--nf2f2f4-c:32,36,44;--nf4f1ea:#94704c;--nf4f1ea-c:148,112,76;--nf4f2ec:#95714d;--nf4f2ec-c:149,113,77;--nf4f4f5:#1f232b;--nf4f4f5-c:31,35,43;--nf4f4f6:#1f222a;--nf4f4f6-c:31,34,42;--k000000:#f5f6f7;--k000000-c:245,246,247;--k080809:#eeeef0;--k080809-c:238,238,240;--k08080a:#edeef0;--k08080a-c:237,238,240;--k0a0410:#ecedef;--k0a0410-c:236,237,239;--k0a0a0b:#ecedee;--k0a0a0b-c:236,237,238;--k0a0a0c:#ebecee;--k0a0a0c-c:235,236,238;--k0b0309:#eff0f1;--k0b0309-c:239,240,241;--k0b0410:#ecedef;--k0b0410-c:236,237,239;--k0b0b0b:#ebecee;--k0b0b0b-c:235,236,238;--k0b0b0c:#ebecee;--k0b0b0c-c:235,236,238;--k0c040c:#eeeff0;--k0c040c-c:238,239,240;--k0c0c0e:#eaeaec;--k0c0c0e-c:234,234,236;--k0d0410:#ecedef;--k0d0410-c:236,237,239;--k0e0616:#e9eaec;--k0e0616-c:233,234,236;--k0e0e10:#e8e9eb;--k0e0e10-c:232,233,235;--k111111:#e6e7e9;--k111111-c:230,231,233;--k111114:#e5e6e8;--k111114-c:229,230,232;--k121212:#e5e6e8;--k121212-c:229,230,232;--k14050f:#eaebed;--k14050f-c:234,235,237;--k140818:#e7e8ea;--k140818-c:231,232,234;--k141414:#e3e4e7;--k141414-c:227,228,231;--k141416:#e2e3e6;--k141416-c:226,227,230;--k141417:#e2e3e6;--k141417-c:226,227,230;--k151517:#e1e3e5;--k151517-c:225,227,229;--k151518:#e1e2e5;--k151518-c:225,226,229;--k15161a:#e0e1e4;--k15161a-c:224,225,228;--k17120a:#e6e7ea;--k17120a-c:230,231,234;--k17181c:#dee0e2;--k17181c-c:222,224,226;--k1a0812:#e6e7e9;--k1a0812-c:230,231,233;--k1a1420:#dedfe2;--k1a1420-c:222,223,226;--k1a1a1d:#dcdee1;--k1a1a1d-c:220,222,225;--k1b1b1f:#dbdce0;--k1b1b1f-c:219,220,224;--k1c0816:#e5e6e8;--k1c0816-c:229,230,232;--k1f0f29:#dcdde0;--k1f0f29-c:220,221,224;--k22081a:#e2e3e6;--k22081a-c:226,227,230;--k222222:#d6d8dc;--k222222-c:214,216,220;--k23142e:#d7d9dc;--k23142e-c:215,217,220;--k251730:#d5d7da;--k251730-c:213,215,218;--k2e203a:#ccced3;--k2e203a-c:204,206,211;--k333333:#c7c9ce;--k333333-c:199,201,206;--k352842:#c5c7cd;--k352842-c:197,199,205;--k392c45:#c2c4ca;--k392c45-c:194,196,202;--k3a2d47:#c0c3c9;--k3a2d47-c:192,195,201;--k3a2e47:#c0c3c8;--k3a2e47-c:192,195,200;--k473c53:#b4b7be;--k473c53-c:180,183,190;--k60586b:#9ba0aa;--k60586b-c:155,160,170;--k676072:#9399a5;--k676072-c:147,153,165;--k72696d:#8f95a2;--k72696d-c:143,149,162;--k746e7d:#878e9c;--k746e7d-c:135,142,156;--k766b6f:#8c93a0;--k766b6f-c:140,147,160;--k787880:#808898;--k787880-c:128,136,152;--k7d7474:#6c5237;--k7d7474-c:108,82,55;--k7f7a89:#7a8394;--k7f7a89-c:122,131,148;--k807c8b:#788193;--k807c8b-c:120,129,147;--k9a9aa0:#616a7e;--k9a9aa0-c:97,106,126;--k9d9da6:#5e667a;--k9d9da6-c:94,102,122;--ka09ca4:#5f687c;--ka09ca4-c:95,104,124;--ka19892:#73573b;--ka19892-c:115,87,59;--ka19da4:#5f677b;--ka19da4-c:95,103,123;--ka29c98:#74583c;--ka29c98-c:116,88,60;--ka29ea5:#5e667a;--ka29ea5-c:94,102,122;--ka29ea7:#5d6579;--ka29ea7-c:93,101,121;--ka29ea8:#5c6579;--ka29ea8-c:92,101,121;--ka8a49c:#76593d;--ka8a49c-c:118,89,61;--ka9a9b2:#545c70;--ka9a9b2-c:84,92,112;--kaca5a1:#785b3e;--kaca5a1-c:120,91,62;--kaca9b1:#545d70;--kaca9b1-c:84,93,112;--kaca9b2:#545c70;--kaca9b2-c:84,92,112;--kb2aeb8:#50586b;--kb2aeb8-c:80,88,107;--kb3aca7:#7a5d3f;--kb3aca7-c:122,93,63;--kb8b2ad:#7d5e40;--kb8b2ad-c:125,94,64;--kb8b4bd:#4b5366;--kb8b4bd-c:75,83,102;--kb8b5bb:#4c5366;--kb8b5bb-c:76,83,102;--kb8b5bd:#4b5365;--kb8b5bd-c:75,83,101;--kb8b5be:#4a5265;--kb8b5be-c:74,82,101;--kb8b5bf:#4a5264;--kb8b5bf-c:74,82,100;--kc2bec6:#444b5d;--kc2bec6-c:68,75,93;--kc5c1ca:#41485a;--kc5c1ca-c:65,72,90;--kc6bfba:#826243;--kc6bfba-c:130,98,67;--kc6c2c8:#41495a;--kc6c2c8-c:65,73,90;--kc6c2ca:#414859;--kc6c2ca-c:65,72,89;--kc9c1bb:#836343;--kc9c1bb-c:131,99,67;--kc9c5cc:#3f4657;--kc9c5cc-c:63,70,87;--kc9c5ce:#3e4556;--kc9c5ce-c:62,69,86;--kc9c9cf:#3c4353;--kc9c9cf-c:60,67,83;--kc9ccd3:#3b4151;--kc9ccd3-c:59,65,81;--kcbc8d1:#3c4353;--kcbc8d1-c:60,67,83;--kcdcad2:#3b4151;--kcdcad2-c:59,65,81;--kceced4:#393f4e;--kceced4-c:57,63,78;--kcfc9bd:#846444;--kcfc9bd-c:132,100,68;--kcfcbd3:#3a4150;--kcfcbd3-c:58,65,80;--kcfcfd4:#383f4e;--kcfcfd4-c:56,63,78;--kd2d2d8:#363c4a;--kd2d2d8-c:54,60,74;--kd3cbc5:#876645;--kd3cbc5-c:135,102,69;--kd3ccc8:#876646;--kd3ccc8-c:135,102,70;--kd3cfd6:#383e4d;--kd3cfd6-c:56,62,77;--kd3cfd7:#373d4c;--kd3cfd7-c:55,61,76;--kd3d4e2:#323745;--kd3d4e2-c:50,55,69;--kd4d9e5:#303643;--kd4d9e5-c:48,54,67;--kd8cfc8:#886746;--kd8cfc8-c:136,103,70;--kd8d0ca:#896846;--kd8d0ca-c:137,104,70;--kd8d2ce:#896847;--kd8d2ce-c:137,104,71;--kd8d4da:#343a48;--kd8d4da-c:52,58,72;--kd8d4db:#343a48;--kd8d4db-c:52,58,72;--kd8d9e7:#2e3340;--kd8d9e7-c:46,51,64;--kd9d4c7:#886746;--kd9d4c7-c:136,103,70;--kdad7de:#323745;--kdad7de-c:50,55,69;--kdcd8de:#313744;--kdcd8de-c:49,55,68;--kdcd8df:#313744;--kdcd8df-c:49,55,68;--kdddadf:#303643;--kdddadf-c:48,54,67;--kdddae1:#303542;--kdddae1-c:48,53,66;--ke0d8d0:#8b6a48;--ke0d8d0-c:139,106,72;--ke0dce2:#2f3440;--ke0dce2-c:47,52,64;--ke1dde4:#2d333f;--ke1dde4-c:45,51,63;--ke3e0e2:#2d323e;--ke3e0e2-c:45,50,62;--ke5e6f3:#252933;--ke5e6f3-c:37,41,51;--ke6e6e8:#292d38;--ke6e6e8-c:41,45,56;--ke8dfd1:#8d6b49;--ke8dfd1-c:141,107,73;--ke8e3d6:#8e6c49;--ke8e3d6-c:142,108,73;--ke8e3d8:#8f6c49;--ke8e3d8-c:143,108,73;--ke8e5e9:#292d38;--ke8e5e9-c:41,45,56;--ke9dff2:#282c37;--ke9dff2-c:40,44,55;--ke9e5ea:#282d38;--ke9e5ea-c:40,45,56;--keae8ed:#262b35;--keae8ed-c:38,43,53;--kebe7ec:#272b36;--kebe7ec-c:39,43,54;--kebe7ed:#272b35;--kebe7ed-c:39,43,53;--kece5de:#916e4a;--kece5de-c:145,110,74;--kece8df:#916e4b;--kece8df-c:145,110,75;--keceae5:#282c37;--keceae5-c:40,44,55;--kececee:#242932;--kececee-c:36,41,50;--kede6e1:#916e4b;--kede6e1-c:145,110,75;--kedeaee:#252933;--kedeaee-c:37,41,51;--kededf7:#21252d;--kededf7-c:33,37,45;--kefe7dc:#916e4b;--kefe7dc-c:145,110,75;--kefeae8:#262a34;--kefeae8-c:38,42,52;--kefecf0:#242831;--kefecf0-c:36,40,49;--kefecf1:#232731;--kefecf1-c:35,39,49;--kf0f0f2:#22252e;--kf0f0f2-c:34,37,46;--kf2eae1:#926f4b;--kf2eae1-c:146,111,75;--kf2efe8:#94704c;--kf2efe8-c:148,112,76;--kf2f2f3:#21242d;--kf2f2f3-c:33,36,45;--kf3eae1:#936f4b;--kf3eae1-c:147,111,75;--kf3efe7:#94704c;--kf3efe7-c:148,112,76;--kf4eeeb:#95714d;--kf4eeeb-c:149,113,77;--kf4f0f4:#21252d;--kf4f0f4-c:33,37,45;--kf4f1ea:#94704c;--kf4f1ea-c:148,112,76;--kf4f1f4:#21242d;--kf4f1f4-c:33,36,45;--kf4f1f5:#20242c;--kf4f1f5-c:32,36,44;--kf6f0ed:#95714d;--kf6f0ed-c:149,113,77;--kf6f1ee:#96714d;--kf6f1ee-c:150,113,77;--kf6f3f6:#1f232b;--kf6f3f6-c:31,35,43;--kf6f6f8:#1d2128;--kf6f6f8-c:29,33,40;--kfafafa:#1b1e25;--kfafafa-c:27,30,37;--kfbfbfb:#1a1d25;--kfbfbfb-c:26,29,37;--kfff4f8:#1c1f26;--kfff4f8-c:28,31,38;--kffffff:#181a21;--kffffff-c:24,26,33}
-html[data-look="linen"]{color-scheme:light;--n000000:#f5f2ec;--n000000-c:245,242,236;--n03050a:#f2eee5;--n03050a-c:242,238,229;--n040404:#f3f0e8;--n040404-c:243,240,232;--n050505:#f3efe7;--n050505-c:243,239,231;--n070707:#f2ede5;--n070707-c:242,237,229;--n070708:#f1ede4;--n070708-c:241,237,228;--n070910:#efeae0;--n070910-c:239,234,224;--n080809:#f1ece3;--n080809-c:241,236,227;--n08080a:#f0ece3;--n08080a-c:240,236,227;--n08090c:#f0ebe2;--n08090c-c:240,235,226;--n09090a:#f0ece2;--n09090a-c:240,236,226;--n0a0a0b:#f0ebe1;--n0a0a0b-c:240,235,225;--n0a0a0c:#efeae1;--n0a0a0c-c:239,234,225;--n0b0b0b:#efeae1;--n0b0b0b-c:239,234,225;--n0b0b0c:#efeae0;--n0b0b0c-c:239,234,224;--n0b0b0d:#efeae0;--n0b0b0d-c:239,234,224;--n0b0e18:#ece6da;--n0b0e18-c:236,230,218;--n0c0c0d:#efe9df;--n0c0c0d-c:239,233,223;--n0c0c0e:#eee9df;--n0c0c0e-c:238,233,223;--n0c0c10:#eee8dd;--n0c0c10-c:238,232,221;--n0d0c0b:#efeae0;--n0d0c0b-c:239,234,224;--n0d0d0e:#eee9de;--n0d0d0e-c:238,233,222;--n0d0d0f:#eee8dd;--n0d0d0f-c:238,232,221;--n0e0e10:#ede8dc;--n0e0e10-c:237,232,220;--n111111:#ece6da;--n111111-c:236,230,218;--n111113:#ebe5d9;--n111113-c:235,229,217;--n111114:#ebe5d9;--n111114-c:235,229,217;--n121214:#ebe5d8;--n121214-c:235,229,216;--n121215:#ebe4d8;--n121215-c:235,228,216;--n141414:#eae4d7;--n141414-c:234,228,215;--n141416:#eae3d6;--n141416-c:234,227,214;--n141417:#eae3d5;--n141417-c:234,227,213;--n151517:#e9e2d5;--n151517-c:233,226,213;--n17181c:#e7e0d1;--n17181c-c:231,224,209;--n19191c:#e7dfd0;--n19191c-c:231,223,208;--n1a0705:#ede7dc;--n1a0705-c:237,231,220;--n1a1a1d:#e6decf;--n1a1a1d-c:230,222,207;--n1c1c1f:#e5ddcd;--n1c1c1f-c:229,221,205;--n1d1d20:#e5dccc;--n1d1d20-c:229,220,204;--n1e1e20:#e4dccb;--n1e1e20-c:228,220,203;--n1f1f22:#e3dbca;--n1f1f22-c:227,219,202;--n222226:#e2d8c6;--n222226-c:226,216,198;--n26262a:#dfd5c1;--n26262a-c:223,213,193;--n26262b:#dfd5c1;--n26262b-c:223,213,193;--n2a2a2e:#ddd2bd;--n2a2a2e-c:221,210,189;--n2b2b30:#dcd1bc;--n2b2b30-c:220,209,188;--n2c2c30:#dcd1bb;--n2c2c30-c:220,209,187;--n3a3a3f:#d4c6ab;--n3a3a3f-c:212,198,171;--n5f5f66:#bdaa84;--n5f5f66-c:189,170,132;--n6b6862:#704529;--n6b6862-c:112,69,41;--n6f6b65:#704529;--n6f6b65-c:112,69,41;--n78746c:#704529;--n78746c-c:112,69,41;--n7a7a82:#ab956a;--n7a7a82-c:171,149,106;--n8a8a93:#9e765b;--n8a8a93-c:158,118,91;--n8b8b92:#9e765b;--n8b8b92-c:158,118,91;--n8c867c:#704529;--n8c867c-c:112,69,41;--n8d8d93:#9d755b;--n8d8d93-c:157,117,91;--n8d8d95:#9b745a;--n8d8d95-c:155,116,90;--n8d8d96:#9b745a;--n8d8d96-c:155,116,90;--n8e8a83:#704629;--n8e8a83-c:112,70,41;--n9a968e:#75492b;--n9a968e-c:117,73,43;--n9a9aa2:#8d6a54;--n9a9aa2-c:141,106,84;--n9a9aa3:#8c6a53;--n9a9aa3-c:140,106,83;--na1a1aa:#856550;--na1a1aa-c:133,101,80;--na29e95:#784b2c;--na29e95-c:120,75,44;--na9a59c:#7b4d2e;--na9a59c-c:123,77,46;--na9a9b0:#7d604c;--na9a9b0-c:125,96,76;--na9a9b1:#7c5f4c;--na9a9b1-c:124,95,76;--na9a9b2:#7c5f4b;--na9a9b2-c:124,95,75;--nb4b4bb:#715746;--nb4b4bb-c:113,87,70;--nb4b4bc:#705746;--nb4b4bc-c:112,87,70;--nb8b8c0:#6c5443;--nb8b8c0-c:108,84,67;--nb9b5ad:#835130;--nb9b5ad-c:131,81,48;--nb9b9c0:#6b5343;--nb9b9c0-c:107,83,67;--nbdb8ae:#845231;--nbdb8ae-c:132,82,49;--nbdbdc5:#675041;--nbdbdc5-c:103,80,65;--nc0c0c8:#634e3f;--nc0c0c8-c:99,78,63;--nc2c2ca:#614c3e;--nc2c2ca-c:97,76,62;--nc4c4cb:#604b3d;--nc4c4cb-c:96,75,61;--nc9c4ba:#895533;--nc9c4ba-c:137,85,51;--nc9c5bd:#8a5633;--nc9c5bd-c:138,86,51;--nc9c9ce:#5c483b;--nc9c9ce-c:92,72,59;--nc9c9cf:#5b473a;--nc9c9cf-c:91,71,58;--nc9c9d0:#5b473a;--nc9c9d0-c:91,71,58;--nc9cfdd:#544236;--nc9cfdd-c:84,66,54;--ncbd5e1:#514034;--ncbd5e1-c:81,64,52;--ncfc9bd:#8b5633;--ncfc9bd-c:139,86,51;--ncfcac0:#8c5734;--ncfcac0-c:140,87,52;--ncfccc5:#8d5734;--ncfccc5-c:141,87,52;--ncfcfd4:#564337;--ncfcfd4-c:86,67,55;--ncfcfd5:#554336;--ncfcfd5-c:85,67,54;--ncfd5e3:#4e3d32;--ncfd5e3-c:78,61,50;--nd2d2d8:#524035;--nd2d2d8-c:82,64,53;--nd4d4d8:#514034;--nd4d4d8-c:81,64,52;--nd4d4d9:#513f34;--nd4d4d9-c:81,63,52;--nd4d4da:#503f33;--nd4d4da-c:80,63,51;--nd6d6d9:#503e33;--nd6d6d9-c:80,62,51;--nd6d6da:#4f3e33;--nd6d6da-c:79,62,51;--nd6d6db:#4f3e32;--nd6d6db-c:79,62,50;--nd9d4c7:#8f5935;--nd9d4c7-c:143,89,53;--nd9d9dd:#4c3c31;--nd9d9dd-c:76,60,49;--ndadae0:#4a3a2f;--ndadae0-c:74,58,47;--ndddddd:#4a3a2f;--ndddddd-c:74,58,47;--ne3dcc9:#925b36;--ne3dcc9-c:146,91,54;--ne3e3e6:#43342b;--ne3e3e6-c:67,52,43;--ne4e4e7:#42342a;--ne4e4e7-c:66,52,42;--ne5e7eb:#3f3228;--ne5e7eb-c:63,50,40;--ne6e6e9:#403229;--ne6e6e9-c:64,50,41;--ne6e6ea:#3f3228;--ne6e6ea-c:63,50,40;--ne8e3d8:#965d38;--ne8e3d8-c:150,93,56;--ne9e5dc:#975e38;--ne9e5dc-c:151,94,56;--ne9e9ec:#3d3027;--ne9e9ec-c:61,48,39;--nece6d6:#975e38;--nece6d6-c:151,94,56;--neceae5:#3f3128;--neceae5-c:63,49,40;--nececee:#3a2e25;--nececee-c:58,46,37;--nececef:#3a2d25;--nececef-c:58,45,37;--nefe9dc:#995f38;--nefe9dc-c:153,95,56;--nf0eadc:#995f39;--nf0eadc-c:153,95,57;--nf1f1f3:#352a22;--nf1f1f3-c:53,42,34;--nf2efe8:#9c613a;--nf2efe8-c:156,97,58;--nf2f2f3:#352922;--nf2f2f3-c:53,41,34;--nf2f2f4:#342921;--nf2f2f4-c:52,41,33;--nf4f1ea:#9d623a;--nf4f1ea-c:157,98,58;--nf4f2ec:#9d623a;--nf4f2ec-c:157,98,58;--nf4f4f5:#332821;--nf4f4f5-c:51,40,33;--nf4f4f6:#322720;--nf4f4f6-c:50,39,32;--k000000:#f5f2ec;--k000000-c:245,242,236;--k080809:#f1ece3;--k080809-c:241,236,227;--k08080a:#f0ece3;--k08080a-c:240,236,227;--k0a0410:#f0ebe2;--k0a0410-c:240,235,226;--k0a0a0b:#f0ebe1;--k0a0a0b-c:240,235,225;--k0a0a0c:#efeae1;--k0a0a0c-c:239,234,225;--k0b0309:#f2ede5;--k0b0309-c:242,237,229;--k0b0410:#f0ebe2;--k0b0410-c:240,235,226;--k0b0b0b:#efeae1;--k0b0b0b-c:239,234,225;--k0b0b0c:#efeae0;--k0b0b0c-c:239,234,224;--k0c040c:#f1ede4;--k0c040c-c:241,237,228;--k0c0c0e:#eee9df;--k0c0c0e-c:238,233,223;--k0d0410:#f0ebe2;--k0d0410-c:240,235,226;--k0e0616:#eee8dd;--k0e0616-c:238,232,221;--k0e0e10:#ede8dc;--k0e0e10-c:237,232,220;--k111111:#ece6da;--k111111-c:236,230,218;--k111114:#ebe5d9;--k111114-c:235,229,217;--k121212:#ebe5d9;--k121212-c:235,229,217;--k14050f:#efe9df;--k14050f-c:239,233,223;--k140818:#ede7db;--k140818-c:237,231,219;--k141414:#eae4d7;--k141414-c:234,228,215;--k141416:#eae3d6;--k141416-c:234,227,214;--k141417:#eae3d5;--k141417-c:234,227,213;--k151517:#e9e2d5;--k151517-c:233,226,213;--k151518:#e9e2d4;--k151518-c:233,226,212;--k15161a:#e8e1d3;--k15161a-c:232,225,211;--k17120a:#ece6db;--k17120a-c:236,230,219;--k17181c:#e7e0d1;--k17181c-c:231,224,209;--k1a0812:#ece6da;--k1a0812-c:236,230,218;--k1a1420:#e7e0d1;--k1a1420-c:231,224,209;--k1a1a1d:#e6decf;--k1a1a1d-c:230,222,207;--k1b1b1f:#e5ddcd;--k1b1b1f-c:229,221,205;--k1c0816:#ebe5d9;--k1c0816-c:235,229,217;--k1f0f29:#e6dece;--k1f0f29-c:230,222,206;--k22081a:#eae3d6;--k22081a-c:234,227,214;--k222222:#e3dac8;--k222222-c:227,218,200;--k23142e:#e3dac9;--k23142e-c:227,218,201;--k251730:#e2d9c6;--k251730-c:226,217,198;--k2e203a:#ddd2bc;--k2e203a-c:221,210,188;--k333333:#d9cdb6;--k333333-c:217,205,182;--k352842:#d8ccb3;--k352842-c:216,204,179;--k392c45:#d6c9b0;--k392c45-c:214,201,176;--k3a2d47:#d5c8ae;--k3a2d47-c:213,200,174;--k3a2e47:#d5c8ae;--k3a2e47-c:213,200,174;--k473c53:#cebea0;--k473c53-c:206,190,160;--k60586b:#beab85;--k60586b-c:190,171,133;--k676072:#b9a57e;--k676072-c:185,165,126;--k72696d:#b6a279;--k72696d-c:182,162,121;--k746e7d:#b19c72;--k746e7d-c:177,156,114;--k766b6f:#b4a076;--k766b6f-c:180,160,118;--k787880:#ac976b;--k787880-c:172,151,107;--k7d7474:#704529;--k7d7474-c:112,69,41;--k7f7a89:#a99366;--k7f7a89-c:169,147,102;--k807c8b:#a79164;--k807c8b-c:167,145,100;--k9a9aa0:#8e6b54;--k9a9aa0-c:142,107,84;--k9d9da6:#896852;--k9d9da6-c:137,104,82;--ka09ca4:#8b6953;--ka09ca4-c:139,105,83;--ka19892:#774a2c;--ka19892-c:119,74,44;--ka19da4:#8a6952;--ka19da4-c:138,105,82;--ka29c98:#794b2d;--ka29c98-c:121,75,45;--ka29ea5:#896852;--ka29ea5-c:137,104,82;--ka29ea7:#886751;--ka29ea7-c:136,103,81;--ka29ea8:#876751;--ka29ea8-c:135,103,81;--ka8a49c:#7b4d2e;--ka8a49c-c:123,77,46;--ka9a9b2:#7c5f4b;--ka9a9b2-c:124,95,75;--kaca5a1:#7d4e2e;--kaca5a1-c:125,78,46;--kaca9b1:#7c5f4c;--kaca9b1-c:124,95,76;--kaca9b2:#7c5f4b;--kaca9b2-c:124,95,75;--kb2aeb8:#765b48;--kb2aeb8-c:118,91,72;--kb3aca7:#80502f;--kb3aca7-c:128,80,47;--kb8b2ad:#825130;--kb8b2ad-c:130,81,48;--kb8b4bd:#705645;--kb8b4bd-c:112,86,69;--kb8b5bb:#705746;--kb8b5bb-c:112,87,70;--kb8b5bd:#6f5645;--kb8b5bd-c:111,86,69;--kb8b5be:#6f5645;--kb8b5be-c:111,86,69;--kb8b5bf:#6e5545;--kb8b5bf-c:110,85,69;--kc2bec6:#664f40;--kc2bec6-c:102,79,64;--kc5c1ca:#624c3e;--kc5c1ca-c:98,76,62;--kc6bfba:#885532;--kc6bfba-c:136,85,50;--kc6c2c8:#624d3e;--kc6c2c8-c:98,77,62;--kc6c2ca:#614c3e;--kc6c2ca-c:97,76,62;--kc9c1bb:#895533;--kc9c1bb-c:137,85,51;--kc9c5cc:#5f4a3c;--kc9c5cc-c:95,74,60;--kc9c5ce:#5e493c;--kc9c5ce-c:94,73,60;--kc9c9cf:#5b473a;--kc9c9cf-c:91,71,58;--kc9ccd3:#594639;--kc9ccd3-c:89,70,57;--kcbc8d1:#5b473a;--kcbc8d1-c:91,71,58;--kcdcad2:#594639;--kcdcad2-c:89,70,57;--kceced4:#564437;--kceced4-c:86,68,55;--kcfc9bd:#8b5633;--kcfc9bd-c:139,86,51;--kcfcbd3:#584538;--kcfcbd3-c:88,69,56;--kcfcfd4:#564337;--kcfcfd4-c:86,67,55;--kd2d2d8:#524035;--kd2d2d8-c:82,64,53;--kd3cbc5:#8d5834;--kd3cbc5-c:141,88,52;--kd3ccc8:#8e5835;--kd3ccc8-c:142,88,53;--kd3cfd6:#554236;--kd3cfd6-c:85,66,54;--kd3cfd7:#544236;--kd3cfd7-c:84,66,54;--kd3d4e2:#4d3c31;--kd3d4e2-c:77,60,49;--kd4d9e5:#4b3b30;--kd4d9e5-c:75,59,48;--kd8cfc8:#8f5935;--kd8cfc8-c:143,89,53;--kd8d0ca:#905935;--kd8d0ca-c:144,89,53;--kd8d2ce:#915a35;--kd8d2ce-c:145,90,53;--kd8d4da:#503f33;--kd8d4da-c:80,63,51;--kd8d4db:#503e33;--kd8d4db-c:80,62,51;--kd8d9e7:#48382e;--kd8d9e7-c:72,56,46;--kd9d4c7:#8f5935;--kd9d4c7-c:143,89,53;--kdad7de:#4d3c31;--kdad7de-c:77,60,49;--kdcd8de:#4c3c31;--kdcd8de-c:76,60,49;--kdcd8df:#4c3b30;--kdcd8df-c:76,59,48;--kdddadf:#4b3b30;--kdddadf-c:75,59,48;--kdddae1:#4a3a2f;--kdddae1-c:74,58,47;--ke0d8d0:#935b36;--ke0d8d0-c:147,91,54;--ke0dce2:#48392e;--ke0dce2-c:72,57,46;--ke1dde4:#47372d;--ke1dde4-c:71,55,45;--ke3e0e2:#46372d;--ke3e0e2-c:70,55,45;--ke5e6f3:#3b2e26;--ke5e6f3-c:59,46,38;--ke6e6e8:#403229;--ke6e6e8-c:64,50,41;--ke8dfd1:#955c37;--ke8dfd1-c:149,92,55;--ke8e3d6:#965d37;--ke8e3d6-c:150,93,55;--ke8e3d8:#965d38;--ke8e3d8-c:150,93,56;--ke8e5e9:#403229;--ke8e5e9-c:64,50,41;--ke9dff2:#3f3128;--ke9dff2-c:63,49,40;--ke9e5ea:#403229;--ke9e5ea-c:64,50,41;--keae8ed:#3d3027;--keae8ed-c:61,48,39;--kebe7ec:#3e3028;--kebe7ec-c:62,48,40;--kebe7ed:#3d3027;--kebe7ed-c:61,48,39;--kece5de:#985f38;--kece5de-c:152,95,56;--kece8df:#995f38;--kece8df-c:153,95,56;--keceae5:#3f3128;--keceae5-c:63,49,40;--kececee:#3a2e25;--kececee-c:58,46,37;--kede6e1:#995f39;--kede6e1-c:153,95,57;--kedeaee:#3b2e26;--kedeaee-c:59,46,38;--kededf7:#352a22;--kededf7-c:53,42,34;--kefe7dc:#995f38;--kefe7dc-c:153,95,56;--kefeae8:#3c2f26;--kefeae8-c:60,47,38;--kefecf0:#392d25;--kefecf0-c:57,45,37;--kefecf1:#392d24;--kefecf1-c:57,45,36;--kf0f0f2:#362b23;--kf0f0f2-c:54,43,35;--kf2eae1:#9a6039;--kf2eae1-c:154,96,57;--kf2efe8:#9c613a;--kf2efe8-c:156,97,58;--kf2f2f3:#352922;--kf2f2f3-c:53,41,34;--kf3eae1:#9b6039;--kf3eae1-c:155,96,57;--kf3efe7:#9c613a;--kf3efe7-c:156,97,58;--kf4eeeb:#9d623a;--kf4eeeb-c:157,98,58;--kf4f0f4:#352a22;--kf4f0f4-c:53,42,34;--kf4f1ea:#9d623a;--kf4f1ea-c:157,98,58;--kf4f1f4:#352922;--kf4f1f4-c:53,41,34;--kf4f1f5:#342921;--kf4f1f5-c:52,41,33;--kf6f0ed:#9e623a;--kf6f0ed-c:158,98,58;--kf6f1ee:#9e623a;--kf6f1ee-c:158,98,58;--kf6f3f6:#332821;--kf6f3f6-c:51,40,33;--kf6f6f8:#30261f;--kf6f6f8-c:48,38,31;--kfafafa:#2d241d;--kfafafa-c:45,36,29;--kfbfbfb:#2c231c;--kfbfbfb-c:44,35,28;--kfff4f8:#2e241d;--kfff4f8-c:46,36,29;--kffffff:#28201a;--kffffff-c:40,32,26}
-html[data-look="daylight"] #player,html[data-look="daylight"] #trailer,html[data-look="daylight"] #hero,html[data-look="daylight"] .d-hero,html[data-look="daylight"] .qr-wrap,html[data-look="daylight"] .net-tile,html[data-look="linen"] #player,html[data-look="linen"] #trailer,html[data-look="linen"] #hero,html[data-look="linen"] .d-hero,html[data-look="linen"] .qr-wrap,html[data-look="linen"] .net-tile{color-scheme:dark;color:var(--ink);--n000000:initial;--n000000-c:initial;--n03050a:initial;--n03050a-c:initial;--n040404:initial;--n040404-c:initial;--n050505:initial;--n050505-c:initial;--n070707:initial;--n070707-c:initial;--n070708:initial;--n070708-c:initial;--n070910:initial;--n070910-c:initial;--n080809:initial;--n080809-c:initial;--n08080a:initial;--n08080a-c:initial;--n08090c:initial;--n08090c-c:initial;--n09090a:initial;--n09090a-c:initial;--n0a0a0b:initial;--n0a0a0b-c:initial;--n0a0a0c:initial;--n0a0a0c-c:initial;--n0b0b0b:initial;--n0b0b0b-c:initial;--n0b0b0c:initial;--n0b0b0c-c:initial;--n0b0b0d:initial;--n0b0b0d-c:initial;--n0b0e18:initial;--n0b0e18-c:initial;--n0c0c0d:initial;--n0c0c0d-c:initial;--n0c0c0e:initial;--n0c0c0e-c:initial;--n0c0c10:initial;--n0c0c10-c:initial;--n0d0c0b:initial;--n0d0c0b-c:initial;--n0d0d0e:initial;--n0d0d0e-c:initial;--n0d0d0f:initial;--n0d0d0f-c:initial;--n0e0e10:initial;--n0e0e10-c:initial;--n111111:initial;--n111111-c:initial;--n111113:initial;--n111113-c:initial;--n111114:initial;--n111114-c:initial;--n121214:initial;--n121214-c:initial;--n121215:initial;--n121215-c:initial;--n141414:initial;--n141414-c:initial;--n141416:initial;--n141416-c:initial;--n141417:initial;--n141417-c:initial;--n151517:initial;--n151517-c:initial;--n17181c:initial;--n17181c-c:initial;--n19191c:initial;--n19191c-c:initial;--n1a0705:initial;--n1a0705-c:initial;--n1a1a1d:initial;--n1a1a1d-c:initial;--n1c1c1f:initial;--n1c1c1f-c:initial;--n1d1d20:initial;--n1d1d20-c:initial;--n1e1e20:initial;--n1e1e20-c:initial;--n1f1f22:initial;--n1f1f22-c:initial;--n222226:initial;--n222226-c:initial;--n26262a:initial;--n26262a-c:initial;--n26262b:initial;--n26262b-c:initial;--n2a2a2e:initial;--n2a2a2e-c:initial;--n2b2b30:initial;--n2b2b30-c:initial;--n2c2c30:initial;--n2c2c30-c:initial;--n3a3a3f:initial;--n3a3a3f-c:initial;--n5f5f66:initial;--n5f5f66-c:initial;--n6b6862:initial;--n6b6862-c:initial;--n6f6b65:initial;--n6f6b65-c:initial;--n78746c:initial;--n78746c-c:initial;--n7a7a82:initial;--n7a7a82-c:initial;--n8a8a93:initial;--n8a8a93-c:initial;--n8b8b92:initial;--n8b8b92-c:initial;--n8c867c:initial;--n8c867c-c:initial;--n8d8d93:initial;--n8d8d93-c:initial;--n8d8d95:initial;--n8d8d95-c:initial;--n8d8d96:initial;--n8d8d96-c:initial;--n8e8a83:initial;--n8e8a83-c:initial;--n9a968e:initial;--n9a968e-c:initial;--n9a9aa2:initial;--n9a9aa2-c:initial;--n9a9aa3:initial;--n9a9aa3-c:initial;--na1a1aa:initial;--na1a1aa-c:initial;--na29e95:initial;--na29e95-c:initial;--na9a59c:initial;--na9a59c-c:initial;--na9a9b0:initial;--na9a9b0-c:initial;--na9a9b1:initial;--na9a9b1-c:initial;--na9a9b2:initial;--na9a9b2-c:initial;--nb4b4bb:initial;--nb4b4bb-c:initial;--nb4b4bc:initial;--nb4b4bc-c:initial;--nb8b8c0:initial;--nb8b8c0-c:initial;--nb9b5ad:initial;--nb9b5ad-c:initial;--nb9b9c0:initial;--nb9b9c0-c:initial;--nbdb8ae:initial;--nbdb8ae-c:initial;--nbdbdc5:initial;--nbdbdc5-c:initial;--nc0c0c8:initial;--nc0c0c8-c:initial;--nc2c2ca:initial;--nc2c2ca-c:initial;--nc4c4cb:initial;--nc4c4cb-c:initial;--nc9c4ba:initial;--nc9c4ba-c:initial;--nc9c5bd:initial;--nc9c5bd-c:initial;--nc9c9ce:initial;--nc9c9ce-c:initial;--nc9c9cf:initial;--nc9c9cf-c:initial;--nc9c9d0:initial;--nc9c9d0-c:initial;--nc9cfdd:initial;--nc9cfdd-c:initial;--ncbd5e1:initial;--ncbd5e1-c:initial;--ncfc9bd:initial;--ncfc9bd-c:initial;--ncfcac0:initial;--ncfcac0-c:initial;--ncfccc5:initial;--ncfccc5-c:initial;--ncfcfd4:initial;--ncfcfd4-c:initial;--ncfcfd5:initial;--ncfcfd5-c:initial;--ncfd5e3:initial;--ncfd5e3-c:initial;--nd2d2d8:initial;--nd2d2d8-c:initial;--nd4d4d8:initial;--nd4d4d8-c:initial;--nd4d4d9:initial;--nd4d4d9-c:initial;--nd4d4da:initial;--nd4d4da-c:initial;--nd6d6d9:initial;--nd6d6d9-c:initial;--nd6d6da:initial;--nd6d6da-c:initial;--nd6d6db:initial;--nd6d6db-c:initial;--nd9d4c7:initial;--nd9d4c7-c:initial;--nd9d9dd:initial;--nd9d9dd-c:initial;--ndadae0:initial;--ndadae0-c:initial;--ndddddd:initial;--ndddddd-c:initial;--ne3dcc9:initial;--ne3dcc9-c:initial;--ne3e3e6:initial;--ne3e3e6-c:initial;--ne4e4e7:initial;--ne4e4e7-c:initial;--ne5e7eb:initial;--ne5e7eb-c:initial;--ne6e6e9:initial;--ne6e6e9-c:initial;--ne6e6ea:initial;--ne6e6ea-c:initial;--ne8e3d8:initial;--ne8e3d8-c:initial;--ne9e5dc:initial;--ne9e5dc-c:initial;--ne9e9ec:initial;--ne9e9ec-c:initial;--nece6d6:initial;--nece6d6-c:initial;--neceae5:initial;--neceae5-c:initial;--nececee:initial;--nececee-c:initial;--nececef:initial;--nececef-c:initial;--nefe9dc:initial;--nefe9dc-c:initial;--nf0eadc:initial;--nf0eadc-c:initial;--nf1f1f3:initial;--nf1f1f3-c:initial;--nf2efe8:initial;--nf2efe8-c:initial;--nf2f2f3:initial;--nf2f2f3-c:initial;--nf2f2f4:initial;--nf2f2f4-c:initial;--nf4f1ea:initial;--nf4f1ea-c:initial;--nf4f2ec:initial;--nf4f2ec-c:initial;--nf4f4f5:initial;--nf4f4f5-c:initial;--nf4f4f6:initial;--nf4f4f6-c:initial;--k000000:initial;--k000000-c:initial;--k080809:initial;--k080809-c:initial;--k08080a:initial;--k08080a-c:initial;--k0a0410:initial;--k0a0410-c:initial;--k0a0a0b:initial;--k0a0a0b-c:initial;--k0a0a0c:initial;--k0a0a0c-c:initial;--k0b0309:initial;--k0b0309-c:initial;--k0b0410:initial;--k0b0410-c:initial;--k0b0b0b:initial;--k0b0b0b-c:initial;--k0b0b0c:initial;--k0b0b0c-c:initial;--k0c040c:initial;--k0c040c-c:initial;--k0c0c0e:initial;--k0c0c0e-c:initial;--k0d0410:initial;--k0d0410-c:initial;--k0e0616:initial;--k0e0616-c:initial;--k0e0e10:initial;--k0e0e10-c:initial;--k111111:initial;--k111111-c:initial;--k111114:initial;--k111114-c:initial;--k121212:initial;--k121212-c:initial;--k14050f:initial;--k14050f-c:initial;--k140818:initial;--k140818-c:initial;--k141414:initial;--k141414-c:initial;--k141416:initial;--k141416-c:initial;--k141417:initial;--k141417-c:initial;--k151517:initial;--k151517-c:initial;--k151518:initial;--k151518-c:initial;--k15161a:initial;--k15161a-c:initial;--k17120a:initial;--k17120a-c:initial;--k17181c:initial;--k17181c-c:initial;--k1a0812:initial;--k1a0812-c:initial;--k1a1420:initial;--k1a1420-c:initial;--k1a1a1d:initial;--k1a1a1d-c:initial;--k1b1b1f:initial;--k1b1b1f-c:initial;--k1c0816:initial;--k1c0816-c:initial;--k1f0f29:initial;--k1f0f29-c:initial;--k22081a:initial;--k22081a-c:initial;--k222222:initial;--k222222-c:initial;--k23142e:initial;--k23142e-c:initial;--k251730:initial;--k251730-c:initial;--k2e203a:initial;--k2e203a-c:initial;--k333333:initial;--k333333-c:initial;--k352842:initial;--k352842-c:initial;--k392c45:initial;--k392c45-c:initial;--k3a2d47:initial;--k3a2d47-c:initial;--k3a2e47:initial;--k3a2e47-c:initial;--k473c53:initial;--k473c53-c:initial;--k60586b:initial;--k60586b-c:initial;--k676072:initial;--k676072-c:initial;--k72696d:initial;--k72696d-c:initial;--k746e7d:initial;--k746e7d-c:initial;--k766b6f:initial;--k766b6f-c:initial;--k787880:initial;--k787880-c:initial;--k7d7474:initial;--k7d7474-c:initial;--k7f7a89:initial;--k7f7a89-c:initial;--k807c8b:initial;--k807c8b-c:initial;--k9a9aa0:initial;--k9a9aa0-c:initial;--k9d9da6:initial;--k9d9da6-c:initial;--ka09ca4:initial;--ka09ca4-c:initial;--ka19892:initial;--ka19892-c:initial;--ka19da4:initial;--ka19da4-c:initial;--ka29c98:initial;--ka29c98-c:initial;--ka29ea5:initial;--ka29ea5-c:initial;--ka29ea7:initial;--ka29ea7-c:initial;--ka29ea8:initial;--ka29ea8-c:initial;--ka8a49c:initial;--ka8a49c-c:initial;--ka9a9b2:initial;--ka9a9b2-c:initial;--kaca5a1:initial;--kaca5a1-c:initial;--kaca9b1:initial;--kaca9b1-c:initial;--kaca9b2:initial;--kaca9b2-c:initial;--kb2aeb8:initial;--kb2aeb8-c:initial;--kb3aca7:initial;--kb3aca7-c:initial;--kb8b2ad:initial;--kb8b2ad-c:initial;--kb8b4bd:initial;--kb8b4bd-c:initial;--kb8b5bb:initial;--kb8b5bb-c:initial;--kb8b5bd:initial;--kb8b5bd-c:initial;--kb8b5be:initial;--kb8b5be-c:initial;--kb8b5bf:initial;--kb8b5bf-c:initial;--kc2bec6:initial;--kc2bec6-c:initial;--kc5c1ca:initial;--kc5c1ca-c:initial;--kc6bfba:initial;--kc6bfba-c:initial;--kc6c2c8:initial;--kc6c2c8-c:initial;--kc6c2ca:initial;--kc6c2ca-c:initial;--kc9c1bb:initial;--kc9c1bb-c:initial;--kc9c5cc:initial;--kc9c5cc-c:initial;--kc9c5ce:initial;--kc9c5ce-c:initial;--kc9c9cf:initial;--kc9c9cf-c:initial;--kc9ccd3:initial;--kc9ccd3-c:initial;--kcbc8d1:initial;--kcbc8d1-c:initial;--kcdcad2:initial;--kcdcad2-c:initial;--kceced4:initial;--kceced4-c:initial;--kcfc9bd:initial;--kcfc9bd-c:initial;--kcfcbd3:initial;--kcfcbd3-c:initial;--kcfcfd4:initial;--kcfcfd4-c:initial;--kd2d2d8:initial;--kd2d2d8-c:initial;--kd3cbc5:initial;--kd3cbc5-c:initial;--kd3ccc8:initial;--kd3ccc8-c:initial;--kd3cfd6:initial;--kd3cfd6-c:initial;--kd3cfd7:initial;--kd3cfd7-c:initial;--kd3d4e2:initial;--kd3d4e2-c:initial;--kd4d9e5:initial;--kd4d9e5-c:initial;--kd8cfc8:initial;--kd8cfc8-c:initial;--kd8d0ca:initial;--kd8d0ca-c:initial;--kd8d2ce:initial;--kd8d2ce-c:initial;--kd8d4da:initial;--kd8d4da-c:initial;--kd8d4db:initial;--kd8d4db-c:initial;--kd8d9e7:initial;--kd8d9e7-c:initial;--kd9d4c7:initial;--kd9d4c7-c:initial;--kdad7de:initial;--kdad7de-c:initial;--kdcd8de:initial;--kdcd8de-c:initial;--kdcd8df:initial;--kdcd8df-c:initial;--kdddadf:initial;--kdddadf-c:initial;--kdddae1:initial;--kdddae1-c:initial;--ke0d8d0:initial;--ke0d8d0-c:initial;--ke0dce2:initial;--ke0dce2-c:initial;--ke1dde4:initial;--ke1dde4-c:initial;--ke3e0e2:initial;--ke3e0e2-c:initial;--ke5e6f3:initial;--ke5e6f3-c:initial;--ke6e6e8:initial;--ke6e6e8-c:initial;--ke8dfd1:initial;--ke8dfd1-c:initial;--ke8e3d6:initial;--ke8e3d6-c:initial;--ke8e3d8:initial;--ke8e3d8-c:initial;--ke8e5e9:initial;--ke8e5e9-c:initial;--ke9dff2:initial;--ke9dff2-c:initial;--ke9e5ea:initial;--ke9e5ea-c:initial;--keae8ed:initial;--keae8ed-c:initial;--kebe7ec:initial;--kebe7ec-c:initial;--kebe7ed:initial;--kebe7ed-c:initial;--kece5de:initial;--kece5de-c:initial;--kece8df:initial;--kece8df-c:initial;--keceae5:initial;--keceae5-c:initial;--kececee:initial;--kececee-c:initial;--kede6e1:initial;--kede6e1-c:initial;--kedeaee:initial;--kedeaee-c:initial;--kededf7:initial;--kededf7-c:initial;--kefe7dc:initial;--kefe7dc-c:initial;--kefeae8:initial;--kefeae8-c:initial;--kefecf0:initial;--kefecf0-c:initial;--kefecf1:initial;--kefecf1-c:initial;--kf0f0f2:initial;--kf0f0f2-c:initial;--kf2eae1:initial;--kf2eae1-c:initial;--kf2efe8:initial;--kf2efe8-c:initial;--kf2f2f3:initial;--kf2f2f3-c:initial;--kf3eae1:initial;--kf3eae1-c:initial;--kf3efe7:initial;--kf3efe7-c:initial;--kf4eeeb:initial;--kf4eeeb-c:initial;--kf4f0f4:initial;--kf4f0f4-c:initial;--kf4f1ea:initial;--kf4f1ea-c:initial;--kf4f1f4:initial;--kf4f1f4-c:initial;--kf4f1f5:initial;--kf4f1f5-c:initial;--kf6f0ed:initial;--kf6f0ed-c:initial;--kf6f1ee:initial;--kf6f1ee-c:initial;--kf6f3f6:initial;--kf6f3f6-c:initial;--kf6f6f8:initial;--kf6f6f8-c:initial;--kfafafa:initial;--kfafafa-c:initial;--kfbfbfb:initial;--kfbfbfb-c:initial;--kfff4f8:initial;--kfff4f8-c:initial;--kffffff:initial;--kffffff-c:initial;--sub-bg:rgba(3,5,10,.65);--sub-font:var(--f-body);--sub-shadow:0 0 4px #000,0 0 2px #000;--void:#000;--ink:#f2f2f3;--cyan:#ececee;--violet:#8b8b92;--gold:#d9d4c7;--mood:#ececee;--s1:#0a0a0b;--s2:#111113;--s3:#19191c;--line:rgba(255,255,255,.09);--line-soft:rgba(255,255,255,.055);--line-hi:rgba(255,255,255,.22);--glass-hi:rgba(255,255,255,.035);--glass-lo:rgba(9,9,10,.82);--glass-solid:rgba(9,9,10,.97);--plat:linear-gradient(180deg,#fbfbfb 0%,#e3e3e6 55%,#c9c9ce 100%);--champ:#d9d4c7;--mute:#bdbdc5;--dim:#9a9aa3;--r-xs:calc(var(--r-s) * .5);--surface-0:var(--void);--surface-1:var(--s1);--surface-2:var(--s2);--surface-3:var(--s3);--text:var(--ink);--text-muted:var(--mute);--accent:var(--champ);--accent-soft:rgba(217,212,199,.32);--border:var(--line);--border-soft:var(--line-soft);--border-strong:var(--line-hi);--focus-ring:#f2f2f3;--focus-halo:rgba(0,0,0,.72)}
-html.tv[data-look="daylight"] .lk.on{border-color:#1b1c20;box-shadow:inset 0 0 0 1px #1b1c20}
-html[data-look="daylight"] .lk.on{background:rgba(0,0,0,.04)}
-html[data-look="daylight"] .net-tile{background:#0d0e11;border-radius:var(--r-l,18px)}
-html.tv[data-look="linen"] .lk.on{border-color:#1b1c20;box-shadow:inset 0 0 0 1px #1b1c20}
-html[data-look="linen"] .lk.on{background:rgba(0,0,0,.04)}
-html[data-look="linen"] .net-tile{background:#0d0e11;border-radius:var(--r-l,18px)}
 </style>
-<script id="mk-2732">
-/* 2.73.2 Light looks in Settings › Appearance: "Dark, Daylight or Linen", right under the colour wheel */
-(() => {
-  try {
-    const ap = typeof secById === 'function' && secById('appearance'); if (!ap) return;
-    ap.intro = 'Pick where the menu sits, one colour for the whole app, and a dark or light look. Your choice syncs to your account.';
-    const TONES = [['dark', 'Dark'], ['daylight', 'Daylight'], ['linen', 'Linen']];
-    const cur = () => (CFG.look === 'daylight' || CFG.look === 'linen' ? CFG.look : 'dark');
-    const html = () => {
-      const c = cur();
-      return `<div class="set-row"><div><b>Dark or light</b><small>The dark look keeps the posters up front. Daylight and Linen are light looks for bright rooms; films and trailers still play on black.${IS_TV && c !== 'dark' ? '</small><small>If the text on your TV turns white with a black outline, switch off High contrast text in the TV’s accessibility settings.' : ''}</small></div><div class="set-ctl"><div class="segc" id="lookTone" role="radiogroup" aria-label="Dark or light">${TONES.map(([v, l]) => `<button type="button" role="radio" data-nav data-tone="${v}" aria-checked="${v === c}" class="${v === c ? 'on' : ''}"${v === 'dark' ? '' : ' translate="no"'}>${l}</button>`).join('')}</div></div></div>`;
-    };
-    const rows = ap.rows;
-    ap.rows = () => { const r = rows(), c = r.findIndex((d) => d.group === 'Theme'), t = r.findIndex((d) => d.group === 'Text'); r.splice(c >= 0 ? c + 2 : t >= 0 ? t : r.length, 0, { html }); return r; };
-    const bind = ap.bind;
-    ap.bind = function () {
-      const out = bind ? bind.apply(this, arguments) : undefined;
-      $$('#lookTone [data-tone]').forEach((b) => b.addEventListener('click', () => {
-        const v = b.dataset.tone; if (v === cur()) return;
-        setCfg('look', v === 'dark' ? 'noir' : v); renderSettingsBody();
-        const n = $(`#lookTone [data-tone="${v}"]`); if (n) { if (IS_TV && typeof Nav !== 'undefined' && Nav.focus) Nav.focus(n, true); else n.focus({ preventScroll: true }); }
-      }));
-      return out;
-    };
-  } catch (e) { console.warn('2.73.2 looks', e); }
-})();
-</script>
+<!-- 3.3.0: the light-look row (mk-2732) is retired -->
 <!-- mk-2732:end -->
 <!-- mk-addstreams:start -->
 <style id="mkc-addstreams-css">
@@ -54589,6 +54556,43 @@ html:not(.tv) .lib-grid{margin-top:24px;column-gap:14px;row-gap:24px}
   --icon-stroke:2;
   --focus-ring:var(--nf2f2f3,#f2f2f3);--focus-halo:rgba(0,0,0,.72);
 }
+
+/* ===== Design tokens: the one layer new screens are built from (3.3.0) =====
+   Every value below is a name for something the app already uses, so adding this changes nothing on screen.
+   New CSS uses only these names (and the type, weight, corner and layer names above): no raw colours, no raw
+   font sizes, no raw durations. tools/token-check.mjs enforces it for any file that starts with "tokens-only".
+   Themes keep working because the colour names point at each theme's own values. */
+:root{
+  /* colour: grounds and surfaces */
+  --ground:var(--void,#000);--ground-rgb:var(--n000000-c,0,0,0);
+  --text-faint:var(--dim);
+  /* colour: brand. --accent stays the theme's quiet platinum; --brand is MKCinema gold */
+  --brand:#d8c29a;--brand-rgb:216,194,154;--brand-deep:#a8946e;--on-brand:#14110b;
+  --brand-user:var(--pc-acc,var(--brand));
+  --success:var(--ok);--danger:var(--bad);
+  /* colour: art. Fades that sit over pictures use the ground colour, so they suit dark and light themes */
+  --scrim-strong:rgba(var(--ground-rgb),.92);--scrim:rgba(var(--ground-rgb),.6);--scrim-soft:rgba(var(--ground-rgb),.3);
+  /* type: big headings on top of the 12-step UI scale */
+  --fs-display-s:40px;--fs-display-m:56px;--fs-display-l:76px;
+  --lh-tight:1.1;--lh-snug:1.3;--lh-body:1.5;
+  --tracking-label:.22em;
+  /* spacing: one 4 px based scale and the page edge */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--sp-8:64px;--sp-9:96px;
+  --edge:16px;
+  /* elevation */
+  --shadow-1:0 4px 14px -6px rgba(0,0,0,.5);--shadow-2:0 18px 40px -18px rgba(0,0,0,.65);--shadow-3:0 30px 80px -20px rgba(0,0,0,.75);
+  /* motion: transform and opacity only */
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+  --dur-focus:160ms;--dur-quick:160ms;--dur-base:240ms;--dur-page:320ms;--dur-swap:480ms;
+  /* focus: one ring for everything */
+  --focus-width:2px;--focus-gap:2px;--focus-scale:1;
+}
+@media (min-width:761px){:root{--edge:24px}}
+@media (min-width:1200px){:root{--edge:48px}}
+html[data-look="anime"]{--brand:var(--gold);--brand-rgb:255,92,122}
+html.tv{--edge:48px;--focus-width:3px;--focus-gap:3px;--focus-scale:1.07;--dur-focus:0ms}
+html.lite{--dur-focus:0ms;--dur-quick:0ms;--dur-base:0ms;--dur-page:0ms;--dur-swap:0ms}
+@media (prefers-reduced-motion:reduce){:root{--dur-focus:0ms;--dur-quick:0ms;--dur-base:0ms;--dur-page:0ms;--dur-swap:0ms}}
 
 /* Focus: a 2 px ring with a 2 px gap and a dark halo, so it shows on bright and dark artwork alike. TV keeps its 3 px ring. */
 html:not(.tv) :focus-visible,html:not(.tv) .neon-focus:focus-visible,html:not(.tv) .nav-focus{outline:2px solid var(--focus-ring);outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo)}
@@ -55380,11 +55384,6 @@ html:not([data-look="anime"]) #settings .switch.on{background:linear-gradient(18
 /* TVs: the remote's focus ring must stay readable on the cream pill */
 html.tv #settings .set-nav button.on.nav-focus,html.tv #settings .set-nav button.on:focus-visible{outline:2px solid var(--kffffff,#fff);outline-offset:3px}
 html.tv:not([data-look="anime"]) #settings .set-hd h3{font-size:calc(36px * var(--ts,1))}
-
-/* Daylight and Linen: the cream pill and switch need a dark edge and knob to read on a light page */
-html[data-look="daylight"] #settings .set-nav button.on,html[data-look="linen"] #settings .set-nav button.on,html[data-look="daylight"] #settings .segc button.on,html[data-look="linen"] #settings .segc button.on{box-shadow:0 0 0 1px rgba(0,0,0,.14),0 2px 10px rgba(0,0,0,.08)}
-html[data-look="daylight"] #settings .switch.on,html[data-look="linen"] #settings .switch.on{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
-html[data-look="daylight"] #settings .switch.on::after,html[data-look="linen"] #settings .switch.on::after{background:#1a1a1a}
 </style>
 <style id="mk-calm-sk">
 @keyframes mkSkP{from{opacity:.5}to{opacity:1}}
@@ -61534,7 +61533,7 @@ html.mk-pill .dock-wrap:before{height:100%!important;background:var(--void,#000)
   setTimeout(() => TvWatchNext.all(), 6000);
 })();</script>
 <script id="mk-2941-fs">
-/* 2.94.1 Fire Stick fixes (Reddit report, 2026-11-24).
+/* 2.94.1 Fire Stick fixes (user report, 2026-11-24).
    1. Player Sources: Best match / Largest / Smallest act in the player too (they were only wired on title pages).
    2. MKCinema player (native engine): Crop bars sends its zoom; on TVs the Android app (1.17.12+) sizes the picture.
    3. MKCinema player (native engine): quick skips add up from where you are going, not from where the engine still
@@ -62276,7 +62275,6 @@ html.lite .slv-fade,html.tv .slv-fade{animation:none}
 .slv-in.nar .slv-plays li{grid-template-columns:64px minmax(0,1fr) auto}
 .slv-in.nar .slv-tab-t{font-size:calc(13px * var(--ts,1))}
 .slv-in.nar .slv-tab-t th,.slv-in.nar .slv-tab-t td{padding:6px 5px}
-html[data-look=daylight] .slv-in,html[data-look=linen] .slv-in{--c1:#c86f00}
 </style>
 <script id="mk-296-sports">
 /* 2.96 Sports: the match centre (replaces the old "Scores and tables" page; SportsPlus keeps its data, follows,
@@ -65819,5 +65817,563 @@ window.MkFeel=MkFeel;D.readyState==="loading"?D.addEventListener("DOMContentLoad
     try { window.closeLayer = closeLayer; } catch (e) {}
   }
 })();</script>
+<style id="mk-330-premiere-css">
+/* tokens-only: Premiere, the full-screen TV layout (Settings › Appearance › TV layout). Built from the design tokens only,
+   so every look (Marquee, Late Show, Front Row, Nitrate, Director's Cut, Cel), Text size, Lighter mode and Reduce motion
+   reach it. html.pv is set on TVs that chose Premiere; html.pv-home while Home is showing; html.pv-rows while the
+   highlight is in the rows (the picture shrinks to a header and follows the highlighted title). */
+
+/* ---------- top menu: plain words over the picture, the current page underlined ---------- */
+html.pv .dock{background:transparent;box-shadow:none;border-color:transparent}
+html.pv .dock::before,html.pv .dock::after{display:none}
+html.pv #tabs{background:transparent;box-shadow:none;border-color:transparent}
+html.pv #tabs::before,html.pv #tabs::after{display:none}
+html.pv #tabs .tab,html.pv.ezb-bar #tabs .tab.on,html.pv[data-look] #tabs .tab.on{background:transparent!important;background-image:none!important;color:var(--text-muted)!important;box-shadow:none!important;clip-path:none!important;font-weight:var(--fw-medium,500)}
+html.pv #tabs .tab.on,html.pv.ezb-bar #tabs .tab.on,html.pv[data-look] #tabs .tab.on{color:var(--text)!important;background:linear-gradient(var(--brand),var(--brand)) no-repeat 50% calc(100% - 6px)/calc(100% - 24px) 2px!important}
+html.pv #tabs .tab.on::before{display:none!important}
+html.pv .mkp-ind{display:none!important}
+html.pv #tabs .tab .lbl,html.pv #tabs .tab span,html.pv.ezb-bar #tabs .tab.on .lbl{color:inherit!important;-webkit-text-fill-color:currentColor!important}
+html.pv .dock-wrap{transition:opacity var(--dur-base) linear,transform var(--dur-base) var(--ease-out)}
+html.pv.pv-deep:not(.pv-home) .dock-wrap,html.pv.pv-home.pv-rows .dock-wrap{opacity:0;transform:translateY(-12px);pointer-events:none}
+
+/* ---------- Home: the picture runs edge to edge behind everything ---------- */
+html.pv.tv.pv-home main{padding-top:0}
+html.pv.tv.pv-home #hero{position:sticky;top:0;z-index:0;height:var(--pv-hero-h,440px);min-height:0;max-height:none;margin:0 0 0 -16px;width:calc(100% + 32px);border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none;isolation:auto;transition:none}
+html.pv.tv.pv-home.pv-rows #hero{height:var(--pv-top,250px)}
+html.pv.tv.pv-home #hero::before,html.pv.tv.pv-home #hero::after{display:none}
+html.pv.tv.pv-home #heroBg{position:fixed;inset:0 0 auto auto;width:86vw;height:86vh;border-radius:0;z-index:0;pointer-events:none}
+html.pv.tv.pv-home #heroBg::before,html.pv.tv.pv-home #heroBg::after{display:none}
+html.pv.tv.pv-home #heroBg img{object-fit:cover;object-position:center top}
+/* the fades: the page's own colour from the left, the bottom and a touch from the top, so every look gets its own */
+html.pv.tv.pv-home #pvScrim{display:block}
+#pvScrim{display:none;position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 14%,rgba(var(--ground-rgb),.86) 29%,rgba(var(--ground-rgb),.45) 47%,rgba(var(--ground-rgb),0) 65%),
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 15%,rgba(var(--ground-rgb),.7) 31%,rgba(var(--ground-rgb),0) 52%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.7) 0,rgba(var(--ground-rgb),0) 19%)}
+html.pv.tv.pv-home #view-home{position:relative}
+html.pv.tv.pv-home #view-home > :not(#hero){position:relative;z-index:1}
+html.pv.tv.pv-home #hero .hero-body{position:absolute;left:0;right:auto;bottom:0;top:auto;z-index:2;width:72%;max-width:none;padding:0 0 22px 41px;background:none}
+html.pv.tv.pv-home.pv-rows #hero .hero-body{padding-bottom:12px}
+html.pv.tv.pv-home #hero .hero-body::before,html.pv.tv.pv-home #hero .hero-body::after{display:none}
+html.pv.tv.pv-home #heroDots,html.pv.tv.pv-home #heroPrev,html.pv.tv.pv-home #heroNext{display:none!important}
+
+/* the words */
+html.pv #heroEyebrow{color:var(--brand);letter-spacing:var(--tracking-label)}
+html.pv #heroEyebrow svg{display:none}
+html.pv.pv-rows #heroEyebrow{display:none}
+html.pv.pv-home #heroLogoWrap .hero-logo{max-height:84px;max-width:300px;object-position:left bottom}
+html.pv.pv-home.pv-rows #heroLogoWrap .hero-logo{max-height:56px;max-width:240px}
+html.pv.pv-home.pv-rows #heroLogoWrap .hero-title{font-size:calc(var(--fs-h1) * var(--ts,1))}
+html.pv #heroMeta .imdb,html.pv #heroMeta .rbadges,html.pv #heroMeta .tag-s{display:none}
+html.pv #heroMeta{color:var(--text-muted)}
+html.pv.pv-home #hero .hero-desc{-webkit-line-clamp:3;line-clamp:3;height:auto;max-height:4.6em;color:var(--text-muted);margin-bottom:0}
+html.pv.pv-home.pv-rows #hero .hero-desc{-webkit-line-clamp:2;line-clamp:2;max-height:3.1em}
+html.pv.pv-home:not(.pv-rows) #hero .hero-desc-slot{display:grid;height:auto!important;min-height:0!important;margin-top:10px}
+html.pv.pv-home #hero .hero-desc{height:auto!important;min-height:0!important;margin-top:0!important}
+html.pv.pv-home:not(.pv-rows) #hero .hero-desc{display:-webkit-box}
+html.pv.pv-home.pv-rows #hero .hero-desc-slot{display:none}
+html.pv.pv-home #hero .actions{margin-top:14px;flex-wrap:nowrap}
+html.pv.pv-home #heroLogoWrap{height:auto;min-height:0;max-height:none;overflow:visible}
+html.pv.pv-home.pv-rows #hero .actions{display:none}
+html.pv.pv-home:not(.pv-rows) #pvHeroCast{display:none}
+
+/* scores, best source, cast faces (Home and title pages) */
+.pv-rates,.pv-tech,.pv-cast{display:none}
+html.pv .pv-rates{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:calc(var(--fs-ui) * var(--ts,1));font-weight:var(--fw-semibold,600);color:var(--text);font-variant-numeric:tabular-nums}
+html.pv .pv-rates:empty{display:none}
+html.pv .pv-rate{display:inline-flex;align-items:center;gap:6px}
+html.pv .pv-rate img{height:1.05em;width:auto;display:block}
+html.pv .pv-tech{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+html.pv .pv-tech:empty{display:none}
+html.pv .pv-tech .pv-lbl{font-size:calc(var(--fs-micro) * var(--ts,1));letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--text-faint);font-weight:var(--fw-semibold,600);margin-right:4px}
+html.pv .pv-badge{border:1px solid rgba(var(--brand-rgb),.55);color:var(--brand);background:rgba(var(--brand-rgb),.06);border-radius:var(--r-xs);padding:1px 6px;font-size:calc(var(--fs-micro) * var(--ts,1));font-weight:var(--fw-bold,700);letter-spacing:.08em;text-transform:uppercase;line-height:1.5}
+html.pv .pv-badge.k{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+html.pv .pv-cast{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:28px}
+html.pv .pv-cast:empty{display:none}
+html.pv .pv-faces{display:flex;flex:none}
+html.pv .pv-faces img{width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(var(--ground-rgb),1);margin-right:-6px;background:var(--surface-2)}
+html.pv .pv-names{font-size:calc(var(--fs-small) * var(--ts,1));color:var(--text-muted);margin-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pv .pv-names b{color:var(--text);font-weight:var(--fw-medium,500)}
+
+/* rows: the highlighted row sits under the header; rows above it step out of the way */
+html.pv.tv.pv-home .pv-away{opacity:0;pointer-events:none;transition:opacity var(--dur-quick) linear}
+html.pv.tv.pv-home.pv-tall #hero .hero-body{opacity:0}
+html.pv.tv.pv-home #hero .hero-body{transition:opacity var(--dur-quick) linear}
+html.pv.tv.pv-home #homeRows .row-head{padding-left:25px}
+html.pv.tv.pv-home #homeRows .t10-bar{display:none}
+html.pv .pv-of{margin-left:10px;font-size:calc(var(--fs-micro) * var(--ts,1));font-weight:var(--fw-medium,500);letter-spacing:.12em;text-transform:uppercase;color:var(--text-faint)}
+
+/* film-strip marker: where you are among the rows */
+#pvStrip{display:none}
+html.pv.tv.pv-home.pv-rows #pvStrip{display:flex}
+#pvStrip{position:fixed;left:5px;top:calc(var(--pv-top,250px) + 34px);z-index:3;flex-direction:column;gap:6px;pointer-events:none}
+#pvStrip i{display:block;width:4px;height:9px;border-radius:var(--r-xs);background:rgba(var(--brand-rgb),.22);transition:transform var(--dur-quick) var(--ease-out),background-color var(--dur-quick) linear}
+#pvStrip i.cur{background:var(--brand);transform:scaleY(1.6)}
+html.pv-nums #pvStrip{display:none!important}
+
+/* ---------- one focus ring: the brand colour, the same width and gap everywhere ---------- */
+html.pv .nav-focus:not(.card),html.pv :focus-visible:not(.card){outline:var(--focus-width) solid var(--brand)!important;outline-offset:var(--focus-gap)!important;box-shadow:0 0 0 calc(var(--focus-gap) + var(--focus-width) + 4px) rgba(var(--ground-rgb),.55)!important}
+html.pv #tabs .tab.nav-focus{color:var(--text)!important}
+html.pv #tabs .tab.nav-focus,html.pv .dock-wrap .nav-focus,html.pv #app .nav-focus:not(.card){outline:var(--focus-width) solid var(--brand)!important;outline-offset:var(--focus-gap)!important}
+html.pv .card.nav-focus .card-inner,html.pv .card:focus-visible .card-inner{transform:scale(var(--focus-scale))!important;box-shadow:0 0 0 var(--focus-gap) rgba(var(--ground-rgb),1),0 0 0 calc(var(--focus-gap) + var(--focus-width)) var(--brand),var(--shadow-3)!important}
+html.pv .card.nav-focus .card-inner::before,html.pv .card.nav-focus .card-inner::after,html.pv .card:focus-visible .card-inner::after{opacity:0!important;box-shadow:none!important}
+
+/* the main button: a light pill, everything else stays quiet */
+html.pv #heroPlay,html.pv #dSmart{background:var(--text)!important;background-image:none!important;color:var(--surface-0)!important;border-color:transparent!important}
+html.pv #heroPlay small,html.pv #dSmart small,html.pv #heroPlay .sp-l small,html.pv #dSmart .sp-l small{color:var(--text-faint)!important}
+html.pv #heroPlay .lucide-play,html.pv #dSmart .lucide-play{color:var(--text)}
+html.pv #heroPlay .cta-ring,html.pv #dSmart .cta-ring{display:none}
+
+/* ---------- title pages: the whole screen ---------- */
+html.pv #detail{padding:0}
+html.pv #detailPanel{width:100%;max-width:none;min-height:100%;margin:0;border:0;border-radius:0;background:rgba(var(--ground-rgb),1);box-shadow:none}
+html.pv #detailPanel .d-hero{position:relative;height:100vh;min-height:0;max-height:none;border-radius:0;overflow:hidden;display:flex;align-items:flex-end}
+html.pv #detailPanel .d-hero > img.bg{position:absolute;inset:0 0 auto auto;width:86%;height:100%;object-fit:cover;object-position:center top;border-radius:0;mask-image:none;-webkit-mask-image:none}
+html.pv #detailPanel .d-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 14%,rgba(var(--ground-rgb),.86) 29%,rgba(var(--ground-rgb),.45) 47%,rgba(var(--ground-rgb),0) 65%),
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 12%,rgba(var(--ground-rgb),.6) 30%,rgba(var(--ground-rgb),0) 50%)}
+html.pv #detailPanel .d-hero::after{display:none}
+html.pv #detailPanel .d-hero > .d-body{position:relative;z-index:2;width:56%;padding:0 0 28px 41px!important;background:none}
+html.pv #detailPanel .d-hero .logo3d .hero-logo{max-height:96px;max-width:320px}
+html.pv #detailPanel .d-hero .metaline .imdb,html.pv #detailPanel .d-hero .metaline .rbadges{display:none}
+html.pv #detailPanel .d-hero .metaline{color:var(--text-muted)}
+html.pv #detailPanel .d-hero .metaline .tag-s{display:none}
+html.pv .pv-dtag{display:none}
+html.pv #detailPanel .pv-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;margin:10px 0 0;max-width:46ch;font-size:calc(var(--fs-ui) * var(--ts,1));line-height:var(--lh-body);color:var(--text-muted)}
+.pv-desc{display:none}
+html.pv #detailPanel .d-grid .d-desc{display:none}
+html.pv #detailPanel .d-hero .actions{margin-top:16px;flex-wrap:nowrap}
+/* the smaller actions become round buttons; their name shows under them when highlighted */
+html.pv #detailPanel .d-hero .actions .pv-ico{position:relative;font-size:0;width:52px;min-width:52px;height:52px;padding:0;justify-content:center;gap:0;border-radius:50%;overflow:visible!important;contain:none!important}
+html.pv #detailPanel .d-hero .actions .pv-ico svg,html.pv #detailPanel .d-hero .actions .pv-ico i{margin:0}
+html.pv #detailPanel .d-hero .actions .pv-ico::after{content:attr(aria-label);display:block!important;position:absolute;left:50%;bottom:calc(100% + 20px);transform:translateX(-50%)!important;width:max-content;top:auto;right:auto;white-space:nowrap;font-size:calc(var(--fs-small) * var(--ts,1));font-weight:var(--fw-medium,500);color:var(--text);opacity:0;transition:opacity var(--dur-quick) linear;pointer-events:none}
+html.pv #detailPanel .d-hero .actions .pv-ico.nav-focus::after,html.pv #detailPanel .d-hero .actions .pv-ico:focus-visible::after{opacity:1}
+html.pv #detailPanel .panel-close{position:fixed;top:18px;right:24px;z-index:5}
+
+/* cast faces on title pages */
+.pv-castsec{display:none}
+html.pv .pv-castsec{display:block;margin:6px 0 22px}
+html.pv .pv-castsec h3{margin:0 0 10px}
+html.pv .pv-people{display:flex;gap:16px;overflow-x:auto;overflow-y:visible;padding:8px 8px 6px;margin:0 -8px;scrollbar-width:none}
+html.pv .pv-people::-webkit-scrollbar{display:none}
+html.pv .pv-person{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:none;border:0;padding:0;color:var(--text);border-radius:var(--r-m)}
+html.pv .pv-person .pv-ph{width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;color:var(--text-faint);font-size:calc(var(--fs-title) * var(--ts,1));font-weight:var(--fw-semibold,600)}
+html.pv .pv-person .pv-ph img{width:100%;height:100%;object-fit:cover;display:block}
+html.pv .pv-person b{font-size:calc(var(--fs-caption) * var(--ts,1));font-weight:var(--fw-semibold,600);line-height:var(--lh-snug);max-width:76px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+html.pv .pv-person small{font-size:calc(var(--fs-micro) * var(--ts,1));color:var(--text-faint);line-height:var(--lh-snug);max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pv .pv-person.nav-focus{outline:0!important;box-shadow:none!important}
+html.pv .pv-person.nav-focus .pv-ph{box-shadow:0 0 0 var(--focus-gap) rgba(var(--ground-rgb),1),0 0 0 calc(var(--focus-gap) + var(--focus-width)) var(--brand);transform:scale(var(--focus-scale))}
+
+/* ---------- Movies and Series: the filters as pills, the same height as the genre chips ---------- */
+/* page filters: the same pill with a chevron as the Top 10 filters, so every filter on the page matches */
+html.pv .view select.sel,html.pv .view select.inp{height:38px;-webkit-appearance:none;appearance:none;border-radius:var(--r-pill);padding:0 34px 0 14px;font-weight:var(--fw-semibold,600);font-size:calc(var(--fs-body) * var(--ts,1));background:var(--surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9b9c0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat calc(100% - 12px) 50%/14px auto;border:1px solid var(--line-soft);color:var(--text)}
+
+/* ---------- idle trailer: plays on its own, with nothing laid over it ---------- */
+#pvTrail{display:none}
+html.pv-trail #pvTrail{display:block;position:fixed;inset:0;z-index:60;background:rgba(var(--ground-rgb),1);opacity:0;transition:opacity var(--dur-swap) linear}
+html.pv-trail.pv-trail-in #pvTrail{opacity:1}
+#pvTrail iframe,#pvTrail video,#pvTrail > div{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+#pvTrail .pv-tsrc{position:absolute;left:41px;bottom:18px;display:flex;flex-direction:column;gap:2px;font-size:calc(var(--fs-caption) * var(--ts,1));letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--text);text-shadow:0 1px 3px rgba(var(--ground-rgb),.9),0 0 12px rgba(var(--ground-rgb),.6);pointer-events:none}
+#pvTrail .pv-tsrc b{font-size:calc(var(--fs-ui) * var(--ts,1));letter-spacing:0;text-transform:none;font-weight:var(--fw-semibold,600)}
+/* the sections under the title page start below the screen edge, so no heading peeks in cut off */
+html.pv #detailPanel .d-grid{padding-top:32px}
+/* the close button is round, like every other icon button on the page */
+html.pv #detailPanel .panel-close{border-radius:50%!important}
+/* Cel's slanted buttons clip any ring: the highlighted one fills with the look's colour instead */
+html.pv[data-look="anime"] .btn.nav-focus{background:var(--brand)!important;color:var(--on-brand)!important}
+html.pv[data-look="anime"] .btn.nav-focus,html.pv[data-look="anime"] .btn.nav-focus *{color:var(--on-brand)!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+
+/* ========== computers, tablets and phones (html.pv-web): the same look, laid out for a mouse or a finger ========== */
+/* the menu floats over the picture; once the page moves it gets the page colour behind it */
+html.pv-web .dock-wrap{transition:background-color var(--dur-base) linear,box-shadow var(--dur-base) linear}
+html.pv-web.pv-scrolled .dock-wrap,html.pv-web:not(.pv-home) .dock-wrap{background:rgba(var(--ground-rgb),.94);box-shadow:0 1px 0 var(--line-soft)}
+/* Home: the picture runs edge to edge under the menu, the words sit bottom left over a fade in the page colour */
+html.pv-web.pv-home main{padding-top:0}
+html.pv-web.pv-home #hero{position:relative;height:min(84vh,780px);min-height:460px;max-height:none;margin:calc(-1 * var(--pv-lift,0px)) 0 8px calc(50% - 50vw);width:100vw;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;isolation:isolate}
+html.pv-web.pv-home #hero::before,html.pv-web.pv-home #hero::after{display:none}
+html.pv-web.pv-home #heroBg{position:absolute;inset:0 0 0 auto;width:80%;height:100%;border-radius:0;z-index:0}
+html.pv-web.pv-home #heroBg::before,html.pv-web.pv-home #heroBg::after{display:none}
+html.pv-web.pv-home #heroBg img{object-fit:cover;object-position:center top;border-radius:0}
+html.pv-web.pv-home #pvScrim{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 18%,rgba(var(--ground-rgb),.8) 32%,rgba(var(--ground-rgb),.3) 50%,rgba(var(--ground-rgb),0) 66%),
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),.75) 14%,rgba(var(--ground-rgb),0) 42%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.75) 0,rgba(var(--ground-rgb),0) 22%)}
+html.pv-web.pv-home #hero .hero-body{position:absolute;left:0;right:auto;bottom:0;top:auto;z-index:2;width:min(46%,620px);max-width:none;padding:0 0 calc(var(--edge) * .9) calc(max(0px,(100vw - 1480px) / 2) + 16px);background:none}
+html.pv-web.pv-home #hero .hero-body::before,html.pv-web.pv-home #hero .hero-body::after{display:none}
+html.pv-web.pv-home #heroLogoWrap .hero-logo{max-height:120px;max-width:420px}
+html.pv-web.pv-home #pvHeroCast{display:flex}
+html.pv-web.pv-home #heroDots{display:none!important}
+html.pv-web.pv-home #hero .hero-desc-slot::before,html.pv-web.pv-home #hero .hero-desc-slot::after{display:none!important}
+/* the smaller title-page buttons show their name on hover too */
+html.pv-web #detailPanel .d-hero .actions .pv-ico:hover::after{opacity:1}
+
+/* ---------- phones (portrait, up to 699px): the picture on top, the words under it, full width ---------- */
+@media (max-width:699px),(orientation:portrait) and (max-width:1100px){
+  html.pv-web.pv-home #hero{height:min(86svh,700px);min-height:520px;margin-bottom:4px}
+  html.pv-web.pv-home #heroBg{inset:0 0 auto 0;width:100%;height:74%}
+  html.pv-web.pv-home #pvScrim{background:
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 30%,rgba(var(--ground-rgb),.7) 44%,rgba(var(--ground-rgb),0) 64%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.8) 0,rgba(var(--ground-rgb),0) 18%)}
+  html.pv-web.pv-home #hero .hero-body{width:100%;padding:0 16px 18px}
+  html.pv-web.pv-home #heroLogoWrap .hero-logo{max-height:96px;max-width:78vw}
+  html.pv-web.pv-home #hero .actions{flex-wrap:nowrap}
+  html.pv-web #detailPanel .d-hero{height:auto;min-height:100svh;padding-top:44svh;align-items:flex-end}
+  html.pv-web #detailPanel .d-hero > img.bg{inset:0 0 auto 0;width:100%;height:68svh}
+  html.pv-web #detailPanel .d-hero::before{background:
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 36%,rgba(var(--ground-rgb),.6) 50%,rgba(var(--ground-rgb),0) 68%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.6) 0,rgba(var(--ground-rgb),0) 16%)}
+  html.pv-web #detailPanel .d-hero > .d-body{width:100%;padding:0 16px 20px!important}
+  html.pv-web #detailPanel .d-hero .logo3d .hero-logo{max-height:88px;max-width:78vw}
+  html.pv-web #detailPanel .d-hero .actions{flex-wrap:wrap}
+  html.pv-web #detailPanel .pv-desc{max-width:none}
+  html.pv-web #detailPanel .panel-close{top:12px;right:12px}
+  html.pv-web #detailPanel .d-grid{padding-top:8px}
+}
+
+/* big screens: the words grow with the picture */
+@media (min-width:1500px){
+  html.pv-web.pv-home #heroLogoWrap .hero-logo{max-height:clamp(120px,15vh,190px);max-width:min(560px,32vw)}
+  html.pv-web.pv-home #hero .hero-desc{font-size:calc(var(--fs-lead) * var(--ts,1))}
+  html.pv-web.pv-home #heroMeta{font-size:calc(var(--fs-ui) * var(--ts,1))}
+  html.pv-web #detailPanel .d-hero .logo3d .hero-logo{max-height:clamp(110px,14vh,180px);max-width:min(520px,30vw)}
+  html.pv-web #detailPanel .pv-desc{font-size:calc(var(--fs-lead) * var(--ts,1))}
+  html.pv-web #detailPanel .d-hero > .d-body{padding:0 0 48px calc(max(0px,(100vw - 1480px) / 2) + 16px)!important}
+}
+@media (max-width:699px){html.pv-web.pv-home #heroPlay{flex:1 1 auto;min-width:0}}
+/* TV Home: the Top 10 row's own tinted band would cut across the header, so on Home it sits straight on the picture */
+html.pv.tv.pv-home #homeRows .t10-row::before,html.pv.tv.pv-home #homeRows .t10-row::after{display:none}
+html.pv.tv.pv-home #homeRows .t10-row{background:transparent;border-color:transparent;box-shadow:none}
+/* title pages: the scores and best-stream lines keep their room from the first frame, so nothing above them moves when they fill in */
+html.pv #detailPanel .d-hero .pv-rates,html.pv #detailPanel .d-hero .pv-rates:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:1.5em;line-height:1.5em}
+html.pv #detailPanel .d-hero .pv-tech,html.pv #detailPanel .d-hero .pv-tech:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:calc(var(--fs-micro) * var(--ts,1) * 1.5 + 4px)}
+html.pv #detailPanel .d-hero .pv-tech > *{flex:none}
+/* Home banner: the logo box keeps one fixed height for each screen size, so a logo that loads late, or a title that
+   becomes a logo, never moves the lines under it (the banner is anchored at the bottom) */
+html.pv.pv-home #heroLogoWrap{--pv-hl:84px;height:var(--pv-hl);display:flex;align-items:flex-end}
+html.pv.pv-home.pv-rows #heroLogoWrap{--pv-hl:56px}
+html.pv-web.pv-home #heroLogoWrap{--pv-hl:120px}
+@media (max-width:699px),(orientation:portrait) and (max-width:1100px){html.pv-web.pv-home #heroLogoWrap{--pv-hl:96px}}
+@media (min-width:1500px){html.pv-web.pv-home #heroLogoWrap{--pv-hl:clamp(120px,15vh,190px)}}
+/* Home banner: the scores line keeps its room too (scores arrive after the banner is drawn) */
+html.pv.pv-home #pvHeroRates,html.pv.pv-home #pvHeroRates:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:1.5em;line-height:1.5em}
+</style>
+<script id="mk-330-premiere">
+/* 3.3.0 Premiere: MKCinema's new look (TV first; phones, tablets and computers follow in the same release).
+   Home: the picture fills the screen and follows the highlighted title (built on Spotlight Home); the rows rise under a
+   header that keeps the title's name, scores, best source and cast in view; a film-strip marker shows where you are.
+   Title pages: full screen, with a scores line, the best source found, the cast with their faces, and the smaller actions
+   as round buttons. After a while without a press, Home plays the highlighted title's trailer, silent, with nothing over it.
+   Its CSS only applies under html.pv. */
+const Premiere = {
+  IDLE: 12000, TOP: 250, HERO: 440,
+  cast: new Map(), shown: new Set(), idleT: 0, castT: 0, heroTok: 0,
+  // the new look is the only look. The old layout stays in the file for one release, reachable only by support
+  // (localStorage mkc:uiOld = 1), so a TV model that breaks can be fixed without an emergency build.
+  on() { let old = false; try { old = localStorage.getItem('mkc:uiOld') === '1'; } catch (e) { old = false; } return !old; },
+  // the parts made for a remote: the header that follows the highlight, the row marker, the idle trailer
+  tv() { return this.on() && typeof IS_TV !== 'undefined' && IS_TV; },
+  de: document.documentElement,
+  tt(m) { const i = String((m && (m.imdb_id || m.id)) || '').split(':')[0]; return /^tt\d{5,10}$/.test(i) ? i : ''; },
+  apply() {
+    const on = this.on(), de = this.de;
+    de.classList.toggle('pv', on);
+    de.classList.toggle('pv-web', on && !this.tv());
+    de.classList.toggle('pv-nums', on && !!CFG.pvRowNums);
+    this.view();
+    if (!on) { de.classList.remove('pv-rows', 'pv-tall'); this.away(null); this.stopTrailer(); }
+    try { Spot.apply(); } catch (e) { /* Spotlight is optional */ }
+    if (on && S.hero && S.hero.length) try { this.heroExtras(); } catch (e) { /* extras are optional */ }
+    if (on && !$('#detail').hidden) try { this.decorate(); } catch (e) { /* extras are optional */ }
+  },
+  view() {
+    this.de.classList.toggle('pv-home', this.on() && S.view === 'home');
+    // computers, tablets, phones: the picture starts at the very top of the screen, under the floating menu
+    if (this.on() && !this.tv() && S.view === 'home') requestAnimationFrame(() => {
+      const v = document.getElementById('view-home'); if (!v) return;
+      this.de.style.setProperty('--pv-lift', `${Math.max(0, Math.round(v.getBoundingClientRect().top + scrollY))}px`);
+    });
+  },
+  // ---------- Home ----------
+  rows() { const h = document.getElementById('homeRows'); return h ? [...h.children].filter((x) => x.querySelector('[data-nav], .card')) : []; },
+  marked: new Set(),
+  // everything above the highlighted block steps out of the way, so nothing shows through the header
+  away(el, line) {
+    // read every position first, then change classes once: mixing reads and writes makes slow TVs lay the page out again and again
+    const next = new Set(), view = document.getElementById('view-home');
+    if (el && view) {
+      let node = el;
+      while (node && node !== view && node.parentElement) {
+        const par = node.parentElement;
+        for (const c of par.children) {
+          if (c === node || c.id === 'hero' || c.contains(el)) continue;
+          if (c.getBoundingClientRect().bottom <= line + 2) next.add(c);
+        }
+        node = par;
+      }
+    }
+    this.marked.forEach((x) => { if (!next.has(x)) x.classList.remove('pv-away'); });
+    next.forEach((x) => { if (!this.marked.has(x)) x.classList.add('pv-away'); });
+    this.marked = next;
+  },
+  strip(cur) {
+    let s = document.getElementById('pvStrip');
+    if (!s) { s = document.createElement('div'); s.id = 'pvStrip'; s.setAttribute('aria-hidden', 'true'); document.body.appendChild(s); }
+    const rows = this.rows(), n = rows.length, at = rows.indexOf(cur); if (at < 0) { s.innerHTML = ''; return; }
+    const from = Math.max(0, Math.min(at - 5, n - 12)), to = Math.min(n, from + 12);
+    let h = ''; for (let i = from; i < to; i++) h += `<i${i === at ? ' class="cur"' : ''}></i>`;
+    s.innerHTML = h;
+    if (CFG.pvRowNums) {
+      rows.forEach((r) => { const o = r.querySelector('.pv-of'); if (o) o.remove(); });
+      const t = cur.querySelector('.row-title'); if (t) { const o = document.createElement('span'); o.className = 'pv-of'; o.textContent = `Row ${at + 1} of ${n}`; t.appendChild(o); }
+    }
+  },
+  // a banner button is hidden while the rows are up: the banner comes back first, so the button can take the highlight
+  before(el) {
+    if (!this.tv() || !el || !el.closest || S.view !== 'home' || !this.de.classList.contains('pv-rows')) return;
+    if (el.closest('#hero') || el.closest('.dock-wrap')) { this.de.classList.remove('pv-rows', 'pv-tall'); this.away(null); scrollTo({ top: 0, behavior: 'auto' }); }
+  },
+  focused(el) {
+    if (!this.tv() || !el) return;
+    if (S.view !== 'home') { this.deep(el); return; }
+    const de = this.de, view = document.getElementById('view-home');
+    if (el.closest('#hero') || el.closest('.dock-wrap')) {
+      this.poke();
+      if (de.classList.contains('pv-rows')) { de.classList.remove('pv-rows', 'pv-tall'); this.away(null); scrollTo({ top: 0, behavior: 'auto' }); }
+      return;
+    }
+    if (!view || !view.contains(el)) return;
+    this.poke();
+    de.classList.add('pv-rows');
+    // the part to line up: a row's title and its posters, or the innermost block around the highlight
+    const h = document.getElementById('homeRows'), rail = el.closest('.rail');
+    let block = rail || el.closest('#homeRows section, #homeRows .row') || el;
+    if (!h.contains(block) && block === el) { while (block.parentElement && block.parentElement !== view) block = block.parentElement; }
+    const head = rail && rail.parentElement ? rail.parentElement.querySelector(':scope > .row-head') : null;
+    const rb = block.getBoundingClientRect(), hb = head && head.getBoundingClientRect();
+    // its height runs to the bottom of the highlighted poster (rails carry extra room under them)
+    const top = hb ? Math.min(hb.top, rb.top) : rb.top, bottom = rail ? Math.min(rb.bottom, el.getBoundingClientRect().bottom + 12) : rb.bottom;
+    const r = { top, height: bottom - top }, avail = innerHeight - this.TOP;
+    if (r.height > avail + 8) {
+      // a block taller than the space under the header (a big promo): the header steps aside and the item is centred
+      de.classList.add('pv-tall');
+      const e = el.getBoundingClientRect(); scrollTo({ top: Math.max(0, scrollY + e.top - (innerHeight - e.height) / 2), behavior: 'auto' });
+      this.away(el, 0);
+    } else {
+      de.classList.remove('pv-tall');
+      scrollTo({ top: Math.max(0, scrollY + r.top - this.TOP), behavior: 'auto' });
+      this.away(el, this.TOP);
+    }
+    const sec = h.contains(el) ? [...h.children].find((k) => k.contains(el)) : null;
+    if (sec) this.strip(sec);
+  },
+  // the scores line, the best source we already know of, and the cast's faces under the title
+  async scores(m, box) {
+    if (!box) return; box.innerHTML = '';
+    const out = [];
+    if (m.imdbRating) out.push(`<span class="pv-rate" title="IMDb"><img src="rate/imdb.svg" alt="IMDb">${esc(String(m.imdbRating))}</span>`);
+    box.innerHTML = out.join('');
+    if (typeof RateBadges !== 'object') return;
+    const o = await RateBadges.get(m).catch(() => ({}));
+    if (!box.isConnected || box.dataset.id !== m.id) return;
+    const more = RateBadges.ORDER.filter((k) => o[k]).map((k) => `<span class="pv-rate" title="${esc(RateBadges.NAME[k])}"><img src="rate/${k}.svg" alt="${esc(RateBadges.NAME[k])}">${esc(String(o[k]))}</span>`);
+    if (more.length) box.insertAdjacentHTML('beforeend', more.join(''));
+  },
+  tech(m, box) {
+    if (!box) return;
+    let q = ''; try { q = engine.qualityCache.get(baseIdOf(m.id)) || ''; } catch (e) { q = ''; }
+    const parts = String(q).split(' · ').filter(Boolean);
+    box.innerHTML = parts.length ? `<span class="pv-lbl">Best stream found</span>${parts.map((p, i) => `<span class="pv-badge${i === 0 && p === '4K' ? ' k' : ''}" translate="no">${esc(p === 'DV' ? 'Dolby Vision' : p)}</span>`).join('')}` : '';
+  },
+  people(m) {
+    const tt = this.tt(m); if (!tt || typeof People !== 'object') return Promise.resolve([]);
+    if (!this.cast.has(tt)) {
+      const p = (People.castCache.get(tt) || People.api('cast', { tt })).then((j) => (j && j.people) || []).catch(() => { this.cast.delete(tt); return []; });
+      if (!People.castCache.has(tt)) People.castCache.set(tt, p.then((people) => ({ people })));
+      this.cast.set(tt, p);
+    }
+    return this.cast.get(tt).then((l) => l.filter((x) => x && x.character !== undefined && x.name));
+  },
+  face(x, size) { return x.profile_path ? `${People.IMG}${size}${x.profile_path}` : ''; },
+  async faces(m, box) {
+    if (!box) return; box.innerHTML = '';
+    const list = (await this.people(m)).slice(0, 12);
+    if (!box.isConnected || box.dataset.id !== m.id || !list.length) return;
+    const top = list.filter((x) => x.profile_path).slice(0, 4), names = list.slice(0, 2).map((x) => `<b translate="no">${esc(x.name)}</b>`);
+    const more = list.length - 2;
+    box.innerHTML = `${top.length ? `<span class="pv-faces">${top.map((x) => `<img src="${esc(this.face(x, 'w92'))}" alt="" decoding="async" loading="lazy">`).join('')}</span>` : ''}<span class="pv-names">${names.join(', ')}${more > 0 ? ` <span>and ${more} more</span>` : ''}</span>`;
+  },
+  heroExtras() {
+    const m = S.hero[S.heroIdx], meta = document.getElementById('heroMeta'); if (!m || !meta) return;
+    let r = document.getElementById('pvHeroRates');
+    if (!r) {
+      meta.insertAdjacentHTML('afterend', '<div class="pv-rates" id="pvHeroRates"></div><div class="pv-tech" id="pvHeroTech"></div>');
+      const slot = document.querySelector('#hero .hero-desc-slot') || document.getElementById('heroDesc');
+      if (slot) slot.insertAdjacentHTML('afterend', '<div class="pv-cast" id="pvHeroCast"></div>');
+      r = document.getElementById('pvHeroRates');
+    }
+    const tech = document.getElementById('pvHeroTech'), cast = document.getElementById('pvHeroCast');
+    [r, tech, cast].forEach((b) => { if (b) b.dataset.id = m.id; });
+    this.scores(m, r); this.tech(m, tech);
+    // the cast is looked up only once the highlight rests on a title, so moving along a row asks nothing
+    if (cast) { cast.innerHTML = ''; clearTimeout(this.castT); const tok = ++this.heroTok; this.castT = setTimeout(() => { if (tok === this.heroTok) this.faces(m, cast); }, 900); }
+  },
+  // ---------- title pages ----------
+  ICO: ['dRate', 'dLine', 'dLists', 'dArt', 'dShare', 'dDl', 'dSplit', 'dShuffle'],
+  decorate() {
+    if (!this.on()) return;
+    const panel = document.getElementById('detailPanel'), m = D.meta; if (!panel || !m) return;
+    const body = panel.querySelector('.d-hero > .d-body'), line = body && body.querySelector('.metaline'); if (!line) return;
+    if (!body.querySelector('.pv-rates')) {
+      line.insertAdjacentHTML('afterend', `<div class="pv-rates" data-id="${esc(m.id)}"></div><div class="pv-tech" data-id="${esc(m.id)}"></div><p class="pv-desc"></p>`);
+    }
+    const rates = body.querySelector('.pv-rates'), tech = body.querySelector('.pv-tech'), desc = body.querySelector('.pv-desc');
+    if (rates.dataset.id !== m.id || !rates.dataset.done) { rates.dataset.id = m.id; rates.dataset.done = '1'; this.scores(m, rates); }
+    tech.dataset.id = m.id; this.tech(m, tech);
+    const d = panel.querySelector('.d-grid .d-desc'); desc.textContent = d ? d.textContent : (m.description || '');
+    // the smaller actions: round, named when highlighted
+    body.querySelectorAll('.actions > .btn').forEach((b) => {
+      const small = this.ICO.includes(b.id) || b.tagName === 'A';
+      if (!small) return;
+      const name = (b.getAttribute('aria-label') || b.textContent || '').trim(); if (!name) return;
+      b.classList.add('pv-ico'); b.dataset.pvName = name; if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', name);
+    });
+    this.castRow(m, panel);
+  },
+  async castRow(m, panel) {
+    const more = panel.querySelector('#dMore'), host = more ? more.parentElement : panel.querySelector('.d-body:not(.d-hero .d-body)');
+    if (!host || panel.querySelector('.pv-castsec[data-id="' + CSS.escape(m.id) + '"]')) return;
+    panel.querySelectorAll('.pv-castsec').forEach((x) => x.remove());
+    const list = (await this.people(m)).slice(0, 16);
+    if (!list.length || D.meta !== m || !panel.isConnected || panel.querySelector('.pv-castsec')) return;
+    const ini = (n) => String(n || '').split(/\s+/).map((w) => w[0] || '').slice(0, 2).join('').toUpperCase();
+    const sec = document.createElement('section'); sec.className = 'pv-castsec'; sec.dataset.id = m.id;
+    sec.innerHTML = `<h3 class="sec-title">Cast</h3><div class="pv-people">${list.map((x) => `<button class="pv-person" type="button" data-nav data-pvp="${esc(x.name)}"><span class="pv-ph">${x.profile_path ? `<img src="${esc(this.face(x, 'w185'))}" alt="" decoding="async" loading="lazy">` : `<span translate="no">${esc(ini(x.name))}</span>`}</span><b translate="no">${esc(x.name)}</b>${x.character ? `<small translate="no">${esc(x.character)}</small>` : ''}</button>`).join('')}</div>`;
+    const at = panel.querySelector('#dMore'); if (at) at.before(sec); else host.appendChild(sec);
+    sec.querySelectorAll('[data-pvp]').forEach((b) => { b.onclick = () => People.open(b.dataset.pvp, 'cast'); });
+    if (typeof icons === 'function') icons();
+  },
+  // other pages: the header steps aside while the highlight is in the page, so it never sits on a row's title
+  deep(el) {
+    const de = this.de, page = el.closest('section.view');
+    if (!page || el.closest('.dock-wrap')) { de.classList.remove('pv-deep'); return; }
+    const block = el.closest('section.row, .row, .rail') || el, r = block.getBoundingClientRect();
+    if (r.top < 12 && r.height < innerHeight - 24) scrollTo({ top: Math.max(0, scrollY + r.top - 12), behavior: 'auto' });
+    // at the top of the page the header has room and stays; once the page moves it steps aside
+    de.classList.toggle('pv-deep', scrollY > 24);
+  },
+  // ---------- idle trailer ----------
+  poke() {
+    clearTimeout(this.idleT);
+    if (!this.tv() || this.de.classList.contains('pv-trail')) return;
+    this.idleT = setTimeout(() => this.idle(), this.IDLE);
+  },
+  allowed() {
+    return this.tv() && CFG.pvTrailer !== false && !CFG.reduceMotion
+      && !matchMedia('(prefers-reduced-motion: reduce)').matches && S.view === 'home' && !document.body.classList.contains('layer-open')
+      && $('#player').hidden && $('#detail').hidden && !engine.offline && /^https?:$/.test(location.protocol) && CFG.trailerMode !== 'link' && !document.hidden;
+  },
+  async idle() {
+    if (!this.allowed()) return;
+    const a = document.activeElement; if (!a || !(a.closest('#hero') || a.closest('#homeRows'))) return;
+    const m = S.hero[S.heroIdx]; if (!m || this.shown.has(m.id)) return;
+    let full = m;
+    if (!(m.trailerStreams || []).length && !(m.trailers || []).length) { try { full = { ...m, ...((await engine.fetchMeta(m.type, m.id)) || {}) }; } catch (e) { full = m; } }
+    if (!this.allowed() || S.hero[S.heroIdx] !== m) return;
+    let apple = null;
+    if (m.type === 'movie' && typeof AppleTrailer === 'object') apple = await Promise.race([AppleTrailer.find(full), sleep(2500).then(() => null)]).catch(() => null);
+    const yt = ((full.trailerStreams || [])[0] || {}).ytId || ((full.trailers || [])[0] || {}).source || '';
+    if (!this.allowed() || S.hero[S.heroIdx] !== m || (!apple && !/^[\w-]{6,20}$/.test(yt))) return;
+    this.shown.add(m.id); this.trName = m.name || ''; this.play(apple, /^[\w-]{6,20}$/.test(yt) ? yt : '');
+  },
+  async play(apple, yt) {
+    let box = document.getElementById('pvTrail');
+    if (!box) { box = document.createElement('div'); box.id = 'pvTrail'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box); }
+    this.de.classList.add('pv-trail'); const tok = this.trTok = (this.trTok || 0) + 1;
+    const fadeIn = () => { if (tok === this.trTok) this.de.classList.add('pv-trail-in'); };
+    if (apple) {
+      box.innerHTML = `<video muted playsinline autoplay preload="auto" src="${esc(apple.u)}"></video><span class="pv-tsrc"><b>${esc(this.trName || '')}</b>Trailer</span>`;
+      const v = box.querySelector('video'); v.muted = true;
+      // a file this TV can't play falls back to the YouTube trailer, when the title has one
+      const fail = () => { if (tok !== this.trTok) return; if (yt) this.play(null, yt); else this.stopTrailer(); };
+      v.addEventListener('playing', fadeIn, { once: true }); v.addEventListener('ended', () => this.stopTrailer(), { once: true }); v.addEventListener('error', fail, { once: true });
+      v.play().catch(fail);
+      return;
+    }
+    box.innerHTML = `<div id="pvTrailYt"></div><span class="pv-tsrc"><b>${esc(this.trName || '')}</b>Trailer</span>`;
+    try {
+      const YT = await loadYouTubeApi(); if (tok !== this.trTok) return;
+      this.yt = new YT.Player('pvTrailYt', {
+        host: 'https://www.youtube-nocookie.com', videoId: yt, width: '100%', height: '100%',
+        playerVars: { autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, cc_load_policy: 0, origin: location.origin, widget_referrer: location.origin },
+        events: {
+          onReady: (e) => { try { e.target.mute(); e.target.playVideo(); } catch (err) { /* autoplay may be refused */ } },
+          onStateChange: (e) => { if (e.data === 1) fadeIn(); if (e.data === 0) this.stopTrailer(); },
+          onError: (e) => { this.lastErr = e && e.data; this.stopTrailer(); },
+        },
+      });
+    } catch (e) { this.stopTrailer(); }
+  },
+  stopTrailer() {
+    this.trTok = (this.trTok || 0) + 1;
+    const de = this.de; if (!de.classList.contains('pv-trail')) return;
+    de.classList.remove('pv-trail-in');
+    setTimeout(() => {
+      if (de.classList.contains('pv-trail-in')) return;
+      de.classList.remove('pv-trail');
+      try { if (this.yt && this.yt.destroy) this.yt.destroy(); } catch (e) { /* gone */ }
+      this.yt = null; const b = document.getElementById('pvTrail'); if (b) b.innerHTML = '';
+    }, 480);
+  },
+  // ---------- Settings › Appearance ----------
+  settings() {
+    const ap = typeof secById === 'function' && secById('appearance'); if (!ap || !IS_TV) return;
+    const rows = ap.rows;
+    ap.rows = () => {
+      const r = typeof rows === 'function' ? rows() : rows;
+      const at = r.findIndex((x) => x && x.group === 'Layout');
+      const add = [{ group: 'Home' }];
+      add.push(
+        { key: 'pvTrailer', label: 'Autoplay trailers', help: 'After a few seconds without a button press, the highlighted title’s trailer plays without sound. Any button stops it. Off when Reduce motion is on.', type: 'toggle', get: () => CFG.pvTrailer !== false },
+        { key: 'pvRowNums', label: 'Row numbers', help: 'Shows “Row 3 of 12” beside the highlighted row instead of the film-strip marker.', type: 'toggle', get: () => !!CFG.pvRowNums });
+      return at < 0 ? [...r, ...add] : [...r.slice(0, at), ...add, ...r.slice(at)];
+    };
+  },
+  init() {
+    if (typeof CFG_DEFAULTS === 'object') Object.assign(CFG_DEFAULTS, { pvTrailer: true, pvRowNums: false });
+    const bg = document.getElementById('heroBg'); if (bg && !document.getElementById('pvScrim')) bg.insertAdjacentHTML('afterend', '<div id="pvScrim" aria-hidden="true"></div>');
+    const st = getComputedStyle(this.de);
+    this.TOP = parseFloat(st.getPropertyValue('--pv-top')) || this.TOP;
+    // Spotlight Home is always on in Premiere
+    const so = Spot.on; Spot.on = function () { return Premiere.tv() || so.apply(this, arguments); };
+    const f = Nav.focus; Nav.focus = function (el) { try { Premiere.before(el); } catch (e) { /* optional */ } const r = f.apply(this, arguments); try { Premiere.focused(el); } catch (e) { /* layout extras are optional */ } return r; };
+    const sh = showHero; showHero = function () { const r = sh.apply(this, arguments); try { if (Premiere.on()) Premiere.heroExtras(); } catch (e) { /* optional */ } return r; };
+    const g0 = go; go = function () { const r = g0.apply(this, arguments); try { Premiere.view(); Premiere.poke(); if (!Premiere.on() || S.view !== 'home') { Premiere.de.classList.remove('pv-rows', 'pv-tall', 'pv-deep'); Premiere.away(null); } Premiere.stopTrailer(); } catch (e) { /* optional */ } return r; };
+    const rs = renderStreamsPanel; renderStreamsPanel = function () { const r = rs.apply(this, arguments); try { if (Premiere.on() && D.meta) { const t = document.querySelector('#detailPanel .pv-tech'); if (t) Premiere.tech(D.meta, t); } } catch (e) { /* optional */ } return r; };
+    // title pages draw themselves again often (full details, seasons, scores): add the extras after each draw
+    const panel = document.getElementById('detailPanel');
+    // decorated in the same step as the redraw (before the frame is painted), so the page is never drawn without its lines
+    if (panel) new MutationObserver(() => { if (!Premiere.on() || Premiere.busy) return; Premiere.busy = true; try { Premiere.decorate(); } catch (e) { /* optional */ } finally { Premiere.busy = false; } }).observe(panel, { childList: true });
+    // any press stops a trailer (that press does nothing else), and every press restarts the wait
+    addEventListener('keydown', (e) => {
+      if (this.de.classList.contains('pv-trail')) { e.preventDefault(); e.stopImmediatePropagation(); this.stopTrailer(); this.poke(); return; }
+      if (this.on()) this.poke();
+    }, true);
+    ['pointerdown', 'wheel'].forEach((t) => addEventListener(t, () => { if (this.de.classList.contains('pv-trail')) this.stopTrailer(); if (this.on()) this.poke(); }, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.stopTrailer(); });
+    CFG_HOOKS.push((k) => { if (k === 'pvRowNums' || k === 'look') this.apply(); if (k === 'pvTrailer' && CFG.pvTrailer === false) this.stopTrailer(); });
+    // computers, tablets, phones: the menu floats over the picture, and gets its own backing once the page scrolls
+    const sc = () => this.de.classList.toggle('pv-scrolled', scrollY > 24);
+    addEventListener('scroll', sc, { passive: true }); sc();
+    addEventListener('resize', () => this.view(), { passive: true });
+    this.settings();
+    this.apply();
+    this.poke();
+  },
+};
+try { Premiere.init(); } catch (e) { console.warn('Premiere', e); }
+</script>
 </body>
 </html>

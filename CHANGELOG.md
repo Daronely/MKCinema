@@ -2,6 +2,13 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.3.0 (2026-11-30)
+
+- A new look on every screen: full-screen title pages with ratings, photos of the actors and the best stream found, a cleaner top menu, and on TVs one gold highlight that the page follows.
+- The looks have new names: Marquee, Late Show, Front Row, Nitrate, Director's Cut and Cel. Your choice carries over.
+- Clearer wording in every language: buttons and menus now read the way video apps say them.
+- Website: 327 features listed, new screenshots.
+
 ## Web app 3.2.4 (2026-11-30)
 
 - Steadier remote highlight on TVs: the highlight stays put when a title page updates.

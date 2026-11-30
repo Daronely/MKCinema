@@ -1,0 +1,242 @@
+
+/* tokens-only: Premiere, the full-screen TV layout (Settings › Appearance › TV layout). Built from the design tokens only,
+   so every look (Marquee, Late Show, Front Row, Nitrate, Director's Cut, Cel), Text size, Lighter mode and Reduce motion
+   reach it. html.pv is set on TVs that chose Premiere; html.pv-home while Home is showing; html.pv-rows while the
+   highlight is in the rows (the picture shrinks to a header and follows the highlighted title). */
+
+/* ---------- top menu: plain words over the picture, the current page underlined ---------- */
+html.pv .dock{background:transparent;box-shadow:none;border-color:transparent}
+html.pv .dock::before,html.pv .dock::after{display:none}
+html.pv #tabs{background:transparent;box-shadow:none;border-color:transparent}
+html.pv #tabs::before,html.pv #tabs::after{display:none}
+html.pv #tabs .tab,html.pv.ezb-bar #tabs .tab.on,html.pv[data-look] #tabs .tab.on{background:transparent!important;background-image:none!important;color:var(--text-muted)!important;box-shadow:none!important;clip-path:none!important;font-weight:var(--fw-medium,500)}
+html.pv #tabs .tab.on,html.pv.ezb-bar #tabs .tab.on,html.pv[data-look] #tabs .tab.on{color:var(--text)!important;background:linear-gradient(var(--brand),var(--brand)) no-repeat 50% calc(100% - 6px)/calc(100% - 24px) 2px!important}
+html.pv #tabs .tab.on::before{display:none!important}
+html.pv .mkp-ind{display:none!important}
+html.pv #tabs .tab .lbl,html.pv #tabs .tab span,html.pv.ezb-bar #tabs .tab.on .lbl{color:inherit!important;-webkit-text-fill-color:currentColor!important}
+html.pv .dock-wrap{transition:opacity var(--dur-base) linear,transform var(--dur-base) var(--ease-out)}
+html.pv.pv-deep:not(.pv-home) .dock-wrap,html.pv.pv-home.pv-rows .dock-wrap{opacity:0;transform:translateY(-12px);pointer-events:none}
+
+/* ---------- Home: the picture runs edge to edge behind everything ---------- */
+html.pv.tv.pv-home main{padding-top:0}
+html.pv.tv.pv-home #hero{position:sticky;top:0;z-index:0;height:var(--pv-hero-h,440px);min-height:0;max-height:none;margin:0 0 0 -16px;width:calc(100% + 32px);border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none;isolation:auto;transition:none}
+html.pv.tv.pv-home.pv-rows #hero{height:var(--pv-top,250px)}
+html.pv.tv.pv-home #hero::before,html.pv.tv.pv-home #hero::after{display:none}
+html.pv.tv.pv-home #heroBg{position:fixed;inset:0 0 auto auto;width:86vw;height:86vh;border-radius:0;z-index:0;pointer-events:none}
+html.pv.tv.pv-home #heroBg::before,html.pv.tv.pv-home #heroBg::after{display:none}
+html.pv.tv.pv-home #heroBg img{object-fit:cover;object-position:center top}
+/* the fades: the page's own colour from the left, the bottom and a touch from the top, so every look gets its own */
+html.pv.tv.pv-home #pvScrim{display:block}
+#pvScrim{display:none;position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 14%,rgba(var(--ground-rgb),.86) 29%,rgba(var(--ground-rgb),.45) 47%,rgba(var(--ground-rgb),0) 65%),
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 15%,rgba(var(--ground-rgb),.7) 31%,rgba(var(--ground-rgb),0) 52%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.7) 0,rgba(var(--ground-rgb),0) 19%)}
+html.pv.tv.pv-home #view-home{position:relative}
+html.pv.tv.pv-home #view-home > :not(#hero){position:relative;z-index:1}
+html.pv.tv.pv-home #hero .hero-body{position:absolute;left:0;right:auto;bottom:0;top:auto;z-index:2;width:72%;max-width:none;padding:0 0 22px 41px;background:none}
+html.pv.tv.pv-home.pv-rows #hero .hero-body{padding-bottom:12px}
+html.pv.tv.pv-home #hero .hero-body::before,html.pv.tv.pv-home #hero .hero-body::after{display:none}
+html.pv.tv.pv-home #heroDots,html.pv.tv.pv-home #heroPrev,html.pv.tv.pv-home #heroNext{display:none!important}
+
+/* the words */
+html.pv #heroEyebrow{color:var(--brand);letter-spacing:var(--tracking-label)}
+html.pv #heroEyebrow svg{display:none}
+html.pv.pv-rows #heroEyebrow{display:none}
+html.pv.pv-home #heroLogoWrap .hero-logo{max-height:84px;max-width:300px;object-position:left bottom}
+html.pv.pv-home.pv-rows #heroLogoWrap .hero-logo{max-height:56px;max-width:240px}
+html.pv.pv-home.pv-rows #heroLogoWrap .hero-title{font-size:calc(var(--fs-h1) * var(--ts,1))}
+html.pv #heroMeta .imdb,html.pv #heroMeta .rbadges,html.pv #heroMeta .tag-s{display:none}
+html.pv #heroMeta{color:var(--text-muted)}
+html.pv.pv-home #hero .hero-desc{-webkit-line-clamp:3;line-clamp:3;height:auto;max-height:4.6em;color:var(--text-muted);margin-bottom:0}
+html.pv.pv-home.pv-rows #hero .hero-desc{-webkit-line-clamp:2;line-clamp:2;max-height:3.1em}
+html.pv.pv-home:not(.pv-rows) #hero .hero-desc-slot{display:grid;height:auto!important;min-height:0!important;margin-top:10px}
+html.pv.pv-home #hero .hero-desc{height:auto!important;min-height:0!important;margin-top:0!important}
+html.pv.pv-home:not(.pv-rows) #hero .hero-desc{display:-webkit-box}
+html.pv.pv-home.pv-rows #hero .hero-desc-slot{display:none}
+html.pv.pv-home #hero .actions{margin-top:14px;flex-wrap:nowrap}
+html.pv.pv-home #heroLogoWrap{height:auto;min-height:0;max-height:none;overflow:visible}
+html.pv.pv-home.pv-rows #hero .actions{display:none}
+html.pv.pv-home:not(.pv-rows) #pvHeroCast{display:none}
+
+/* scores, best source, cast faces (Home and title pages) */
+.pv-rates,.pv-tech,.pv-cast{display:none}
+html.pv .pv-rates{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:calc(var(--fs-ui) * var(--ts,1));font-weight:var(--fw-semibold,600);color:var(--text);font-variant-numeric:tabular-nums}
+html.pv .pv-rates:empty{display:none}
+html.pv .pv-rate{display:inline-flex;align-items:center;gap:6px}
+html.pv .pv-rate img{height:1.05em;width:auto;display:block}
+html.pv .pv-tech{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+html.pv .pv-tech:empty{display:none}
+html.pv .pv-tech .pv-lbl{font-size:calc(var(--fs-micro) * var(--ts,1));letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--text-faint);font-weight:var(--fw-semibold,600);margin-right:4px}
+html.pv .pv-badge{border:1px solid rgba(var(--brand-rgb),.55);color:var(--brand);background:rgba(var(--brand-rgb),.06);border-radius:var(--r-xs);padding:1px 6px;font-size:calc(var(--fs-micro) * var(--ts,1));font-weight:var(--fw-bold,700);letter-spacing:.08em;text-transform:uppercase;line-height:1.5}
+html.pv .pv-badge.k{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+html.pv .pv-cast{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:28px}
+html.pv .pv-cast:empty{display:none}
+html.pv .pv-faces{display:flex;flex:none}
+html.pv .pv-faces img{width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(var(--ground-rgb),1);margin-right:-6px;background:var(--surface-2)}
+html.pv .pv-names{font-size:calc(var(--fs-small) * var(--ts,1));color:var(--text-muted);margin-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pv .pv-names b{color:var(--text);font-weight:var(--fw-medium,500)}
+
+/* rows: the highlighted row sits under the header; rows above it step out of the way */
+html.pv.tv.pv-home .pv-away{opacity:0;pointer-events:none;transition:opacity var(--dur-quick) linear}
+html.pv.tv.pv-home.pv-tall #hero .hero-body{opacity:0}
+html.pv.tv.pv-home #hero .hero-body{transition:opacity var(--dur-quick) linear}
+html.pv.tv.pv-home #homeRows .row-head{padding-left:25px}
+html.pv.tv.pv-home #homeRows .t10-bar{display:none}
+html.pv .pv-of{margin-left:10px;font-size:calc(var(--fs-micro) * var(--ts,1));font-weight:var(--fw-medium,500);letter-spacing:.12em;text-transform:uppercase;color:var(--text-faint)}
+
+/* film-strip marker: where you are among the rows */
+#pvStrip{display:none}
+html.pv.tv.pv-home.pv-rows #pvStrip{display:flex}
+#pvStrip{position:fixed;left:5px;top:calc(var(--pv-top,250px) + 34px);z-index:3;flex-direction:column;gap:6px;pointer-events:none}
+#pvStrip i{display:block;width:4px;height:9px;border-radius:var(--r-xs);background:rgba(var(--brand-rgb),.22);transition:transform var(--dur-quick) var(--ease-out),background-color var(--dur-quick) linear}
+#pvStrip i.cur{background:var(--brand);transform:scaleY(1.6)}
+html.pv-nums #pvStrip{display:none!important}
+
+/* ---------- one focus ring: the brand colour, the same width and gap everywhere ---------- */
+html.pv .nav-focus:not(.card),html.pv :focus-visible:not(.card){outline:var(--focus-width) solid var(--brand)!important;outline-offset:var(--focus-gap)!important;box-shadow:0 0 0 calc(var(--focus-gap) + var(--focus-width) + 4px) rgba(var(--ground-rgb),.55)!important}
+html.pv #tabs .tab.nav-focus{color:var(--text)!important}
+html.pv #tabs .tab.nav-focus,html.pv .dock-wrap .nav-focus,html.pv #app .nav-focus:not(.card){outline:var(--focus-width) solid var(--brand)!important;outline-offset:var(--focus-gap)!important}
+html.pv .card.nav-focus .card-inner,html.pv .card:focus-visible .card-inner{transform:scale(var(--focus-scale))!important;box-shadow:0 0 0 var(--focus-gap) rgba(var(--ground-rgb),1),0 0 0 calc(var(--focus-gap) + var(--focus-width)) var(--brand),var(--shadow-3)!important}
+html.pv .card.nav-focus .card-inner::before,html.pv .card.nav-focus .card-inner::after,html.pv .card:focus-visible .card-inner::after{opacity:0!important;box-shadow:none!important}
+
+/* the main button: a light pill, everything else stays quiet */
+html.pv #heroPlay,html.pv #dSmart{background:var(--text)!important;background-image:none!important;color:var(--surface-0)!important;border-color:transparent!important}
+html.pv #heroPlay small,html.pv #dSmart small,html.pv #heroPlay .sp-l small,html.pv #dSmart .sp-l small{color:var(--text-faint)!important}
+html.pv #heroPlay .lucide-play,html.pv #dSmart .lucide-play{color:var(--text)}
+html.pv #heroPlay .cta-ring,html.pv #dSmart .cta-ring{display:none}
+
+/* ---------- title pages: the whole screen ---------- */
+html.pv #detail{padding:0}
+html.pv #detailPanel{width:100%;max-width:none;min-height:100%;margin:0;border:0;border-radius:0;background:rgba(var(--ground-rgb),1);box-shadow:none}
+html.pv #detailPanel .d-hero{position:relative;height:100vh;min-height:0;max-height:none;border-radius:0;overflow:hidden;display:flex;align-items:flex-end}
+html.pv #detailPanel .d-hero > img.bg{position:absolute;inset:0 0 auto auto;width:86%;height:100%;object-fit:cover;object-position:center top;border-radius:0;mask-image:none;-webkit-mask-image:none}
+html.pv #detailPanel .d-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 14%,rgba(var(--ground-rgb),.86) 29%,rgba(var(--ground-rgb),.45) 47%,rgba(var(--ground-rgb),0) 65%),
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 12%,rgba(var(--ground-rgb),.6) 30%,rgba(var(--ground-rgb),0) 50%)}
+html.pv #detailPanel .d-hero::after{display:none}
+html.pv #detailPanel .d-hero > .d-body{position:relative;z-index:2;width:56%;padding:0 0 28px 41px!important;background:none}
+html.pv #detailPanel .d-hero .logo3d .hero-logo{max-height:96px;max-width:320px}
+html.pv #detailPanel .d-hero .metaline .imdb,html.pv #detailPanel .d-hero .metaline .rbadges{display:none}
+html.pv #detailPanel .d-hero .metaline{color:var(--text-muted)}
+html.pv #detailPanel .d-hero .metaline .tag-s{display:none}
+html.pv .pv-dtag{display:none}
+html.pv #detailPanel .pv-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;margin:10px 0 0;max-width:46ch;font-size:calc(var(--fs-ui) * var(--ts,1));line-height:var(--lh-body);color:var(--text-muted)}
+.pv-desc{display:none}
+html.pv #detailPanel .d-grid .d-desc{display:none}
+html.pv #detailPanel .d-hero .actions{margin-top:16px;flex-wrap:nowrap}
+/* the smaller actions become round buttons; their name shows under them when highlighted */
+html.pv #detailPanel .d-hero .actions .pv-ico{position:relative;font-size:0;width:52px;min-width:52px;height:52px;padding:0;justify-content:center;gap:0;border-radius:50%;overflow:visible!important;contain:none!important}
+html.pv #detailPanel .d-hero .actions .pv-ico svg,html.pv #detailPanel .d-hero .actions .pv-ico i{margin:0}
+html.pv #detailPanel .d-hero .actions .pv-ico::after{content:attr(aria-label);display:block!important;position:absolute;left:50%;bottom:calc(100% + 20px);transform:translateX(-50%)!important;width:max-content;top:auto;right:auto;white-space:nowrap;font-size:calc(var(--fs-small) * var(--ts,1));font-weight:var(--fw-medium,500);color:var(--text);opacity:0;transition:opacity var(--dur-quick) linear;pointer-events:none}
+html.pv #detailPanel .d-hero .actions .pv-ico.nav-focus::after,html.pv #detailPanel .d-hero .actions .pv-ico:focus-visible::after{opacity:1}
+html.pv #detailPanel .panel-close{position:fixed;top:18px;right:24px;z-index:5}
+
+/* cast faces on title pages */
+.pv-castsec{display:none}
+html.pv .pv-castsec{display:block;margin:6px 0 22px}
+html.pv .pv-castsec h3{margin:0 0 10px}
+html.pv .pv-people{display:flex;gap:16px;overflow-x:auto;overflow-y:visible;padding:8px 8px 6px;margin:0 -8px;scrollbar-width:none}
+html.pv .pv-people::-webkit-scrollbar{display:none}
+html.pv .pv-person{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:none;border:0;padding:0;color:var(--text);border-radius:var(--r-m)}
+html.pv .pv-person .pv-ph{width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;color:var(--text-faint);font-size:calc(var(--fs-title) * var(--ts,1));font-weight:var(--fw-semibold,600)}
+html.pv .pv-person .pv-ph img{width:100%;height:100%;object-fit:cover;display:block}
+html.pv .pv-person b{font-size:calc(var(--fs-caption) * var(--ts,1));font-weight:var(--fw-semibold,600);line-height:var(--lh-snug);max-width:76px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+html.pv .pv-person small{font-size:calc(var(--fs-micro) * var(--ts,1));color:var(--text-faint);line-height:var(--lh-snug);max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pv .pv-person.nav-focus{outline:0!important;box-shadow:none!important}
+html.pv .pv-person.nav-focus .pv-ph{box-shadow:0 0 0 var(--focus-gap) rgba(var(--ground-rgb),1),0 0 0 calc(var(--focus-gap) + var(--focus-width)) var(--brand);transform:scale(var(--focus-scale))}
+
+/* ---------- Movies and Series: the filters as pills, the same height as the genre chips ---------- */
+/* page filters: the same pill with a chevron as the Top 10 filters, so every filter on the page matches */
+html.pv .view select.sel,html.pv .view select.inp{height:38px;-webkit-appearance:none;appearance:none;border-radius:var(--r-pill);padding:0 34px 0 14px;font-weight:var(--fw-semibold,600);font-size:calc(var(--fs-body) * var(--ts,1));background:var(--surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9b9c0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat calc(100% - 12px) 50%/14px auto;border:1px solid var(--line-soft);color:var(--text)}
+
+/* ---------- idle trailer: plays on its own, with nothing laid over it ---------- */
+#pvTrail{display:none}
+html.pv-trail #pvTrail{display:block;position:fixed;inset:0;z-index:60;background:rgba(var(--ground-rgb),1);opacity:0;transition:opacity var(--dur-swap) linear}
+html.pv-trail.pv-trail-in #pvTrail{opacity:1}
+#pvTrail iframe,#pvTrail video,#pvTrail > div{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+#pvTrail .pv-tsrc{position:absolute;left:41px;bottom:18px;display:flex;flex-direction:column;gap:2px;font-size:calc(var(--fs-caption) * var(--ts,1));letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--text);text-shadow:0 1px 3px rgba(var(--ground-rgb),.9),0 0 12px rgba(var(--ground-rgb),.6);pointer-events:none}
+#pvTrail .pv-tsrc b{font-size:calc(var(--fs-ui) * var(--ts,1));letter-spacing:0;text-transform:none;font-weight:var(--fw-semibold,600)}
+/* the sections under the title page start below the screen edge, so no heading peeks in cut off */
+html.pv #detailPanel .d-grid{padding-top:32px}
+/* the close button is round, like every other icon button on the page */
+html.pv #detailPanel .panel-close{border-radius:50%!important}
+/* Cel's slanted buttons clip any ring: the highlighted one fills with the look's colour instead */
+html.pv[data-look="anime"] .btn.nav-focus{background:var(--brand)!important;color:var(--on-brand)!important}
+html.pv[data-look="anime"] .btn.nav-focus,html.pv[data-look="anime"] .btn.nav-focus *{color:var(--on-brand)!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+
+/* ========== computers, tablets and phones (html.pv-web): the same look, laid out for a mouse or a finger ========== */
+/* the menu floats over the picture; once the page moves it gets the page colour behind it */
+html.pv-web .dock-wrap{transition:background-color var(--dur-base) linear,box-shadow var(--dur-base) linear}
+html.pv-web.pv-scrolled .dock-wrap,html.pv-web:not(.pv-home) .dock-wrap{background:rgba(var(--ground-rgb),.94);box-shadow:0 1px 0 var(--line-soft)}
+/* Home: the picture runs edge to edge under the menu, the words sit bottom left over a fade in the page colour */
+html.pv-web.pv-home main{padding-top:0}
+html.pv-web.pv-home #hero{position:relative;height:min(84vh,780px);min-height:460px;max-height:none;margin:calc(-1 * var(--pv-lift,0px)) 0 8px calc(50% - 50vw);width:100vw;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;isolation:isolate}
+html.pv-web.pv-home #hero::before,html.pv-web.pv-home #hero::after{display:none}
+html.pv-web.pv-home #heroBg{position:absolute;inset:0 0 0 auto;width:80%;height:100%;border-radius:0;z-index:0}
+html.pv-web.pv-home #heroBg::before,html.pv-web.pv-home #heroBg::after{display:none}
+html.pv-web.pv-home #heroBg img{object-fit:cover;object-position:center top;border-radius:0}
+html.pv-web.pv-home #pvScrim{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 18%,rgba(var(--ground-rgb),.8) 32%,rgba(var(--ground-rgb),.3) 50%,rgba(var(--ground-rgb),0) 66%),
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),.75) 14%,rgba(var(--ground-rgb),0) 42%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.75) 0,rgba(var(--ground-rgb),0) 22%)}
+html.pv-web.pv-home #hero .hero-body{position:absolute;left:0;right:auto;bottom:0;top:auto;z-index:2;width:min(46%,620px);max-width:none;padding:0 0 calc(var(--edge) * .9) calc(max(0px,(100vw - 1480px) / 2) + 16px);background:none}
+html.pv-web.pv-home #hero .hero-body::before,html.pv-web.pv-home #hero .hero-body::after{display:none}
+html.pv-web.pv-home #heroLogoWrap .hero-logo{max-height:120px;max-width:420px}
+html.pv-web.pv-home #pvHeroCast{display:flex}
+html.pv-web.pv-home #heroDots{display:none!important}
+html.pv-web.pv-home #hero .hero-desc-slot::before,html.pv-web.pv-home #hero .hero-desc-slot::after{display:none!important}
+/* the smaller title-page buttons show their name on hover too */
+html.pv-web #detailPanel .d-hero .actions .pv-ico:hover::after{opacity:1}
+
+/* ---------- phones (portrait, up to 699px): the picture on top, the words under it, full width ---------- */
+@media (max-width:699px),(orientation:portrait) and (max-width:1100px){
+  html.pv-web.pv-home #hero{height:min(86svh,700px);min-height:520px;margin-bottom:4px}
+  html.pv-web.pv-home #heroBg{inset:0 0 auto 0;width:100%;height:74%}
+  html.pv-web.pv-home #pvScrim{background:
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 30%,rgba(var(--ground-rgb),.7) 44%,rgba(var(--ground-rgb),0) 64%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.8) 0,rgba(var(--ground-rgb),0) 18%)}
+  html.pv-web.pv-home #hero .hero-body{width:100%;padding:0 16px 18px}
+  html.pv-web.pv-home #heroLogoWrap .hero-logo{max-height:96px;max-width:78vw}
+  html.pv-web.pv-home #hero .actions{flex-wrap:nowrap}
+  html.pv-web #detailPanel .d-hero{height:auto;min-height:100svh;padding-top:44svh;align-items:flex-end}
+  html.pv-web #detailPanel .d-hero > img.bg{inset:0 0 auto 0;width:100%;height:68svh}
+  html.pv-web #detailPanel .d-hero::before{background:
+    linear-gradient(0deg,rgba(var(--ground-rgb),1) 0,rgba(var(--ground-rgb),1) 36%,rgba(var(--ground-rgb),.6) 50%,rgba(var(--ground-rgb),0) 68%),
+    linear-gradient(180deg,rgba(var(--ground-rgb),.6) 0,rgba(var(--ground-rgb),0) 16%)}
+  html.pv-web #detailPanel .d-hero > .d-body{width:100%;padding:0 16px 20px!important}
+  html.pv-web #detailPanel .d-hero .logo3d .hero-logo{max-height:88px;max-width:78vw}
+  html.pv-web #detailPanel .d-hero .actions{flex-wrap:wrap}
+  html.pv-web #detailPanel .pv-desc{max-width:none}
+  html.pv-web #detailPanel .panel-close{top:12px;right:12px}
+  html.pv-web #detailPanel .d-grid{padding-top:8px}
+}
+
+/* big screens: the words grow with the picture */
+@media (min-width:1500px){
+  html.pv-web.pv-home #heroLogoWrap .hero-logo{max-height:clamp(120px,15vh,190px);max-width:min(560px,32vw)}
+  html.pv-web.pv-home #hero .hero-desc{font-size:calc(var(--fs-lead) * var(--ts,1))}
+  html.pv-web.pv-home #heroMeta{font-size:calc(var(--fs-ui) * var(--ts,1))}
+  html.pv-web #detailPanel .d-hero .logo3d .hero-logo{max-height:clamp(110px,14vh,180px);max-width:min(520px,30vw)}
+  html.pv-web #detailPanel .pv-desc{font-size:calc(var(--fs-lead) * var(--ts,1))}
+  html.pv-web #detailPanel .d-hero > .d-body{padding:0 0 48px calc(max(0px,(100vw - 1480px) / 2) + 16px)!important}
+}
+@media (max-width:699px){html.pv-web.pv-home #heroPlay{flex:1 1 auto;min-width:0}}
+/* TV Home: the Top 10 row's own tinted band would cut across the header, so on Home it sits straight on the picture */
+html.pv.tv.pv-home #homeRows .t10-row::before,html.pv.tv.pv-home #homeRows .t10-row::after{display:none}
+html.pv.tv.pv-home #homeRows .t10-row{background:transparent;border-color:transparent;box-shadow:none}
+/* title pages: the scores and best-stream lines keep their room from the first frame, so nothing above them moves when they fill in */
+html.pv #detailPanel .d-hero .pv-rates,html.pv #detailPanel .d-hero .pv-rates:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:1.5em;line-height:1.5em}
+html.pv #detailPanel .d-hero .pv-tech,html.pv #detailPanel .d-hero .pv-tech:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:calc(var(--fs-micro) * var(--ts,1) * 1.5 + 4px)}
+html.pv #detailPanel .d-hero .pv-tech > *{flex:none}
+/* Home banner: the logo box keeps one fixed height for each screen size, so a logo that loads late, or a title that
+   becomes a logo, never moves the lines under it (the banner is anchored at the bottom) */
+html.pv.pv-home #heroLogoWrap{--pv-hl:84px;height:var(--pv-hl);display:flex;align-items:flex-end}
+html.pv.pv-home.pv-rows #heroLogoWrap{--pv-hl:56px}
+html.pv-web.pv-home #heroLogoWrap{--pv-hl:120px}
+@media (max-width:699px),(orientation:portrait) and (max-width:1100px){html.pv-web.pv-home #heroLogoWrap{--pv-hl:96px}}
+@media (min-width:1500px){html.pv-web.pv-home #heroLogoWrap{--pv-hl:clamp(120px,15vh,190px)}}
+/* Home banner: the scores line keeps its room too (scores arrive after the banner is drawn) */
+html.pv.pv-home #pvHeroRates,html.pv.pv-home #pvHeroRates:empty{display:flex;flex-wrap:nowrap;overflow:hidden;height:1.5em;line-height:1.5em}

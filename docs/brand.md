@@ -49,7 +49,7 @@ Underneath all five: **free forever, private by default, open source.**
 
 | Element | Value |
 |---|---|
-| Default theme | Noir: matte black `#050505`, platinum type `#f3f0e9`, gold accent `#d8c29a` (deep gold `#a8946e`) |
+| Default theme | Marquee: matte black `#050505`, platinum type `#f3f0e9`, gold accent `#d8c29a` (deep gold `#a8946e`) |
 | Headings | Fraunces, optical size 72; italics in gold for the second half of a headline |
 | Body | Onest, 400 to 600 |
 | Labels | Onest 600, uppercase, letter-spaced (0.2 to 0.26 em), gold, often with a short rule before them |
@@ -57,7 +57,7 @@ Underneath all five: **free forever, private by default, open source.**
 | Futuristic layer | Blueprint grid, corner brackets, slow rings and a soft scan line. Motion uses transform and opacity only and stops for reduced motion |
 | Logo | The round MK monogram (`docs/readme/logo.png`, `site/icon-512.png`). Don't recolour, stretch or animate it |
 
-Other themes (Midnight, Velvet, Sepia, Anime) are choices for viewers inside the app. Marketing uses Noir.
+Other looks (Late Show, Front Row, Nitrate, Director's Cut, Cel) are choices for viewers inside the app. All looks are dark. Marketing uses Marquee. Look names stay in English in every language.
 
 ## Pictures
 

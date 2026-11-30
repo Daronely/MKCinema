@@ -8,11 +8,16 @@
 // With -discord it shows what is playing on the person's Discord profile, for the Mac and Linux apps: it prints
 // "ready", then reads one status per line (the page's JSON, or an empty line to clear it) until its input closes,
 // and clears the status as it stops.
+//
+// Private DNS (Mac app 1.3.3): when MKC_DNS holds the person's choice ({"mode":"cloudflare"} and so on, see package
+// doh), every mode looks names up over DNS-over-HTTPS. With -dns it runs the 127.0.0.1 proxy the Mac app points its
+// page at and prints the proxy's address; with -dns-test it prints one line of JSON ({"ok":true,"ms":42}) and exits.
 package main
 
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -24,6 +29,7 @@ import (
 	"time"
 
 	"mkcinema/discord"
+	"mkcinema/doh"
 	"mkcinema/p2p"
 	"mkcinema/pass"
 )
@@ -35,7 +41,47 @@ func main() {
 	conns := flag.Int("conns", 30, "peer connections per torrent")
 	passOnly := flag.Bool("pass", false, "run the pass server (CORS and plain-http TV) instead of the torrent engine")
 	discordOnly := flag.Bool("discord", false, "show what is playing on Discord, one status per input line")
+	dnsOnly := flag.Bool("dns", false, "run the private DNS proxy (choice in MKC_DNS) and print its address")
+	dnsTest := flag.Bool("dns-test", false, "check the private DNS service (choice in MKC_DNS) and print the result as JSON")
 	flag.Parse()
+	var dnsRes *doh.Resolver
+	var dnsCfg doh.Config
+	if json.Unmarshal([]byte(os.Getenv("MKC_DNS")), &dnsCfg) == nil && dnsCfg.On() {
+		dnsRes = doh.New(dnsCfg)
+	}
+	if *dnsTest {
+		if dnsRes == nil {
+			fmt.Println(`{"ok":false,"why":"off"}`)
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		d, err := dnsRes.Test(ctx)
+		cancel()
+		out := map[string]any{"ok": err == nil, "ms": d.Milliseconds(), "name": dnsCfg.Name()}
+		if err != nil {
+			out["why"] = err.Error()
+		}
+		b, _ := json.Marshal(out)
+		fmt.Println(string(b))
+		return
+	}
+	if *dnsOnly {
+		log.SetOutput(os.Stderr)
+		if dnsRes == nil {
+			fmt.Println("error: private DNS is off")
+			os.Exit(2)
+		}
+		dnsRes.InstallDefault()
+		p, err := doh.Serve(dnsRes)
+		if err != nil {
+			fmt.Println("error: " + err.Error())
+			os.Exit(1)
+		}
+		fmt.Println(p.URL())
+		waitStop()
+		p.Close()
+		return
+	}
 	if *discordOnly {
 		log.SetOutput(os.Stderr)
 		fmt.Println("ready")
@@ -44,6 +90,9 @@ func main() {
 	}
 	if *passOnly {
 		log.SetOutput(os.Stderr)
+		if dnsRes != nil {
+			dnsRes.InstallDefault()
+		}
 		s, err := pass.Start()
 		if err != nil {
 			fmt.Println("error: " + err.Error())
@@ -74,6 +123,9 @@ func main() {
 			}
 			return nil, last
 		}}
+	}
+	if dnsRes != nil { // private DNS: trackers and web seeds are looked up over DNS-over-HTTPS too
+		dnsRes.InstallDefault()
 	}
 	e, err := p2p.StartOpts(*dir, p2p.Options{Keep: *keep, Reserve: *reserveMB << 20, Conns: *conns})
 	if err != nil {

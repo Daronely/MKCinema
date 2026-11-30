@@ -53,6 +53,7 @@ public class DlService extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        PrivateDns.boot(getApplicationContext()); // downloads may start without the app's window
         note("Getting ready to download", "", 0, true);
         if (!running) {
             running = true;

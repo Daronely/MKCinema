@@ -221,6 +221,7 @@ public class RecService extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        PrivateDns.boot(getApplicationContext()); // recordings may start without the app's window
         note();
         String id = intent == null ? null : intent.getStringExtra("id");
         if (intent != null && "stop".equals(intent.getAction())) { if (id != null) stop(id); else for (Job j : jobs.values()) j.stop = true; return START_NOT_STICKY; }

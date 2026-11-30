@@ -143,6 +143,8 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
                 android.os.ParcelFileDescriptor fd = ctx.getContentResolver().openFileDescriptor(android.net.Uri.parse(url), "r");
                 src = "fdclose://" + fd.detachFd();
             }
+            String px = PrivateDns.proxyUrl(); // 1.17.20 Private DNS: FFmpeg sends http and https (CONNECT) through it
+            m.setPropertyString("http-proxy", px == null ? "" : px);
             m.command(new String[] { "loadfile", src, "replace" });
             if (subs != null) addSubs(subs);
         } catch (Throwable e) { h.post(() -> l.error("mpv-open:" + e.getClass().getSimpleName(), true)); }

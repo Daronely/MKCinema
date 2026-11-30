@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.2', date: '2026-11-30', items: [
+    ['better', 'Cleaner source and addon lists', 'Each source now shows its quality badges on one line, the title on the next and one line of details, in the badge order you chose in Settings › Badges. Hold a source (or press ⋯) for every detail and its actions. Addons show what they give at a glance.'],
+  ] },
   { v: '3.5.1', date: '2026-11-30', items: [
     ['better', 'Live TV buttons anywhere on the TV', 'On Android TV, Google TV and Fire TV, turn on Buttons work everywhere on the TV, and your channel buttons open MKCinema on that channel from any screen. Needs Android app 1.18.1.'],
     ['new', 'FSR upscaling', 'AMD FidelityFX Super Resolution sharpens and upscales live-action films on bigger screens (Picture › Picture upscaling › FSR).'],

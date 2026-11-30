@@ -199,8 +199,9 @@ const MkNative = {
     }
     this.cmd('zoom', P.zoom || 1).catch(() => {});
     if (typeof PxPicture !== 'undefined') { const p = PxPicture.get(); this.cmd('eq', JSON.stringify({ brightness: p.b - 100, contrast: p.c - 100, saturation: p.s - 100 })).catch(() => {}); }
+    if (window.MkEnh) MkEnh.nativePicture();   // 3.5.1
   },
-  sound() { if (this.active && typeof SoundModes !== 'undefined') this.cmd('sound', { voices: 'voice', night: 'night', headphones: 'headphones' }[SoundModes.cur().k] || 'off').then(() => { if (this.vadLvl) this.cmd('vad', String(this.vadLvl)).catch(() => {}); }, () => {}); },
+  sound() { if (this.active && typeof SoundModes !== 'undefined') this.cmd('sound', { voices: 'voice', night: 'night', headphones: 'headphones' }[SoundModes.cur().k] || 'off').then(() => { if (this.vadLvl) this.cmd('vad', String(this.vadLvl)).catch(() => {}); }, () => {}); if (window.MkEnh) MkEnh.nativeSound(); },
   /* 2.95.9: speech detection for subtitle auto-sync (Android 1.17.15+, Windows 1.6.2+). mpv's silencedetect runs per
      channel at this level (dB, 0 = off) and reports the film times where each channel goes quiet and comes back;
      those are the film's own times, so the audio buffer doesn't shift them. A Sound mode change resets mpv's audio
@@ -289,7 +290,7 @@ const NvUp = {
   caps: null, sent: '', want: '', why: '', g: null, strikes: 0,
   load() {
     if (this._p) return this._p;
-    return (this._p = MkNative.probe().then((ok) => (ok ? MkNative.cmd('probe').then((j) => { const r = JSON.parse(j || '{}'); this.caps = { up: !!r.up, vsr: String(r.vsr || '') }; }) : (this.caps = { up: false, vsr: '' })))
+    return (this._p = MkNative.probe().then((ok) => (ok ? MkNative.cmd('probe').then((j) => { const r = JSON.parse(j || '{}'); this.caps = { up: !!r.up, vsr: String(r.vsr || ''), fx: Number(r.fx) || 0 }; }) : (this.caps = { up: false, vsr: '' })))
       .catch(() => { this.caps = { up: false, vsr: '' }; }).then(() => { if (typeof renderOptMenu === 'function' && $('#player') && !$('#player').hidden) try { renderOptMenu(); } catch (e) { /* menu closed */ } }));
   },
   usable() { return !PX_TV && !!(this.caps && this.caps.up); },
@@ -297,6 +298,7 @@ const NvUp = {
   pick() {
     const st = MkNative.st || {}, m = PxUp.blocked ? 'off' : (PxUp.SHARP[CFG.pxUp] != null ? CFG.pxUp : 'off');
     this.why = m;
+    if (m === 'anime' && (!this.caps.fx || /pq|hlg/i.test(String(st.gamma || '')))) { this.why = 'animeNo'; return { mode: 'crisp' }; }
     if (m !== 'ai') return { mode: m };
     if (!this.caps.vsr) { this.why = 'crisp'; return { mode: 'crisp' }; }
     const w = Number(st.w) || 0, h = Number(st.h) || 0;
@@ -316,6 +318,7 @@ const NvUp = {
       const msg = String((e && e.message) || e);
       try { MKLog.add('play', `native upscale ${p.mode}: ${msg}`); } catch (x) { /* ignore */ }
       if (/unknown command/i.test(msg)) { this.caps.up = false; return; }
+      if (p.mode === 'anime') { this.why = 'animeNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
       if (p.mode === 'vsr') { this.why = 'aiNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
     });
   },
@@ -331,7 +334,7 @@ const NvUp = {
     this.g = { t: now, d };
     this.strikes = dd >= 0 && frames > 20 && dd / frames > 0.1 ? this.strikes + 1 : 0;
     if (this.strikes >= 2) {
-      this.strikes = 0; PxUp.blocked = true; this.apply();
+      this.strikes = 0; PxUp.blocked = true; this.apply(); if (window.MkEnh) MkEnh.nativePicture();
       toast('Sharp upscaling switched off: this device was dropping frames. It stays off until you reopen MKCinema.', 'info', 6000);
       try { MKLog.add('play', `native upscale: off after drops (${dd}/${Math.round(frames)})`); } catch (e) { /* ignore */ }
     }
@@ -341,6 +344,8 @@ const NvUp = {
     if (!this.caps.up) return 'Update the MKCinema app to get sharp upscaling here.';
     if (PxUp.blocked) return 'Switched off for now: this device was dropping frames.';
     if (PxUp.mode() === 'off') return 'Upscaling is off, so films keep their own sharpness.';
+    if (this.why === 'animeNo') return 'Anime upscaling needs the latest MKCinema app and a normal (not HDR) film, so this one is sharpened with Crisp instead.';
+    if (PxUp.mode() === 'anime') return 'Anime upscaling: line art is restored and upscaled on this device (Anime4K). Films that already match your screen play untouched.';
     if (this.why === 'aiNo') return 'This film can’t use your graphics card’s upscaler (HDR, or not decoded by the card), so it is sharpened on this device instead.';
     if (this.why === 'aiFit') return 'Not needed: this film already fills your screen’s pixels, so it plays untouched.';
     if (this.why === 'vsr' || (this.why === 'ai' && this.caps.vsr)) return 'Your graphics card upscales films smaller than your screen (NVIDIA RTX or Intel Video Super Resolution). If nothing changes, turn on Super Resolution in your graphics card’s app.';
@@ -350,7 +355,7 @@ const NvUp = {
     if (PX_TV || !window.MkNative || !MkNative.bridge()) return;
     PxUp.SHARP.ai = PxUp.SHARP.crisp; // the web player (no AI there) treats AI as Crisp
     const base = PxUp.MODES;
-    Object.defineProperty(PxUp, 'MODES', { configurable: true, get: () => (NvUp.caps && NvUp.caps.vsr ? [...base, ['ai', 'AI']] : base) });
+    Object.defineProperty(PxUp, 'MODES', { configurable: true, get: () => { const b = MkNative.active && !(NvUp.caps && NvUp.caps.fx) ? base.filter((x) => x[0] !== 'anime') : base; return NvUp.caps && NvUp.caps.vsr ? [...b, ['ai', 'AI']] : b; } });
     const st0 = PxUp.status.bind(PxUp);
     PxUp.status = function () { return MkNative.active ? NvUp.status() : st0(); };
     // a pick while a film plays natively only tells mpv (the web player's own pick would reconnect the stream)
@@ -368,7 +373,7 @@ const NvUp = {
     const ev = MkNative.ev.bind(MkNative);
     MkNative.ev = function (n) {
       const r = ev(n);
-      if (n && MkNative.active && NvUp.caps) { if ('w' in n || 'h' in n || 'hwdec' in n || 'gamma' in n) NvUp.apply(); NvUp.watch(n); }
+      if (n && MkNative.active && NvUp.caps) { if ('w' in n || 'h' in n || 'hwdec' in n || 'gamma' in n) NvUp.apply(); if ('gamma' in n && window.MkEnh) MkEnh.nativePicture(); NvUp.watch(n); }
       return r;
     };
     CFG_HOOKS.push((k) => { if (k === 'pxUp') { NvUp.apply(); } });

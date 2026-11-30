@@ -3413,11 +3413,27 @@ const Updater = {
     const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (!sw) return Promise.resolve(false);
     return new Promise((res) => { const ch = new MessageChannel(), t = setTimeout(() => res(false), ms); ch.port1.onmessage = (e) => { clearTimeout(t); res(!!(e.data && e.data.ok)); }; try { sw.postMessage({ type: 'mkc:check' }, [ch.port2]); } catch (e) { clearTimeout(t); res(false); } });
   },
+  /* 3.5.1: version.json can name one APK per kind of device (apk64, apk32), about half the download. On Android the
+     app's own updates take the one that fits; anything unsure (an emulator, an unknown chip) keeps the universal apk. */
+  abi() {
+    try { if (window.MKAndroid && typeof MKAndroid.abi === 'function') { const a = String(MKAndroid.abi() || ''); if (a) return a; } } catch (e) { /* older app */ }
+    const pl = String(navigator.platform || '') + ' ' + String(navigator.userAgent || '');
+    if (/aarch64|arm64/i.test(pl)) return 'arm64-v8a';
+    if (/armv8l|armv7l|armv7/i.test(pl)) return 'armeabi-v7a';
+    return '';
+  },
+  fitApk(v) {
+    if (!v || typeof v !== 'object' || !window.MKAndroid) return v;
+    const ok = (u) => typeof u === 'string' && /^https:\/\/(mkcinema\.app|github\.com\/itbelikethatbruh\/)/i.test(u);
+    const a = this.abi(), pick = a === 'arm64-v8a' ? v.apk64 : a === 'armeabi-v7a' ? v.apk32 : '';
+    if (ok(pick)) { v.apkAll = v.apk; v.apk = pick; }
+    return v;
+  },
   /* reads version.json and keeps it (this.v, this.at) for Settings › Updates; null when it can't be read */
   v: null, at: 0, err: false,
   async load() {
     if (!/^https?:$/.test(location.protocol)) return null;
-    try { const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(`version.json ${r.status}`); this.v = await r.json(); this.err = false; } catch (e) { this.err = true; }
+    try { const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(`version.json ${r.status}`); this.v = this.fitApk(await r.json()); this.err = false; } catch (e) { this.err = true; }
     this.at = Date.now();
     try { if (typeof Updates !== 'undefined') Updates.changed(); } catch (e) { /* the section repaints next time */ }
     return this.err ? null : this.v;
@@ -4320,7 +4336,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.11.1 TV: no surprise keyboards, no focus jumping in Settings ----------------
-   Reported on Reddit (Android TV): "the focus jumping around and also the constant keyboard popups".
+   Reported by a user (Android TV): "the focus jumping around and also the constant keyboard popups".
    1. Every text box on TV stays closed until you press OK on it (TvType.guard, the 2.9.5 Addon Directory fix,
       now on every input): moving the remote past an API key field no longer opens the keyboard.
    2. Settings has two columns. The remote now stays in the column it is in: Up and Down never spill from the
@@ -4365,7 +4381,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.13.1 TV remote: side menu lane, Settings lanes ----------------
-   Reported on Reddit (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
+   Reported by a user (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
    and, in Settings › Plugins & themes, Down never reached the Add buttons.
    1. In the side menu, Up and Down walk the menu in order, from Search down to Settings at the bottom, and stop there.
    2. In the walkthrough, Up and Down scroll a step that is taller than the screen.

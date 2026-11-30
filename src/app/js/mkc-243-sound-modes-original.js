@@ -67,6 +67,7 @@ const SoundModes = {
     n.comp.attack.setValueAtTime(c.attack, t); n.comp.release.setValueAtTime(c.release, t);
     set(n.makeup.gain, Math.pow(10, p.makeup / 20)); set(n.dry.gain, 1); set(n.wet.gain, 0);
     if (window.MkPhones) MkPhones.apply(n, p, t);   // 3.0
+    if (window.MkEnh) MkEnh.apply(t);   // 3.5.1 Equalizer
   },
   host(s) { try { return new URL(s.url).host; } catch (e) { return ''; } },
   /* attach to what is playing now, if that can be done without a reload */
@@ -114,7 +115,7 @@ const SoundModes = {
   },
   playing() {
     if (this.pending && this.pending === P.stream) { this.pending = null; clearTimeout(this.wd); }
-    if (this.cur().k === 'original' || this.live()) return;
+    if ((this.cur().k === 'original' && !(window.MkEnh && MkEnh.eqOn())) || this.live()) return;
     if (!DSP.clean()) return;
     if (this.ctxRunning()) { if (this.tryNow()) this.redraw(); }
   },
@@ -125,7 +126,7 @@ const SoundModes = {
     const line = { off: '', on: '', ready: 'Starts when you pick it.', blocked: 'This source can’t use sound modes. Original sound plays.' }[st];
     return `<div class="snd-modes" role="radiogroup" aria-label="Sound mode">${this.LIST.map((x) => `<button type="button" role="radio" aria-checked="${x.k === cur}" class="snd-m${x.k === cur ? ' on' : ''}" data-sndm="${x.k}"><i data-lucide="${x.icon}"></i><b>${esc(x.label)}</b><small>${esc(x.note)}</small></button>`).join('')}</div>${line ? `<p class="px-note snd-st ${st}">${esc(line)}</p>` : ''}`;
   },
-  bind(m) { $$('[data-sndm]', m).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.pick(b.dataset.sndm); })); },
+  bind(m) { $$('[data-sndm]', m).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.pick(b.dataset.sndm); })); if (window.MkEnh) MkEnh.eqBind(m); },
   init() {
     if (!CFG.soundMode) CFG.soundMode = 'original';
     DSP.apply = function () { SoundModes.apply(true); };
@@ -136,7 +137,7 @@ const SoundModes = {
     PxAudio.html = function () {
       const h = ph(), body = SoundModes.html(); if (!body) return h;
       // inside the Volume group (no heading of its own), so it sits right under the volume steps
-      const mine = `<div class="snd-h">Sound mode</div>${body}`;
+      const mine = `<div class="snd-h">Sound mode</div>${body}${window.MkEnh ? MkEnh.eqHtml() : ''}`;
       return h.includes('<h5>Listen on phone</h5>') ? h.replace('<h5>Listen on phone</h5>', `${mine}<h5>Listen on phone</h5>`) : h + mine;
     };
     PxAudio.bind = function (m) { pb(m); SoundModes.bind(m); };

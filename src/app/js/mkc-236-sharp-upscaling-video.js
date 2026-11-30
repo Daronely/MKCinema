@@ -15,19 +15,20 @@
    this is on; hosts that don't simply play as before. No stream is ever routed through a server for this.
    ===================================================================== */
 const PxUp = {
-  MODES: [['off', 'Off'], ['soft', 'Natural'], ['crisp', 'Crisp']],
-  SHARP: { soft: 0.35, crisp: 0.8 },
+  MODES: [['off', 'Off'], ['soft', 'Natural'], ['crisp', 'Crisp'], ['anime', 'Anime']],
+  SHARP: { soft: 0.35, crisp: 0.8, anime: 0.8 },   // Anime falls back to Crisp where it can't run
   gl: null, cv: null, sub: null, prog: null, fbo: null, tex: null, mid: null, midW: 0, midH: 0,
   live: false, shown: false, h: 0, raf: 0, state: 'off', why: '', blocked: false, forcing: false, taint: null,
   guard: { t: 0, last: null, strikes: 0 }, box: null, subKey: '',
   mode() { const m = CFG.pxUp; return this.SHARP[m] != null ? m : 'off'; },
-  on() { return !PX_TV && this.mode() !== 'off' && !this.blocked && !(window.MkNative && MkNative.active); },
+  on() { return !PX_TV && (this.mode() !== 'off' || !!(window.MkEnh && MkEnh.picOn())) && !this.blocked && !(window.MkNative && MkNative.active); },
   /* ---------- WebGL ---------- */
   init() {
     if (this.gl) return true; if (this.gl === false) return false;
     const cv = this.cv = document.createElement('canvas'); cv.id = 'pxUp'; cv.setAttribute('aria-hidden', 'true');
     const opt = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
-    const gl = cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt);
+    // WebGL 2 where there is one (Anime upscaling needs it); the sharpening shaders run on either
+    const gl = cv.getContext('webgl2', opt) || cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt);
     if (!gl) { this.gl = false; return false; }
     const VS = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
     const CAS = `precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 px;uniform float k;
@@ -54,15 +55,17 @@ const PxUp = {
     const mk = (fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return { p, u: (n) => gl.getUniformLocation(p, n) }; };
     try {
       this.prog = { cas: mk(CAS), cr: mk(CR) };
-      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      const buf = this.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       [this.prog.cas.p, this.prog.cr.p].forEach((p) => { const l = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); });
-      const tx = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b)); return t; };
+      const tx = this.mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b)); return t; };
       this.tex = tx(); this.mid = tx(); this.fbo = gl.createFramebuffer();
     } catch (e) { MKLog.add('error', `upscale: ${e.message}`); this.gl = false; return false; }
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = false; this.why = 'gpu'; this.stop(); });
     this.gl = gl; return true;
   },
+  /* one full-screen quad for every pass (attribute 0 = the corner) */
+  quad() { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
   /* ---------- when to run ---------- */
   clean() {
     if (this.taint === P.stream) return false;
@@ -71,6 +74,8 @@ const PxUp = {
   eval() {
     const want = this.on() && !$('#player').hidden && P.stream && !P.stream.ytId && video.videoWidth > 0 && document.pictureInPictureElement !== video;
     if (!want) { this.why = !this.on() ? 'off' : 'idle'; this.stop(); return; }
+    // HDR and Dolby Vision: a canvas would show them in normal colour, so they always play untouched
+    if (P.stream._tel && P.stream._tel.hdr) { this.why = 'hdr'; this.stop(); return; }
     if (!this.clean()) { this.why = 'cors'; this.stop(); return; }
     if (!this.init()) { this.why = 'gpu'; this.stop(); return; }
     if (!this.cv.isConnected) { video.after(this.cv); }
@@ -91,7 +96,7 @@ const PxUp = {
     let dpr = window.devicePixelRatio || 1; if (w * dpr > 3840) dpr = 3840 / w; if (h * dpr > 2160) dpr = Math.min(dpr, 2160 / h);
     const outW = Math.round(cw * dpr), outH = Math.round(ch * dpr);
     // seamless: nothing to do unless the screen shows the picture clearly bigger than the file
-    if (outH < vh * 1.12 && outW < vw * 1.12) { this.idle('native', { vw, vh, outW, outH }); return; }
+    if (outH < vh * 1.12 && outW < vw * 1.12 && !(window.MkEnh && MkEnh.picOn())) { this.idle('native', { vw, vh, outW, outH }); return; }
     const cs = this.cv.style, L = `${video.offsetLeft}px`, T = `${video.offsetTop}px`;
     if (cs.left !== L) cs.left = L; if (cs.top !== T) cs.top = T; cs.width = `${w}px`; cs.height = `${h}px`;
     cs.transform = video.style.transform || ''; cs.filter = video.style.filter || '';
@@ -128,24 +133,34 @@ const PxUp = {
       // the host stopped allowing its pixels to be read (or the browser refuses): go back to the normal picture
       this.taint = P.stream; this.idle('cors'); MKLog.add('info', `upscale: ${e.name || 'read'} blocked`); return;
     }
-    // pass 1: sharpen at the video's own size
-    if (this.midW !== b.vw || this.midH !== b.vh) {
-      gl.bindTexture(gl.TEXTURE_2D, this.mid); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, b.vw, b.vh, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.mid, 0);
-      this.midW = b.vw; this.midH = b.vh;
-    }
-    const cas = this.prog.cas, cr = this.prog.cr;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, b.vw, b.vh);
-    gl.useProgram(cas.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
-    gl.uniform1i(cas.u('t'), 0); gl.uniform2f(cas.u('px'), 1 / b.vw, 1 / b.vh); gl.uniform1f(cas.u('k'), this.SHARP[this.mode()] || 0.35);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    // pass 2: bicubic upscale to the screen's pixels
+    const E = window.MkEnh, m = this.mode(), grow = b.outH >= b.vh * 1.12 || b.outW >= b.vw * 1.12;
+    let src = this.tex, sw = b.vw, sh = b.vh;
+    // pass 0 (3.5.1): smoother gradients and vibrance at the video's own size
+    if (E && E.picOn()) src = E.pre(gl, this, src, sw, sh);
+    // pass 1: Anime (Anime4K, x2) or sharpening, only when the screen shows the video bigger than it is
+    const an = m === 'anime' && grow && E && E.animeOk() ? E.anime(gl, this, src, sw, sh, b.outW, b.outH) : null;
+    if (an) { src = an.tex; sw = an.w; sh = an.h; this.animeLive = true; }
+    else if (m !== 'off' && grow) {
+      this.animeLive = false;
+      if (this.midW !== b.vw || this.midH !== b.vh) {
+        gl.bindTexture(gl.TEXTURE_2D, this.mid); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, b.vw, b.vh, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.mid, 0);
+        this.midW = b.vw; this.midH = b.vh;
+      }
+      const cas = this.prog.cas;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, b.vw, b.vh);
+      gl.useProgram(cas.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src);
+      gl.uniform1i(cas.u('t'), 0); gl.uniform2f(cas.u('px'), 1 / b.vw, 1 / b.vh); gl.uniform1f(cas.u('k'), this.SHARP[m] || 0.35);
+      this.quad(); src = this.mid;
+    } else this.animeLive = false;
+    // pass 2: bicubic to the screen's pixels
+    const cr = this.prog.cr;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height);
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.viewport(b.x, b.y, b.outW, b.outH);
-    gl.useProgram(cr.p); gl.bindTexture(gl.TEXTURE_2D, this.mid);
-    gl.uniform1i(cr.u('t'), 0); gl.uniform2f(cr.u('sz'), b.vw, b.vh);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.useProgram(cr.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src);
+    gl.uniform1i(cr.u('t'), 0); gl.uniform2f(cr.u('sz'), sw, sh);
+    this.quad();
     if (!this.shown) { this.shown = true; this.cv.classList.add('on'); document.body.classList.add('pxup-on'); }
     this.subs(); this.watch();
   },
@@ -177,7 +192,7 @@ const PxUp = {
     g.strikes = dd / df > 0.1 ? g.strikes + 1 : 0;
     if (g.strikes >= 2) {
       this.blocked = true; this.stop(); this.why = 'slow';
-      toast('Sharp upscaling switched off: this device was dropping frames. It stays off until you reopen MKCinema.', 'info', 6000);
+      toast(this.mode() === 'off' ? 'Picture enhancement switched off: this device was dropping frames. It stays off until you reopen MKCinema.' : 'Sharp upscaling switched off: this device was dropping frames. It stays off until you reopen MKCinema.', 'info', 6000);
       MKLog.add('info', `upscale: off after drops (${dd}/${df})`);
     }
   },
@@ -192,6 +207,9 @@ const PxUp = {
     if (PX_TV) return '';
     if (this.blocked) return 'Switched off for now: this device was dropping frames.';
     if (this.mode() === 'off') return 'Off. The browser stretches small videos itself.';
+    if (this.why === 'hdr') return 'HDR films play untouched, so they keep their HDR.';
+    if (this.why === 'on' && b && b.outH < b.vh * 1.12 && b.outW < b.vw * 1.12) return `Not needed: this ${b.vw}×${b.vh} video already fills your screen's pixels, so it isn't upscaled.`;
+    if (this.mode() === 'anime' && this.why === 'on' && b) return this.animeLive ? `Anime upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device (Anime4K).` : (window.MkEnh && !MkEnh.animeOk() ? 'Anime upscaling needs WebGL 2 and a stronger graphics chip, so Crisp is used here instead.' : 'Anime upscaling is starting…');
     if (this.why === 'on' && b) return `Upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device.`;
     if (this.why === 'native' && b) return `Not needed: this ${b.vw}×${b.vh} video already fills your screen's pixels, so it plays untouched.`;
     if (this.why === 'cors') return 'This source does not let the browser process its picture, so it plays as it is.';
@@ -201,7 +219,7 @@ const PxUp = {
   /* ---------- turning it on mid-stream ---------- */
   async set(v) {
     setCfg('pxUp', v);
-    if (v === 'off' || PX_TV || !P.stream || $('#player').hidden) return;
+    if ((v === 'off' && !(window.MkEnh && MkEnh.picOn())) || PX_TV || !P.stream || $('#player').hidden) return;
     const s = P.stream;
     if (this.clean() || s._local || P.hls || P.remux || s.ytId) return;
     await DSP.prepare(s); if (P.stream !== s) return;
@@ -239,11 +257,12 @@ const PxUp = {
     if (PX_TV) return ph();
     const m = PxUp.mode();
     return `${ph()}<h5>Picture upscaling</h5><div class="seg-row">${PxUp.MODES.map(([k, l]) => `<button type="button" class="${m === k ? 'on' : ''}" data-pxup="${k}">${l}</button>`).join('')}</div>
-      <p class="pxup-note">${esc(PxUp.status())}</p>`;
+      <p class="pxup-note">${esc(PxUp.status())}</p>${window.MkEnh ? MkEnh.picHtml() : ''}`;
   };
   PxPicture.bind = function (m) {
     pb(m);
     $$('[data-pxup]', m).forEach((b) => b.addEventListener('click', async () => { PxUp.blocked = false; await PxUp.set(b.dataset.pxup); renderOptMenu(); }));
+    if (window.MkEnh) MkEnh.picBind(m);
   };
   // Settings › Playback
   const pbs = SECTIONS.find((x) => x.id === 'playback');
@@ -251,6 +270,7 @@ const PxUp = {
     const rows = pbs.rows;
     pbs.rows = () => {
       const r = (typeof rows === 'function' ? rows() : rows).slice();
+      r.push(...(window.MkEnh ? MkEnh.rows() : []));
       r.push({ key: 'pxUp', label: 'Sharp upscaling', help: 'Sharpens and upscales videos that are smaller than your screen, on this device’s graphics chip. Files that already match your screen play untouched. Uses more battery; it turns itself off if frames start dropping.', type: 'seg', options: PxUp.MODES, get: () => PxUp.mode(), set: (v) => { PxUp.blocked = false; PxUp.set(v); } });
       return r;
     };

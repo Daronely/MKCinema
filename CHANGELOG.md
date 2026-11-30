@@ -2,6 +2,16 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.5.0, Android 1.18.0, Windows 1.6.6, Mac 1.3.4 (2026-11-30)
+
+- Your files: play films and shows from your own NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. MKCinema finds every film and episode, adds posters, puts your copy first in the sources and shows them in two Home rows. Needs Android 1.18.0.
+- News and channels on Home: a news ticker with the feeds you choose, a Headlines row, and the newest videos from your YouTube channels.
+- More from Ambient Mode: popular films and series with their summary and rating, and your favourite Live TV channel at the press of OK or when the TV wakes up.
+- Live TV buttons: number and colour buttons on the remote jump straight to a channel.
+- Picture and sound, your way: a ten-band equalizer with six presets, Anime upscaling, smoother gradients and Vibrance. In the Windows and Android apps: Smooth motion and an HDR look for normal screens.
+- Addon diagnostics and more source rules: see how fast and dependable each addon is, set the addon order, switch off one addon's sources, prefer words, avoid video formats and limit sources per addon.
+- Smaller Android updates: the app downloads only the part your device needs (MKCinema-arm64.apk or MKCinema-armv7.apk), about half the size. MKCinema.apk still works on every device.
+
 ## Web app 3.4.0, Android 1.17.20, Windows 1.6.5, Mac 1.3.3 (2026-11-30)
 
 - True Minimalist mode: a calm Home screen with one big card per group (services, networks, universes, studios, decades and more), glass tiles, and an optional clock and weather. Settings › Appearance.

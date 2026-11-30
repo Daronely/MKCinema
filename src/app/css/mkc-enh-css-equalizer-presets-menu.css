@@ -1,0 +1,15 @@
+
+/* 3.5.1 Equalizer: presets in the menu's own segmented bar, then ten slim faders */
+#optMenu .eq-box{margin:0 0 4px}
+#optMenu .seg-row.eq-pre,html.mk-rx #player #optMenu .seg-row.eq-pre{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#optMenu .eq-pre button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eq-bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;margin:10px 12px 2px;padding:10px 4px 8px;border-radius:14px;background:rgba(var(--kffffff-c,255,255,255),.035);border:1px solid rgba(var(--kffffff-c,255,255,255),.06)}
+.eq-b{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;cursor:pointer}
+.eq-b output{font-size:calc(11px * var(--ts,1));line-height:1;color:var(--ink,#fff);opacity:.82;min-height:11px}
+.eq-b span{font-size:calc(10.5px * var(--ts,1));line-height:1;color:var(--mute);letter-spacing:.02em}
+.eq-b input[type=range]{-webkit-appearance:slider-vertical;appearance:auto;writing-mode:vertical-lr;direction:rtl;width:22px;height:96px;margin:0;padding:0;accent-color:var(--pc-acc,var(--champ,#d8b46a));background:transparent;cursor:pointer}
+@supports (writing-mode:vertical-lr){.eq-b input[type=range]{-webkit-appearance:auto}}
+.eq-b input[type=range]:focus-visible{outline:2px solid var(--pc-acc,var(--champ,#d8b46a));outline-offset:2px;border-radius:6px}
+#optMenu .eq-note{margin:6px 12px 0}
+@media (max-width:520px){.eq-bands{margin:8px 6px 2px;padding:8px 0 6px}.eq-b input[type=range]{height:84px;width:20px}}
+#optMenu .enh-note{padding-top:2px}

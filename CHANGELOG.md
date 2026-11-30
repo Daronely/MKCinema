@@ -2,6 +2,13 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.3.3 (2026-11-30)
+
+- Pictures show the people: on phones and tablets held upright, Home banner pictures keep faces in frame.
+- Steadier watchlist button on title pages, and the phone picture sits clear of the status bar.
+- Clock in the TV player: the clock on screen now shows in the TV player too, with Android TV app 1.17.19.
+- Sound to a receiver on Windows.
+
 ## Web app 3.3.2, Android 1.17.19, Windows 1.6.4 (2026-11-30)
 
 - Steadier Home banner: titles change with a soft fade, the banner sits lower on phones, and new films get a clear New badge.

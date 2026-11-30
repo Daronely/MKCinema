@@ -68,6 +68,76 @@ const Premiere = {
       const t = cur.querySelector('.row-title'); if (t) { const o = document.createElement('span'); o.className = 'pv-of'; o.textContent = `Row ${at + 1} of ${n}`; t.appendChild(o); }
     }
   },
+  // the banner's round Watchlist button shows whether the title on screen is saved (a check) or not (a plus)
+  ICO_PLUS: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+  ICO_CHECK: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  pillSync(m) {
+    const b = document.querySelector('#ezbHeroPill button'); if (!b || !m || typeof inWatchlist !== 'function') return;
+    const on = inWatchlist(m.id), want = on ? 'on' : 'off'; if (b.dataset.pvWl === want && b.dataset.pvId === m.id) return;
+    b.dataset.pvWl = want; b.dataset.pvId = m.id; b.innerHTML = on ? this.ICO_CHECK : this.ICO_PLUS;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'In watchlist' : 'Watchlist'); b.dataset.tip = on ? 'In watchlist' : 'Watchlist';
+  },
+  // ---------- picture framing ----------
+  // A wide picture in a narrower box (a phone held upright, the TV's title page) only shows a slice of itself. Instead of
+  // always the middle slice, the slice with the most going on (faces, people, colour, detail) is shown, so a person
+  // standing at one side is not cut off. A small copy of the picture is read once; the answer is kept on the device.
+  Focus: {
+    map: null, wait: new Map(),
+    load() { if (this.map) return; this.map = new Map(); try { const o = JSON.parse(localStorage.getItem('mkc:pvFocus') || '{}'); Object.keys(o).forEach((k) => this.map.set(k, o[k])); } catch (e) { /* none yet */ } },
+    keep() { try { const o = {}; [...this.map.entries()].slice(-300).forEach(([k, v]) => { o[k] = v; }); localStorage.setItem('mkc:pvFocus', JSON.stringify(o)); } catch (e) { /* storage full or blocked */ } },
+    key(u) { return String(u || '').replace(/^https?:\/\//, '').replace(/\/t\/p\/[a-z0-9]+\//, '/t/p/').replace(/\/(small|medium|large)\//, '/'); },
+    small(u) { return /image\.tmdb\.org\/t\/p\//.test(u) ? u.replace(/\/t\/p\/[a-z0-9]+\//, '/t/p/w300/') : /images\.metahub\.space\/background\//.test(u) ? u.replace(/\/background\/[a-z]+\//, '/background/small/') : u; },
+    read(img) {
+      const W = 96, H = Math.max(24, Math.round(W * img.naturalHeight / img.naturalWidth));
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H), col = new Float32Array(W);
+      for (let i = 0; i < W * H; i++) L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      for (let y = 1; y < H - 1; y++) {
+        const wy = Math.max(0, 1 - Math.abs(y / H - 0.42) * 1.2);
+        for (let x = 1; x < W - 1; x++) {
+          const i = y * W + x, r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], gx = L[i + 1] - L[i - 1], gy = L[i + W] - L[i - W];
+          const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+          const skin = r > 95 && gg > 40 && b > 20 && r > gg && r > b && r - Math.min(gg, b) > 15 && Math.abs(r - gg) > 15 && mx - mn > 15 ? 1 : 0;
+          col[x] += wy * (Math.sqrt(gx * gx + gy * gy) * 0.6 + skin * 60 + (L[i] > 40 ? 6 : 0));
+        }
+      }
+      // the column weights are kept in 24 steps with the picture's shape; the slice is chosen per box later
+      const out = []; for (let k = 0; k < 24; k++) { let s = 0; for (let x = k * 4; x < k * 4 + 4; x++) s += col[x]; out.push(Math.round(s)); }
+      return { a: +(img.naturalWidth / img.naturalHeight).toFixed(3), c: out };
+    },
+    get(u) {
+      this.load(); const k = this.key(u); if (this.map.has(k)) return Promise.resolve(this.map.get(k));
+      if (this.wait.has(k)) return this.wait.get(k);
+      const pr = new Promise((res) => {
+        const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+        im.onload = () => { let v = null; try { v = this.read(im); } catch (e) { v = null; } if (v) { this.map.set(k, v); this.keep(); } this.wait.delete(k); res(v); };
+        im.onerror = () => { this.wait.delete(k); res(null); };
+        im.src = this.small(u);
+      });
+      this.wait.set(k, pr); return pr;
+    },
+    pos(v, boxA) {
+      const frac = boxA / v.a; if (!(frac < 0.92)) return null;
+      const n = v.c.length, w = Math.max(1, Math.round(n * frac)); let best = -1, at = 0, s = 0;
+      for (let x = 0; x < w; x++) s += v.c[x];
+      for (let x = 0; x + w <= n; x++) { if (x) s += v.c[x + w - 1] - v.c[x - 1]; if (s > best) { best = s; at = x; } }
+      return n - w > 0 ? at / (n - w) : 0.5;
+    },
+    // only tall boxes (phones, tablets held upright) crop the sides; wide screens skip the picture reads
+    wide() { return innerWidth >= innerHeight; },
+    fit(img) {
+      if (!img || !img.getAttribute || this.wide()) return; const u = img.currentSrc || img.src; if (!u || /^data:/.test(u)) return;
+      const go = (v) => {
+        if (!v || !img.isConnected || (img.currentSrc || img.src) !== u) return;
+        const r = img.getBoundingClientRect(); if (!r.width || !r.height) return;
+        const x = this.pos(v, r.width / r.height);
+        img.style.objectPosition = x == null ? '' : `${Math.round(x * 100)}% top`;
+      };
+      this.load(); const k = this.key(u);
+      if (this.map.has(k)) go(this.map.get(k)); else this.get(u).then(go);
+      if (!img.dataset.pvFit) { img.dataset.pvFit = '1'; img.addEventListener('load', () => this.fit(img)); }
+    },
+  },
   // the banner label: new titles get a badge with MKCinema's own "new" icon; other titles show none
   NEW_ICO: '<svg class="pv-new" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18"/><path d="M12 7.6l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2z" fill="currentColor" stroke="none"/></svg>',
   eyebrow(e) {
@@ -161,6 +231,8 @@ const Premiere = {
       if (slot) slot.insertAdjacentHTML('afterend', '<div class="pv-cast" id="pvHeroCast"></div>');
       r = document.getElementById('pvHeroRates');
     }
+    try { document.querySelectorAll('#heroBg img').forEach((im) => this.Focus.fit(im)); if (!this.Focus.wide()) (S.hero || []).slice(0, 8).forEach((x) => { const u = x && (x.background || x.bg); if (u) this.Focus.get(u); }); } catch (e) { /* framing is optional */ }
+    this.pillSync(m);
     const tech = document.getElementById('pvHeroTech'), cast = document.getElementById('pvHeroCast');
     [r, tech, cast].forEach((b) => { if (b) b.dataset.id = m.id; });
     this.scores(m, r); this.tech(m, tech);
@@ -188,6 +260,7 @@ const Premiere = {
       b.classList.add('pv-ico'); b.dataset.pvName = name; if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', name);
     });
     this.castRow(m, panel);
+    try { this.Focus.fit(panel.querySelector('.d-hero > img.bg')); } catch (e) { /* framing is optional */ }
   },
   async castRow(m, panel) {
     const more = panel.querySelector('#dMore'), host = more ? more.parentElement : panel.querySelector('.d-body:not(.d-hero .d-body)');
@@ -296,7 +369,19 @@ const Premiere = {
     // Spotlight Home is always on in Premiere
     const so = Spot.on; Spot.on = function () { return Premiere.tv() || so.apply(this, arguments); };
     const f = Nav.focus; Nav.focus = function (el) { try { Premiere.before(el); } catch (e) { /* optional */ } const r = f.apply(this, arguments); try { Premiere.focused(el); } catch (e) { /* layout extras are optional */ } return r; };
-    const sh = showHero; showHero = function () { const r = sh.apply(this, arguments); try { if (Premiere.on()) Premiere.heroExtras(); } catch (e) { /* optional */ } return r; };
+    // Home drawn again with the same banner titles (after Watchlist, a sync, a language change) keeps the title on screen
+    const shl = setHeroList; setHeroList = function () {
+      let keep = null; try { const m = Premiere.on() && S.hero && S.hero[S.heroIdx]; if (m) keep = m.id; } catch (e) { keep = null; }
+      Premiere.keepId = keep;
+      try { return shl.apply(this, arguments); } finally { Premiere.keepId = null; }
+    };
+    const sh = showHero; showHero = function (i, dir) {
+      let args = arguments;
+      if (Premiere.keepId) {
+        const k = (S.hero || []).findIndex((x) => x && x.id === Premiere.keepId); Premiere.keepId = null;
+        if (k >= 0) { args = [k, dir]; const de = Premiere.de; de.classList.add('pv-noswap'); requestAnimationFrame(() => requestAnimationFrame(() => de.classList.remove('pv-noswap'))); }
+      }
+      const r = sh.apply(this, args); try { if (Premiere.on()) Premiere.heroExtras(); } catch (e) { /* optional */ } return r; };
     const g0 = go; go = function () { const r = g0.apply(this, arguments); try { Premiere.view(); Premiere.poke(); if (!Premiere.on() || S.view !== 'home') { Premiere.de.classList.remove('pv-rows', 'pv-tall', 'pv-deep'); Premiere.away(null); } Premiere.stopTrailer(); } catch (e) { /* optional */ } return r; };
     const rs = renderStreamsPanel; renderStreamsPanel = function () { const r = rs.apply(this, arguments); try { if (Premiere.on() && D.meta) { const t = document.querySelector('#detailPanel .pv-tech'); if (t) Premiere.tech(D.meta, t); } } catch (e) { /* optional */ } return r; };
     // title pages draw themselves again often (full details, seasons, scores): add the extras after each draw
@@ -316,7 +401,9 @@ const Premiere = {
     // computers, tablets, phones: the menu floats over the picture, and gets its own backing once the page scrolls
     const sc = () => this.de.classList.toggle('pv-scrolled', scrollY > 24);
     addEventListener('scroll', sc, { passive: true }); sc();
-    addEventListener('resize', () => this.view(), { passive: true });
+    // a picture that arrives or changes later (fuller details, better art) is framed when it loads
+    document.addEventListener('load', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && this.on() && t.matches('#heroBg img, #detailPanel .d-hero > img.bg')) try { this.Focus.fit(t); } catch (er) { /* optional */ } }, true);
+    addEventListener('resize', () => { this.view(); try { document.querySelectorAll('#heroBg img, #detailPanel .d-hero > img.bg').forEach((im) => this.Focus.fit(im)); } catch (e) { /* optional */ } }, { passive: true });
     this.settings();
     this.apply();
     this.poke();

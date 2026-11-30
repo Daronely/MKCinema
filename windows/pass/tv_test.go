@@ -29,6 +29,8 @@ func tvService(t *testing.T) *httptest.Server {
 			_, _ = io.WriteString(w, list)
 		case "/ua":
 			_, _ = io.WriteString(w, r.Header.Get("User-Agent")+"|"+r.Header.Get("Referer")+"|"+r.Header.Get("Cookie"))
+		case "/stb":
+			_, _ = io.WriteString(w, r.Header.Get("X-User-Agent")+"|"+r.Header.Get("Cookie")+"|"+r.Header.Get("Authorization"))
 		case "/player_api.php":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"user_info":{"auth":1}}`)
@@ -106,14 +108,22 @@ func TestTVHeaders(t *testing.T) {
 	defer f.Close()
 	s, _ := Start()
 	defer s.Close()
-	// the page's own browser name by default, a playlist's when it names one; never a cookie, never a bad value
+	// the page's own browser name by default, a playlist's when it names one; never a bad value
 	_, body := tvGet(t, s, s.TVURL(f.URL+"/ua", ""), map[string]string{"User-Agent": "WebView/1"})
 	if body != "WebView/1||" {
 		t.Fatalf("default: %q", body)
 	}
 	_, body = tvGet(t, s, s.TVURL(f.URL+"/ua", `{"user-agent":"Box/1","Referer":"http://r/","Cookie":"a=b"}`), nil)
-	if body != "Box/1|http://r/|" {
+	if body != "Box/1|http://r/|a=b" {
 		t.Fatalf("playlist headers: %q", body)
+	}
+	// a Stalker portal: box name, MAC cookie and token; the answer says this helper sends them
+	res, body := tvGet(t, s, s.TVURL(f.URL+"/stb", `{"X-User-Agent":"Model: MAG250","Cookie":"mac=00:1A:79:00:00:01","Authorization":"Bearer t1"}`), nil)
+	if body != "Model: MAG250|mac=00:1A:79:00:00:01|Bearer t1" {
+		t.Fatalf("portal headers: %q", body)
+	}
+	if res.Header.Get("X-Mkc-Pass") != "2" || !strings.Contains(res.Header.Get("Access-Control-Expose-Headers"), "X-Mkc-Pass") {
+		t.Fatalf("helper version not shown: %v", res.Header)
 	}
 	_, body = tvGet(t, s, s.TVURL(f.URL+"/ua", `{"User-Agent":"a\r\nX-Evil: 1"}`), map[string]string{"User-Agent": "WebView/1"})
 	if body != "WebView/1||" {

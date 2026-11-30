@@ -784,6 +784,8 @@ public class MainActivity extends Activity {
             if (!ok(k) || json == null || json.length() > 20000) return -1;
             return Iptv.set(getApplicationContext(), json);
         }
+        /** 1.17.20: the headers the app sends for the person's TV servers when the page asks (Stalker portals, see Iptv.HDR_OK) */
+        @JavascriptInterface public String iptvHeaders(String k) { return ok(k) ? android.text.TextUtils.join(",", Iptv.HDR_OK) : ""; }
         /** 1.11.0 live TV recording (RecService): {url, headers, name, channel, stopAt, catchup, meta} → id or "error: ..." */
         @JavascriptInterface public String recStart(String k, String json) {
             if (!ok(k) || json == null || json.length() > 20000) return "error: not allowed here";
@@ -912,7 +914,7 @@ public class MainActivity extends Activity {
     /** Every MKAndroid method, for BRIDGE_JS */
     static final String[] BRIDGE_METHODS = { "voice", "voiceStop", "version", "fps", "watchNext", "watchNextRemove", "p2pStart", "p2pStop",
         "p2pAvailable", "dlStart", "dlSpace", "setSlow", "epEnable", "epOn", "epSync", "dlList", "dlRemove", "dlPlay", "pipState", "pip", "play",
-        "setEngine", "update", "youtube", "exit", "iptvHosts", "recStart", "recStop", "recPlan", "recUnplan",
+        "setEngine", "update", "youtube", "exit", "iptvHosts", "iptvHeaders", "recStart", "recStop", "recPlan", "recUnplan",
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps" };
 

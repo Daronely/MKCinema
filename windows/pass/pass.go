@@ -135,7 +135,9 @@ func cors(h http.Handler) http.Handler {
 			w.Header().Set("Access-Control-Allow-Origin", o)
 			w.Header().Set("Access-Control-Allow-Private-Network", "true")
 			w.Header().Set("Access-Control-Allow-Headers", "Range, If-Range")
-			w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type")
+			w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type, X-Mkc-Pass")
+			// 2: /tv also sends a portal's MAC cookie, box name and token (tvHeaders), so the page may offer Stalker portals
+			w.Header().Set("X-Mkc-Pass", "2")
 			w.Header().Add("Vary", "Origin")
 		}
 		if r.Method == http.MethodOptions {

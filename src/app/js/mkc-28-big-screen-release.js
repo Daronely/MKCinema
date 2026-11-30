@@ -4309,7 +4309,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.11.1 TV: no surprise keyboards, no focus jumping in Settings ----------------
-   Reported by a user (Android TV): "the focus jumping around and also the constant keyboard popups".
+   Reported on Reddit (Android TV): "the focus jumping around and also the constant keyboard popups".
    1. Every text box on TV stays closed until you press OK on it (TvType.guard, the 2.9.5 Addon Directory fix,
       now on every input): moving the remote past an API key field no longer opens the keyboard.
    2. Settings has two columns. The remote now stays in the column it is in: Up and Down never spill from the
@@ -4354,7 +4354,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.13.1 TV remote: side menu lane, Settings lanes ----------------
-   Reported by a user (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
+   Reported on Reddit (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
    and, in Settings › Plugins & themes, Down never reached the Add buttons.
    1. In the side menu, Up and Down walk the menu in order, from Search down to Settings at the bottom, and stop there.
    2. In the walkthrough, Up and Down scroll a step that is taller than the screen.

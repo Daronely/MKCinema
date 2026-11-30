@@ -69,9 +69,9 @@ public class MainActivity extends Activity {
         page) open in the app on HOST, where the sign-in and settings live. */
     static final String[] APP_HOSTS = { HOST, "app.mkcinema.app" };
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
-    static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8;
+    static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.17.20";
+    static final String VER = "1.18.0";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -588,7 +588,13 @@ public class MainActivity extends Activity {
         return WebChromeClient.FileChooserParams.parseResult(res, data);
     }
 
+    boolean lanGranted() {
+        if (Build.VERSION.SDK_INT >= 33) return checkSelfPermission("android.permission.READ_MEDIA_VIDEO") == PackageManager.PERMISSION_GRANTED;
+        return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] g) {
+        if (req == REQ_LAN) { final boolean ok = lanGranted(); web.evaluateJavascript("window.MKLanPerm&&MKLanPerm(" + ok + ")", null); return; }
         if (req == REQ_NOTIFY) {
             boolean ok = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
             EpisodeAlerts.setEnabled(getApplicationContext(), ok);
@@ -734,6 +740,20 @@ public class MainActivity extends Activity {
             return Downloads.start(getApplicationContext(), json);
         }
         /** 1.8.0: storage for downloads, [{vol, removable, free, total}]; vol 1+ is a USB drive or SD card */
+        /** 1.18.0 Your own files: SMB and NFS shares and USB drives through the helper (Lan.java) */
+        @JavascriptInterface public String lanStart(String k) { return ok(k) ? Lan.start(getApplicationContext()) : "error: not allowed here"; }
+        @JavascriptInterface public void lanStop(String k) { if (ok(k)) Lan.stop(); }
+        @JavascriptInterface public boolean lanAvailable(String k) { return ok(k) && Lan.available(getApplicationContext()); }
+        @JavascriptInterface public String lanVolumes(String k) { return ok(k) ? Lan.volumes(getApplicationContext()) : "[]"; }
+        @JavascriptInterface public String lanResolve(String k, String host) { return ok(k) ? Lan.resolve(host) : ""; }
+        /** whether the app may read films and music on the device's drives; lanAsk asks once and answers MKLanPerm(ok) */
+        @JavascriptInterface public boolean lanPerm(String k) { return ok(k) && lanGranted(); }
+        @JavascriptInterface public void lanAsk(String k) {
+            if (!ok(k)) return;
+            if (lanGranted()) { runOnUiThread(() -> web.evaluateJavascript("window.MKLanPerm&&MKLanPerm(true)", null)); return; }
+            runOnUiThread(() -> requestPermissions(Build.VERSION.SDK_INT >= 33 ? new String[]{"android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_AUDIO"}
+                : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_LAN));
+        }
         @JavascriptInterface public String dlSpace(String k) { return ok(k) ? Downloads.space(getApplicationContext()) : "[]"; }
         /** 1.8.0: Slow internet mode: the TV player keeps minutes of the film ready instead of seconds */
         @JavascriptInterface public boolean setSlow(String k, boolean on) {
@@ -922,7 +942,7 @@ public class MainActivity extends Activity {
         "setEngine", "update", "youtube", "exit", "iptvHosts", "iptvHeaders", "recStart", "recStop", "recPlan", "recUnplan",
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
-        "dnsGet", "dnsSet", "dnsTest" };
+        "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);
@@ -1311,5 +1331,5 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().flush();
     }
     @Override protected void onResume() { super.onResume(); resumed = true; later.removeCallbacks(autoInstall); if (UpdateResult.ask) { UpdateResult.ask = false; js("window.MkAutoUpd&&MkAutoUpd.ask()"); } web.onResume(); if (webDead) reloadWeb(); if (wasPip && !(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) wasPip = false; }
-    @Override protected void onDestroy() { if (liveAct == this) liveAct = null; if (isFinishing()) new Thread(() -> P2P.stop(getApplicationContext())).start(); if (recognizer != null) recognizer.destroy(); if (under != null) under.release(); if (web != null) { ((ViewGroup) web.getParent()).removeView(web); web.destroy(); } super.onDestroy(); }
+    @Override protected void onDestroy() { if (liveAct == this) liveAct = null; if (isFinishing()) new Thread(() -> { P2P.stop(getApplicationContext()); Lan.stop(); }).start(); if (recognizer != null) recognizer.destroy(); if (under != null) under.release(); if (web != null) { ((ViewGroup) web.getParent()).removeView(web); web.destroy(); } super.onDestroy(); }
 }

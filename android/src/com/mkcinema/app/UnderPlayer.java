@@ -61,7 +61,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
         switch (c) {
             case "probe": {
                 JSONObject o = new JSONObject();
-                boolean ok = client() != null; o.put("ok", ok); o.put("api", "android"); o.put("err", ok ? "" : initErr); o.put("tv", a.tv); o.put("embed", a.tv); o.put("up", ok && !a.tv && shaderDir != null); o.put("vsr", ""); o.put("fx", 1); return o.toString();
+                boolean ok = client() != null; o.put("ok", ok); o.put("api", "android"); o.put("err", ok ? "" : initErr); o.put("tv", a.tv); o.put("embed", a.tv); o.put("up", ok && !a.tv && shaderDir != null); o.put("vsr", ""); o.put("fx", 2); return o.toString();
             }
             // 1.17.19: what the HDMI connection says it takes (Sound to a receiver)
             case "audiocaps": return AudioOut.caps(a.getApplicationContext()).toString();
@@ -187,7 +187,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
     static volatile String shaderDir;
     /** 1.17.21: Vibrance and Anime upscaling (MIT-licensed Anime4K, small model for phones) join the sharpening shaders */
     static final String[] SHADERS = { "mk-sharpen-soft.glsl", "mk-sharpen-crisp.glsl", "mk-vibrance-light.glsl", "mk-vibrance-strong.glsl",
-        "Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_S.glsl", "Anime4K_Upscale_CNN_x2_S.glsl" };
+        "Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_S.glsl", "Anime4K_Upscale_CNN_x2_S.glsl", "FSR.glsl" };
     static final String[] ANIME = { "Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_S.glsl", "Anime4K_Upscale_CNN_x2_S.glsl" };
     static final int[] EQ_BANDS = { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
     /** mpv has one shader list, shared by Sharp upscaling and Vibrance: every change rebuilds it (Vibrance first) */
@@ -199,6 +199,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
         if (vibe > 0) l.add(vibe == 1 ? "mk-vibrance-light.glsl" : "mk-vibrance-strong.glsl");
         if ("soft".equals(upMode) || "crisp".equals(upMode)) l.add("mk-sharpen-" + upMode + ".glsl");
         if ("anime".equals(upMode)) java.util.Collections.addAll(l, ANIME);
+        if ("fsr".equals(upMode)) l.add("FSR.glsl"); // AMD FidelityFX Super Resolution 1 on the luma plane
         for (String n : l) { String f = shaderDir + "/" + n; if (!new java.io.File(f).isFile()) throw new IllegalArgumentException("no upscaling shaders"); ops.add(run("change-list", "glsl-shaders", "append", f)); }
         return ops;
     }
@@ -323,7 +324,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
             // the sharpening runs at the film's own size and only when the picture is shown clearly bigger than the file.
             case "upscale": {
                 String m = arg; try { m = new JSONObject(arg).optString("mode", arg); } catch (Exception ignored) { }
-                if (!"off".equals(m) && !"soft".equals(m) && !"crisp".equals(m) && !"anime".equals(m)) throw new IllegalArgumentException("not allowed");
+                if (!"off".equals(m) && !"soft".equals(m) && !"crisp".equals(m) && !"anime".equals(m) && !"fsr".equals(m)) throw new IllegalArgumentException("not allowed");
                 String was = upMode; upMode = m;
                 try { ops.addAll(shaderOps()); } catch (Exception e) { upMode = was; throw e; }
                 return ops;

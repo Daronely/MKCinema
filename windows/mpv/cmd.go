@@ -36,6 +36,25 @@ type OpenReq struct {
 	ALang   string            `json:"alang"` // preferred audio languages, "en,eng"
 	SLang   string            `json:"slang"` // preferred subtitle languages ("" = subtitles off until the page picks)
 	Title   string            `json:"title"`
+	Spdif   string            `json:"spdif"` // 1.6.4 sound to a receiver: formats sent untouched ("ac3,eac3,dts,dts-hd,truehd")
+}
+
+// spdifNames are the surround formats mpv can send untouched over HDMI or optical (audio-spdif), in a fixed order.
+var spdifNames = []string{"ac3", "eac3", "dts", "dts-hd", "truehd"}
+
+// Spdif keeps a page list to the known names; "" = everything decoded on the PC, as before.
+func Spdif(list string) string {
+	want := map[string]bool{}
+	for _, p := range strings.FieldsFunc(strings.ToLower(list), func(r rune) bool { return r == ',' || r == ' ' }) {
+		want[p] = true
+	}
+	var out []string
+	for _, n := range spdifNames {
+		if want[n] {
+			out = append(out, n)
+		}
+	}
+	return strings.Join(out, ",")
 }
 
 // SubReq adds a subtitle file: from an address, or its text (downloaded, converted or translated by the page).
@@ -101,6 +120,7 @@ func Open(raw string) ([]Op, error) {
 		set("alang", langs(r.ALang)),
 		set("slang", langs(r.SLang)),
 		set("force-media-title", clean(r.Title, 300)),
+		set("audio-spdif", Spdif(r.Spdif)),
 	}
 	if r.SLang == "" {
 		ops = append(ops, set("sid", "no"))
@@ -377,6 +397,8 @@ func Translate(c, arg string) ([]Op, error) {
 		}
 	case "upscale": // 1.6.3: Sharp upscaling (upscale.go)
 		return Upscale(arg)
+	case "spdif": // 1.6.4 sound to a receiver; applies when the next sound track starts
+		return []Op{set("audio-spdif", Spdif(arg))}, nil
 	case "deband":
 		return []Op{set("deband", map[bool]string{true: "yes", false: "no"}[arg == "1"])}, nil
 	default:

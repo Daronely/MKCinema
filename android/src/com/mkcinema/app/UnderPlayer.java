@@ -336,7 +336,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
                 { "input-default-bindings", "no" }, { "terminal", "no" }, { "idle", "yes" }, { "keep-open", "no" },
                 { "vo", a.tv ? "mediacodec_embed" : "gpu" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", a.tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
                 { "ao", "audiotrack,opensles" }, { "audio-channels", "auto-safe" }, { "force-window", "no" },
-                { "cache", "yes" }, { "demuxer-max-bytes", "150MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
+                { "cache", "yes" }, { "demuxer-max-bytes", MpvEngine.readAheadMb(a) + "MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
                 { "cache-pause-wait", "2" }, { "network-timeout", "30" },
                 { "stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=8" },
                 { "sub-font-size", "46" }, { "sub-border-size", "2.6" }, { "sub-shadow-offset", "1" }, { "sub-ass-override", "scale" },

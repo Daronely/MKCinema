@@ -46,10 +46,27 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         catch (Throwable t) { return false; }
     }
 
+    /** 1.17.19: how much film the player may read ahead, from how much memory the box has. A 4K remux runs at
+        60 to 100 Mbit/s, so the old fixed 150 MB held only 12 to 20 seconds and a short hiccup on a debrid link
+        stopped the film to load. Boxes with more memory now keep more: under 1.8 GB (Fire TV Stick 4K) stays at
+        150 MB, about 2 GB (Fire TV Stick 4K Max, Fire TV Cube, Chromecast with Google TV) gets 256 MB, 3 GB (Shield)
+        384 MB, more 512 MB. The read-ahead is native memory, not the app heap.
+        A low-memory device (Android's own flag) keeps 96 MB. */
+    static long readAheadMb(Context c) {
+        try {
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am.isLowRamDevice()) return 96L;
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
+            long gb10 = mi.totalMem * 10L / (1L << 30); // tenths of a GB
+            return gb10 < 18 ? 150L : gb10 < 28 ? 256L : gb10 < 38 ? 384L : 512L;
+        } catch (Exception e) { return 150L; }
+    }
+
     long bufferMb() {
         int mb = 256;
         try { mb = ((ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE)).getLargeMemoryClass(); } catch (Exception ignored) { }
-        return Math.max(48L, Math.min(slow ? 300L : 160L, mb / 3L));
+        long old = Math.max(48L, Math.min(slow ? 300L : 160L, mb / 3L));
+        return Math.max(old, readAheadMb(ctx));
     }
 
     void opt(String k, String v) { m.setOptionString(k, v); }

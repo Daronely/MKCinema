@@ -38,6 +38,7 @@ const steadyDetail=()=>{
     const y=det.scrollTop,h=pn.offsetHeight;
     const more=$1('#dMore',pn),moreOk=more&&more.dataset.for===String(m.id)?more:null;
     const wtw=$1('#dWtw',pn),wtwOk=wtw&&wtw.children.length?wtw:null;
+    /* 3.2.4 tv focus kept */const fa=document.activeElement,faIn=fa&&fa!==document.body&&((wtwOk&&wtwOk.contains(fa))||(moreOk&&moreOk.contains(fa)))?fa:null;
     const imgs=new Map();$a('#dEps [data-vid] .th img',pn).forEach(im=>{if(im.complete&&im.naturalWidth>2&&!im.dataset.lsrc)imgs.set(im.closest('[data-vid]').dataset.vid+'|'+(im.getAttribute('src')||''),im)});
     pn.style.minHeight=h+'px';
     let r;try{r=rd.apply(this,arguments)}finally{
@@ -45,6 +46,7 @@ const steadyDetail=()=>{
       try{
         const nm=$1('#dMore',pn);if(moreOk&&nm&&nm!==moreOk&&nm.dataset.for!==String(m.id)){nm.replaceWith(moreOk)}
         const nw=$1('#dWtw',pn);if(wtwOk&&nw&&nw!==wtwOk&&!nw.children.length){nw.replaceWith(wtwOk)}
+        if(faIn&&faIn.isConnected&&document.activeElement!==faIn)faIn.focus({preventScroll:true});
         if(imgs.size)$a('#dEps [data-vid] .th img',pn).forEach(im=>{const k=im.closest('[data-vid]').dataset.vid+'|'+(im.dataset.lsrc||im.getAttribute('src')||'');const o=imgs.get(k);if(o&&o!==im){o.className=im.className.replace(/\bss-wait\b/,'');im.replaceWith(o)}});
       }catch(e){}
       if(det.scrollTop!==y)det.scrollTop=y;

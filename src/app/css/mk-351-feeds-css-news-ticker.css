@@ -111,3 +111,10 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
 .lvk-red .lvk-n{background:#d6404e;border-color:transparent}.lvk-green .lvk-n{background:#3a9c5a;border-color:transparent}
 .lvk-yellow .lvk-n{background:#d8b23a;border-color:transparent}.lvk-blue .lvk-n{background:#3c6fd1;border-color:transparent}
 .lvk-how small{line-height:1.55}
+.lvk-any .lvk-n svg{width:16px;height:16px}
+.lvk-allow .sub{margin:0 0 12px;max-width:60ch}
+.lvk-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.lvk-learn{display:grid;justify-items:center;text-align:center;gap:10px;padding:18px 8px}
+.lvk-pulse{width:56px;height:56px;border-radius:50%;border:2px solid var(--gold,var(--champ,#d8c08a));animation:lvk-p 1.6s ease-in-out infinite}
+@keyframes lvk-p{0%,100%{transform:scale(.85);opacity:.5}50%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.lvk-pulse{animation:none}}

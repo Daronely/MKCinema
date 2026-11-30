@@ -299,6 +299,7 @@ const NvUp = {
     const st = MkNative.st || {}, m = PxUp.blocked ? 'off' : (PxUp.SHARP[CFG.pxUp] != null ? CFG.pxUp : 'off');
     this.why = m;
     if (m === 'anime' && (!this.caps.fx || /pq|hlg/i.test(String(st.gamma || '')))) { this.why = 'animeNo'; return { mode: 'crisp' }; }
+    if (m === 'fsr' && (!(this.caps.fx >= 2) || /pq|hlg/i.test(String(st.gamma || '')))) { this.why = 'fsrNo'; return { mode: 'crisp' }; }
     if (m !== 'ai') return { mode: m };
     if (!this.caps.vsr) { this.why = 'crisp'; return { mode: 'crisp' }; }
     const w = Number(st.w) || 0, h = Number(st.h) || 0;
@@ -318,6 +319,7 @@ const NvUp = {
       const msg = String((e && e.message) || e);
       try { MKLog.add('play', `native upscale ${p.mode}: ${msg}`); } catch (x) { /* ignore */ }
       if (/unknown command/i.test(msg)) { this.caps.up = false; return; }
+      if (p.mode === 'fsr') { this.why = 'fsrNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
       if (p.mode === 'anime') { this.why = 'animeNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
       if (p.mode === 'vsr') { this.why = 'aiNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
     });
@@ -346,6 +348,8 @@ const NvUp = {
     if (PxUp.mode() === 'off') return 'Upscaling is off, so films keep their own sharpness.';
     if (this.why === 'animeNo') return 'Anime upscaling needs the latest MKCinema app and a normal (not HDR) film, so this one is sharpened with Crisp instead.';
     if (PxUp.mode() === 'anime') return 'Anime upscaling: line art is restored and upscaled on this device (Anime4K). Films that already match your screen play untouched.';
+    if (this.why === 'fsrNo') return 'FSR needs the latest MKCinema app and a normal (not HDR) film, so this one is sharpened with Crisp instead.';
+    if (PxUp.mode() === 'fsr') return 'FSR upscaling: AMD FidelityFX Super Resolution sharpens edges and upscales films on this device. Films that already match your screen play untouched.';
     if (this.why === 'aiNo') return 'This film can’t use your graphics card’s upscaler (HDR, or not decoded by the card), so it is sharpened on this device instead.';
     if (this.why === 'aiFit') return 'Not needed: this film already fills your screen’s pixels, so it plays untouched.';
     if (this.why === 'vsr' || (this.why === 'ai' && this.caps.vsr)) return 'Your graphics card upscales films smaller than your screen (NVIDIA RTX or Intel Video Super Resolution). If nothing changes, turn on Super Resolution in your graphics card’s app.';
@@ -355,7 +359,7 @@ const NvUp = {
     if (PX_TV || !window.MkNative || !MkNative.bridge()) return;
     PxUp.SHARP.ai = PxUp.SHARP.crisp; // the web player (no AI there) treats AI as Crisp
     const base = PxUp.MODES;
-    Object.defineProperty(PxUp, 'MODES', { configurable: true, get: () => { const b = MkNative.active && !(NvUp.caps && NvUp.caps.fx) ? base.filter((x) => x[0] !== 'anime') : base; return NvUp.caps && NvUp.caps.vsr ? [...b, ['ai', 'AI']] : b; } });
+    Object.defineProperty(PxUp, 'MODES', { configurable: true, get: () => { const fx = (NvUp.caps && NvUp.caps.fx) || 0, b = MkNative.active ? base.filter((x) => !(x[0] === 'anime' && !fx) && !(x[0] === 'fsr' && fx < 2)) : base; return NvUp.caps && NvUp.caps.vsr ? [...b, ['ai', 'AI']] : b; } });
     const st0 = PxUp.status.bind(PxUp);
     PxUp.status = function () { return MkNative.active ? NvUp.status() : st0(); };
     // a pick while a film plays natively only tells mpv (the web player's own pick would reconnect the stream)

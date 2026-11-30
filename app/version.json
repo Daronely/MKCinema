@@ -1,6 +1,6 @@
 {
-  "web": "3.5.0",
-  "android": "1.18.0",
+  "web": "3.5.1",
+  "android": "1.18.1",
   "apk": "https://mkcinema.app/download/MKCinema.apk",
   "apk64": "https://mkcinema.app/download/MKCinema-arm64.apk",
   "apk32": "https://mkcinema.app/download/MKCinema-armv7.apk",

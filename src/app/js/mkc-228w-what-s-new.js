@@ -8,6 +8,11 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.1', date: '2026-11-30', items: [
+    ['better', 'Live TV buttons anywhere on the TV', 'On Android TV, Google TV and Fire TV, turn on Buttons work everywhere on the TV, and your channel buttons open MKCinema on that channel from any screen. Needs Android app 1.18.1.'],
+    ['new', 'FSR upscaling', 'AMD FidelityFX Super Resolution sharpens and upscales live-action films on bigger screens (Picture › Picture upscaling › FSR).'],
+    ['better', 'Steadier remote on Add your streams', 'When a title has nothing to watch yet, the remote now stays on the Add streams button.'],
+  ] },
   { v: '3.5.0', date: '2026-11-30', items: [
     ['new', 'Your files', 'Play films and shows from your own NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. MKCinema finds every film and episode, adds posters, puts your copy first in the sources and shows them in two Home rows. 4K and HDR play in MKCinema\'s own player. Needs Android app 1.18.0.'],
     ['new', 'News and channels on Home', 'Turn on a news ticker with the feeds you choose, a Headlines row, and a row of the newest videos from your YouTube channels (add them by name or bring all your subscriptions).'],

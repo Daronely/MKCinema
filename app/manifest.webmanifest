@@ -1,7 +1,7 @@
 {
   "name": "MKCinema",
   "short_name": "MKCinema",
-  "description": "Tomorrow’s cinema, for the whole house. Free forever, on every screen.",
+  "description": "The all-in-one cinema player. Plays what others can’t, free on every screen.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

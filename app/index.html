@@ -122,7 +122,7 @@ html.lite:not(.mk-glow) .nav-focus .card-inner,html.lite:not(.mk-glow) .card:foc
 <title>MKCinema</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="MKCinema: tomorrow’s cinema, for the whole house. A free home cinema app for the whole family, on every screen.">
+<meta name="description" content="MKCinema: the all-in-one cinema player. Plays what others can’t, free on every screen.">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=25">
@@ -6689,7 +6689,7 @@ const Nav = {
     if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open')) { const fa = document.getElementsByClassName('focus-ask')[0], sa = document.getElementsByClassName('sup-ask')[0], ask = fa && sa ? (fa.compareDocumentPosition(sa) & 4 ? fa : sa) : fa || sa; if (ask) return ask; }
     if (!$('#player').hidden && !$('#xray').hidden && $('#xray').contains(document.activeElement)) return $('#xray');
     if (!$('#player').hidden) { const d = $('.drawer.open', $('#player')); return d || (!$('#subMenu').hidden ? $('#subMenu') : !$('#optMenu').hidden ? $('#optMenu') : !$('#dspPop').hidden ? $('#dspPop') : (!$('#pMsg').hidden ? $('#pMsg') : $('#hud'))); }
-    for (const id of ['tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', 'epSheet', 'detail', 'askLayer']) if (!$(`#${id}`).hidden) return $(`#${id}`);
+    for (const id of ['tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
     return $('#app');
   },
   // each candidate is measured once per key press (rects), not once to filter and again to score
@@ -12412,7 +12412,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.5.1';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -12422,6 +12422,7 @@ const LIC_GROUPS = [
     { name: 'supabase-js', ver: '2.117.3', use: 'Accounts and sync', lic: 'MIT', url: 'https://github.com/supabase/supabase-js', text: LIC_TEXT.supa },
     { name: 'GSAP', ver: '3.12.5', use: 'Animation', lic: 'GreenSock Standard', url: 'https://gsap.com/standard-license', text: 'GSAP is used under the GreenSock Standard "no charge" license. GreenSock publishes those terms only on its website, not as a license file in the package.\nLicense terms: https://gsap.com/standard-license' },
     { name: 'even-g2-js', use: 'Even Realities G2 glasses connection (adapted)', lic: 'MIT', url: 'https://github.com/mrahtz/even-g2-js', text: "MIT License\n\nCopyright (c) 2026 Matthew Rahtz\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE." },
+    { name: 'FidelityFX Super Resolution', ver: '1.0.2', use: 'FSR upscaling', lic: 'MIT', url: 'https://github.com/GPUOpen-Effects/FidelityFX-FSR', text: 'MIT License\n\nCopyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\nmpv port by agyild.' },
     { name: 'Anime4K', ver: '4.0.1', use: 'Anime upscaling', lic: 'MIT', url: 'https://github.com/bloc97/Anime4K', text: 'MIT License\n\nCopyright (c) 2019-2021 bloc97\nAll rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.' },
   ]],
   ['Fonts', [
@@ -13476,10 +13477,10 @@ ExitAsk.init();
     text: (el.textContent || '').trim().slice(0, 40),
   });
   const ctxOf = (root) => `${(root && root.id) || ''}|${root && root.id === 'detail' && typeof D === 'object' && D && D.meta ? D.meta.id : ''}`;
-  let last = null, q = 0;
+  let last = null, q = 0, fiT = 0;
   document.addEventListener('focusin', (e) => {
     const el = e.target; if (!el || el === document.body || !el.matches) return;
-    try { const root = Nav.root(); if (!root || root.id === 'hud' || !root.contains(el)) { last = null; return; } last = { el, root, ctx: ctxOf(root), sig: sigOf(el), idx: Nav.items(root).indexOf(el) }; } catch (err) { last = null; }
+    try { const root = Nav.root(); if (!root || root.id === 'hud' || !root.contains(el)) { last = null; return; } let idx = -1, i = 0; for (const e of root.querySelectorAll('[data-nav], button, a[href], input, select, textarea, [tabindex="0"]')) { if (e === el) { idx = i; break; } if (!(e.disabled || e.tabIndex < 0 || e.style.visibility === 'hidden')) i++; } last = { el, root, ctx: ctxOf(root), sig: sigOf(el), idx }; } catch (err) { last = null; }
   }, true);
   const restore = () => {
     const a = document.activeElement; if (a && a !== document.body) return;
@@ -26167,6 +26168,11 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.1', date: '2026-11-30', items: [
+    ['better', 'Live TV buttons anywhere on the TV', 'On Android TV, Google TV and Fire TV, turn on Buttons work everywhere on the TV, and your channel buttons open MKCinema on that channel from any screen. Needs Android app 1.18.1.'],
+    ['new', 'FSR upscaling', 'AMD FidelityFX Super Resolution sharpens and upscales live-action films on bigger screens (Picture › Picture upscaling › FSR).'],
+    ['better', 'Steadier remote on Add your streams', 'When a title has nothing to watch yet, the remote now stays on the Add streams button.'],
+  ] },
   { v: '3.5.0', date: '2026-11-30', items: [
     ['new', 'Your files', 'Play films and shows from your own NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. MKCinema finds every film and episode, adds posters, puts your copy first in the sources and shows them in two Home rows. 4K and HDR play in MKCinema\'s own player. Needs Android app 1.18.0.'],
     ['new', 'News and channels on Home', 'Turn on a news ticker with the feeds you choose, a Headlines row, and a row of the newest videos from your YouTube channels (add them by name or bring all your subscriptions).'],
@@ -29677,8 +29683,8 @@ html.pip-mode #pxUp,html.pip-mode #pxUpSub{display:none!important}
    this is on; hosts that don't simply play as before. No stream is ever routed through a server for this.
    ===================================================================== */
 const PxUp = {
-  MODES: [['off', 'Off'], ['soft', 'Natural'], ['crisp', 'Crisp'], ['anime', 'Anime']],
-  SHARP: { soft: 0.35, crisp: 0.8, anime: 0.8 },   // Anime falls back to Crisp where it can't run
+  MODES: [['off', 'Off'], ['soft', 'Natural'], ['crisp', 'Crisp'], ['fsr', 'FSR'], ['anime', 'Anime']],
+  SHARP: { soft: 0.35, crisp: 0.8, fsr: 0.8, anime: 0.8 },   // FSR and Anime fall back to Crisp where they can't run
   gl: null, cv: null, sub: null, prog: null, fbo: null, tex: null, mid: null, midW: 0, midH: 0,
   live: false, shown: false, h: 0, raf: 0, state: 'off', why: '', blocked: false, forcing: false, taint: null,
   guard: { t: 0, last: null, strikes: 0 }, box: null, subKey: '',
@@ -29799,8 +29805,8 @@ const PxUp = {
     let src = this.tex, sw = b.vw, sh = b.vh;
     // pass 0 (3.5.1): smoother gradients and vibrance at the video's own size
     if (E && E.picOn()) src = E.pre(gl, this, src, sw, sh);
-    // pass 1: Anime (Anime4K, x2) or sharpening, only when the screen shows the video bigger than it is
-    const an = m === 'anime' && grow && E && E.animeOk() ? E.anime(gl, this, src, sw, sh, b.outW, b.outH) : null;
+    // pass 1: Anime (Anime4K, x2), FSR (EASU + RCAS, up to x2) or sharpening, only when the screen shows the video bigger than it is
+    const an = (m === 'anime' || m === 'fsr') && grow && E && E.animeOk(m) ? E.anime(gl, this, src, sw, sh, b.outW, b.outH, m) : null;
     if (an) { src = an.tex; sw = an.w; sh = an.h; this.animeLive = true; }
     else if (m !== 'off' && grow) {
       this.animeLive = false;
@@ -29872,6 +29878,7 @@ const PxUp = {
     if (this.why === 'hdr') return 'HDR films play untouched, so they keep their HDR.';
     if (this.why === 'on' && b && b.outH < b.vh * 1.12 && b.outW < b.vw * 1.12) return `Not needed: this ${b.vw}×${b.vh} video already fills your screen's pixels, so it isn't upscaled.`;
     if (this.mode() === 'anime' && this.why === 'on' && b) return this.animeLive ? `Anime upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device (Anime4K).` : (window.MkEnh && !MkEnh.animeOk() ? 'Anime upscaling needs WebGL 2 and a stronger graphics chip, so Crisp is used here instead.' : 'Anime upscaling is starting…');
+    if (this.mode() === 'fsr' && this.why === 'on' && b) return this.animeLive ? `FSR upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device (AMD FidelityFX Super Resolution).` : (window.MkEnh && !MkEnh.animeOk('fsr') ? 'FSR needs WebGL 2 and a stronger graphics chip, so Crisp is used here instead.' : 'FSR upscaling is starting…');
     if (this.why === 'on' && b) return `Upscaling ${b.vw}×${b.vh} to ${b.outW}×${b.outH} on this device.`;
     if (this.why === 'native' && b) return `Not needed: this ${b.vw}×${b.vh} video already fills your screen's pixels, so it plays untouched.`;
     if (this.why === 'cors') return 'This source does not let the browser process its picture, so it plays as it is.';
@@ -29918,12 +29925,13 @@ const PxUp = {
   PxPicture.html = function () {
     if (PX_TV) return ph();
     const m = PxUp.mode();
-    return `${ph()}<h5>Picture upscaling</h5><div class="seg-row">${PxUp.MODES.map(([k, l]) => `<button type="button" class="${m === k ? 'on' : ''}" data-pxup="${k}">${l}</button>`).join('')}</div>
+    return `${ph()}<h5>Picture upscaling</h5><div class="seg-row px-up-row">${PxUp.MODES.map(([k, l]) => `<button type="button" class="${m === k ? 'on' : ''}" data-pxup="${k}">${l}</button>`).join('')}</div>
       <p class="pxup-note">${esc(PxUp.status())}</p>${window.MkEnh ? MkEnh.picHtml() : ''}`;
   };
   PxPicture.bind = function (m) {
     pb(m);
     $$('[data-pxup]', m).forEach((b) => b.addEventListener('click', async () => { PxUp.blocked = false; await PxUp.set(b.dataset.pxup); renderOptMenu(); }));
+    const ur = $('.px-up-row', m); if (ur && ur.children.length > 4 && window.ResizeObserver) new ResizeObserver(() => { if (!ur.classList.contains('px-up-3') && new Set([...ur.children].map((x) => x.offsetTop)).size > 1) ur.classList.add('px-up-3'); }).observe(ur);
     if (window.MkEnh) MkEnh.picBind(m);
   };
   // Settings › Playback
@@ -50104,6 +50112,7 @@ const NvUp = {
     const st = MkNative.st || {}, m = PxUp.blocked ? 'off' : (PxUp.SHARP[CFG.pxUp] != null ? CFG.pxUp : 'off');
     this.why = m;
     if (m === 'anime' && (!this.caps.fx || /pq|hlg/i.test(String(st.gamma || '')))) { this.why = 'animeNo'; return { mode: 'crisp' }; }
+    if (m === 'fsr' && (!(this.caps.fx >= 2) || /pq|hlg/i.test(String(st.gamma || '')))) { this.why = 'fsrNo'; return { mode: 'crisp' }; }
     if (m !== 'ai') return { mode: m };
     if (!this.caps.vsr) { this.why = 'crisp'; return { mode: 'crisp' }; }
     const w = Number(st.w) || 0, h = Number(st.h) || 0;
@@ -50123,6 +50132,7 @@ const NvUp = {
       const msg = String((e && e.message) || e);
       try { MKLog.add('play', `native upscale ${p.mode}: ${msg}`); } catch (x) { /* ignore */ }
       if (/unknown command/i.test(msg)) { this.caps.up = false; return; }
+      if (p.mode === 'fsr') { this.why = 'fsrNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
       if (p.mode === 'anime') { this.why = 'animeNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
       if (p.mode === 'vsr') { this.why = 'aiNo'; this.sent = JSON.stringify({ mode: 'crisp' }); MkNative.cmd('upscale', this.sent).catch(() => {}); }
     });
@@ -50151,6 +50161,8 @@ const NvUp = {
     if (PxUp.mode() === 'off') return 'Upscaling is off, so films keep their own sharpness.';
     if (this.why === 'animeNo') return 'Anime upscaling needs the latest MKCinema app and a normal (not HDR) film, so this one is sharpened with Crisp instead.';
     if (PxUp.mode() === 'anime') return 'Anime upscaling: line art is restored and upscaled on this device (Anime4K). Films that already match your screen play untouched.';
+    if (this.why === 'fsrNo') return 'FSR needs the latest MKCinema app and a normal (not HDR) film, so this one is sharpened with Crisp instead.';
+    if (PxUp.mode() === 'fsr') return 'FSR upscaling: AMD FidelityFX Super Resolution sharpens edges and upscales films on this device. Films that already match your screen play untouched.';
     if (this.why === 'aiNo') return 'This film can’t use your graphics card’s upscaler (HDR, or not decoded by the card), so it is sharpened on this device instead.';
     if (this.why === 'aiFit') return 'Not needed: this film already fills your screen’s pixels, so it plays untouched.';
     if (this.why === 'vsr' || (this.why === 'ai' && this.caps.vsr)) return 'Your graphics card upscales films smaller than your screen (NVIDIA RTX or Intel Video Super Resolution). If nothing changes, turn on Super Resolution in your graphics card’s app.';
@@ -50160,7 +50172,7 @@ const NvUp = {
     if (PX_TV || !window.MkNative || !MkNative.bridge()) return;
     PxUp.SHARP.ai = PxUp.SHARP.crisp; // the web player (no AI there) treats AI as Crisp
     const base = PxUp.MODES;
-    Object.defineProperty(PxUp, 'MODES', { configurable: true, get: () => { const b = MkNative.active && !(NvUp.caps && NvUp.caps.fx) ? base.filter((x) => x[0] !== 'anime') : base; return NvUp.caps && NvUp.caps.vsr ? [...b, ['ai', 'AI']] : b; } });
+    Object.defineProperty(PxUp, 'MODES', { configurable: true, get: () => { const fx = (NvUp.caps && NvUp.caps.fx) || 0, b = MkNative.active ? base.filter((x) => !(x[0] === 'anime' && !fx) && !(x[0] === 'fsr' && fx < 2)) : base; return NvUp.caps && NvUp.caps.vsr ? [...b, ['ai', 'AI']] : b; } });
     const st0 = PxUp.status.bind(PxUp);
     PxUp.status = function () { return MkNative.active ? NvUp.status() : st0(); };
     // a pick while a film plays natively only tells mpv (the web player's own pick would reconnect the stream)
@@ -50204,6 +50216,8 @@ NvUp.init();
      player on Windows and Android, TVs included: mpv's equalizer (apps 1.6.6 / 1.17.21+). Formats sent untouched
      to a receiver skip it, as they skip every sound change.
    Picture (player › Picture):
+     FSR              3.5.2: AMD FidelityFX Super Resolution 1 (MIT): edge-aware EASU upscale (up to x2) + RCAS
+                      sharpening, on the picture's luma; for live action. Browser: WebGL 2; apps: mpv shader.
      Anime upscaling  Anime4K's neural line-art restore and x2 upscale (MIT, bloc97). Browser: WebGL 2 runs the
                       small model; MKCinema player on Windows runs the bigger one, Android phones the small one.
      Smoother gradients  removes colour banding in skies and dark scenes (browser: a dithered deband pass;
@@ -50364,14 +50378,30 @@ const Enh = {
   },
   /* ---------- Anime4K in WebGL 2: a small runner for mpv user shaders (//!HOOK MAIN only) ---------- */
   A4K: ['Anime4K_Clamp_Highlights.glsl', 'Anime4K_Restore_CNN_S.glsl', 'Anime4K_Upscale_CNN_x2_S.glsl'],
-  ak: null, akErr: '', akLoad: null,
-  animeOk() {
-    if (this.akErr) return false;
+  FSR: ['mk-fsr-web.glsl'],   // 3.5.2: AMD FidelityFX Super Resolution 1 (MIT), luma EASU + RCAS
+  ak: null, akErr: '', akLoad: null, chs: {}, chErr: {}, chLoad: {},
+  animeOk(k = 'anime') {
+    if (k === 'anime' ? this.akErr : this.chErr[k]) return false;
     if (typeof PxUp === 'undefined' || !PxUp.gl || !(window.WebGL2RenderingContext && PxUp.gl instanceof WebGL2RenderingContext)) return false;
     if (navigator.deviceMemory && navigator.deviceMemory < 3) return false;
     return !!(PxUp.gl.getExtension('EXT_color_buffer_float') || PxUp.gl.getExtension('EXT_color_buffer_half_float'));
   },
-  async animeLoad() {
+  /* another chain of mpv MAIN-hook shaders, in file order (FSR) */
+  chainLoad(k) {
+    if (this.chs[k] || this.chLoad[k]) return this.chLoad[k];
+    this.chLoad[k] = (async () => {
+      try {
+        const files = { fsr: ['vendor/fsr/', this.FSR] }[k];
+        const srcs = await Promise.all(files[1].map((f) => fetch(files[0] + f).then((r) => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r.text(); })));
+        const passes = [];
+        srcs.forEach((x) => x.split(/(?=^\/\/!DESC)/m).forEach((blk) => { if ((blk.match(/^\/\/!HOOK (\w+)/m) || [])[1] === 'MAIN') passes.push(this.parse(blk)); }));
+        this.chs[k] = { passes, prog: [], tex: [], fb: [], size: [] };
+      } catch (e) { this.chErr[k] = e.message; MKLog.add('error', `${k} upscaling: ${e.message}`); }
+    })();
+    return this.chLoad[k];
+  },
+  async animeLoad(k = 'anime') {
+    if (k !== 'anime') return this.chainLoad(k);
     if (this.ak || this.akLoad) return this.akLoad;
     this.akLoad = (async () => {
       try {
@@ -50431,9 +50461,11 @@ const Enh = {
   FLIP: { bind: ['MAIN'], save: 'MAIN', w: '', h: '', when: '', body: 'vec4 hook(){return MAIN_tex(vec2(MAIN_pos.x,1.0-MAIN_pos.y));}' },
   /* src: the frame (bottom-up, as Sharp upscaling uploads it). Runs the chain top-down like mpv, then flips back.
      Returns {tex, w, h} at twice the size, or null (not ready, or not wanted at this screen size). */
-  anime(gl, up, src, w, h, outW, outH) {
-    if (!this.ak) { this.animeLoad().then(() => { if (PxUp.live) PxUp.draw(); }); return null; }
-    if (this.akErr) return null;
+  anime(gl, up, src, w, h, outW, outH, k = 'anime') {
+    const ch = k === 'anime' ? this.ak : this.chs[k];
+    if (!ch) { this.animeLoad(k).then(() => { if (PxUp.live) PxUp.draw(); }); return null; }
+    if (k === 'anime' ? this.akErr : this.chErr[k]) return null;
+    const keep = this.ak; this.ak = ch;   // prog() and target() keep their programs and textures per chain
     try {
       const tex = { MAIN: [src, w, h] }, env = () => { const e = { OUTPUT: [outW, outH] }; Object.keys(tex).forEach((k) => { e[k] = [tex[k][1], tex[k][2]]; }); return e; };
       const all = [this.FLIP, ...this.ak.passes, this.FLIP];
@@ -50449,7 +50481,7 @@ const Enh = {
       });
       gl.activeTexture(gl.TEXTURE0);
       return n > 2 ? { tex: tex.MAIN[0], w: tex.MAIN[1], h: tex.MAIN[2] } : null;
-    } catch (e) { this.akErr = e.message; MKLog.add('error', `anime upscaling: ${e.message}`); return null; }
+    } catch (e) { if (k === 'anime') this.akErr = e.message; else this.chErr[k] = e.message; MKLog.add('error', `${k} upscaling: ${e.message}`); return null; } finally { this.ak = keep; }
   },
   /* ---------- picture: MKCinema player ---------- */
   nativePicture() {
@@ -50530,6 +50562,8 @@ CFG_HOOKS.push((k) => { if ((k === 'pxDeband' || k === 'pxVibe') && typeof PxUp 
 #optMenu .eq-note{margin:6px 12px 0}
 @media (max-width:520px){.eq-bands{margin:8px 6px 2px;padding:8px 0 6px}.eq-b input[type=range]{height:84px;width:20px}}
 #optMenu .enh-note{padding-top:2px}
+#optMenu .seg-row.px-up-3,html.mk-rx #player #optMenu .seg-row.px-up-3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#optMenu .px-up-3>button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <style id="mkc-270gp-css">
 /* 2.70 household gaps: Continue watching menu, sources grouped by addon, trailers behind film pages */
@@ -69103,6 +69137,13 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
 .lvk-red .lvk-n{background:#d6404e;border-color:transparent}.lvk-green .lvk-n{background:#3a9c5a;border-color:transparent}
 .lvk-yellow .lvk-n{background:#d8b23a;border-color:transparent}.lvk-blue .lvk-n{background:#3c6fd1;border-color:transparent}
 .lvk-how small{line-height:1.55}
+.lvk-any .lvk-n svg{width:16px;height:16px}
+.lvk-allow .sub{margin:0 0 12px;max-width:60ch}
+.lvk-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.lvk-learn{display:grid;justify-items:center;text-align:center;gap:10px;padding:18px 8px}
+.lvk-pulse{width:56px;height:56px;border-radius:50%;border:2px solid var(--gold,var(--champ,#d8c08a));animation:lvk-p 1.6s ease-in-out infinite}
+@keyframes lvk-p{0%,100%{transform:scale(.85);opacity:.5}50%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.lvk-pulse{animation:none}}
 </style>
 <script id="mk-351-feeds">
 /* 3.5.1 Your feeds, Ambient extras and source control (Owner 2026-11-30, from user requests)
@@ -69551,12 +69592,57 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
     SLOTS: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'red', 'green', 'yellow', 'blue'],
     COLOUR: { red: 'Red button', green: 'Green button', yellow: 'Yellow button', blue: 'Blue button' },
     CODES: { 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue', ColorF0Red: 'red', ColorF1Green: 'green', ColorF2Yellow: 'yellow', ColorF3Blue: 'blue' },
-    label(b) { return this.COLOUR[b] || `Button ${b}`; },
+    label(b) { if (this.COLOUR[b]) return this.COLOUR[b]; if (/^kc:/.test(b)) { const x = this.get()[b]; return `Remote button: ${(x && x.lb) || b.slice(3)}`; } return `Button ${b}`; },
+    // Android TV app 1.18.1+: channel buttons from anywhere on the TV (KeyService, Android's accessibility settings)
+    app() { return typeof window.MKAndroid !== 'undefined' && typeof MKAndroid.keySvc === 'function'; },
+    svc(on) {
+      if (!this.app()) return false;
+      if (on === undefined) { try { on = !!JSON.parse(MKAndroid.keySvc() || '{}').on; } catch (e) { on = false; } }
+      const was = this.svcOn; this.svcOn = !!on;
+      if (was !== undefined && was !== this.svcOn && $('#settings') && !$('#settings').hidden && $('#setBody [data-key="lvKeySvc"], #setBody .lvk-svc')) renderSettingsBody();
+      if (this.svcOn && this.wantLearn) { const go = this.wantLearn; this.wantLearn = null; X8.close('lvKeyAllow'); setTimeout(go, 400); }
+      return this.svcOn;
+    },
+    allow(then) {
+      this.wantLearn = then || null;
+      X8.layer('lvKeyAllow', { label: 'Buttons everywhere', icon: 'keyboard', eyebrow: 'Live TV' });
+      const b = X8.body('lvKeyAllow');
+      b.innerHTML = `<div class="lvk-allow"><h3 class="x8-h">Let your buttons work everywhere</h3>
+        <p class="sub">Android lets an app notice remote buttons while another app is on screen only through its accessibility settings.</p>
+        <p class="sub">MKCinema then listens only for the buttons you gave a channel. Every other button goes straight through to the TV, and nothing is saved or sent anywhere.</p>
+        <p class="sub">In the list that opens, choose <b>MKCinema channel buttons</b>, turn it on and confirm. Then press Back to come back here.</p>
+        <div class="lvk-acts"><button type="button" class="btn btn-prime" data-nav data-lvka="go"><i data-lucide="external-link"></i><span>Open accessibility settings</span></button><button type="button" class="btn btn-ghost" data-nav data-lvka="no"><span>Not now</span></button></div></div>`;
+      X8.open('lvKeyAllow'); icons();
+      b.onclick = (e) => {
+        const t = e.target.closest('[data-lvka]'); if (!t) return;
+        if (t.dataset.lvka === 'no') { this.wantLearn = null; X8.close('lvKeyAllow'); return; }
+        let ok1 = false; try { ok1 = MKAndroid.keyPerm(); } catch (e2) { ok1 = false; }
+        if (!ok1) toast('This TV has no accessibility settings MKCinema can open. Look for Accessibility in the TV’s own settings.', 'info', 6000);
+      };
+      if (IS_TV) setTimeout(() => { const f = $('[data-lvka="go"]', b); if (f) Nav.focus(f, true); }, 80);
+    },
+    // "press the button now": KeyService reports the next press as learned(slot, label)
+    learn(c) {
+      if (!this.svc()) { this.allow(() => this.learn(c)); return; }
+      let ok1 = false; try { ok1 = MKAndroid.keyLearn(); } catch (e) { ok1 = false; }
+      if (!ok1) { this.allow(() => this.learn(c)); return; }
+      X8.layer('lvKeyLearn', { label: 'Press the button', icon: 'keyboard', eyebrow: c.name || 'Live TV' });
+      X8.body('lvKeyLearn').innerHTML = `<div class="lvk-learn"><div class="lvk-pulse" aria-hidden="true"></div><h3 class="x8-h">Press the button you want on your remote</h3><p class="sub">Any button except Back, Home, OK, the arrows, volume and power. Waiting 20 seconds.</p></div>`;
+      X8.open('lvKeyLearn'); icons();
+      clearTimeout(this.learnT);
+      this.onLearn = (slot, lb) => {
+        clearTimeout(this.learnT); this.onLearn = null; X8.close('lvKeyLearn');
+        const m = this.get(); m[slot] = { k: Channels.key(c), n: c.name || '', lb: this.COLOUR[slot] ? '' : lb }; this.put(m);
+        toast(`${this.label(slot)}: ${c.name}`, 'ok'); if (!$('#settings').hidden) renderSettingsBody();
+      };
+      this.learnT = setTimeout(() => { this.onLearn = null; X8.close('lvKeyLearn'); toast('No button press came in. Try again.', 'info'); }, 20e3);
+    },
+    learned(slot, lb) { if (this.onLearn) this.onLearn(String(slot), String(lb || '')); return 1; },
     get() { const v = ok(() => Store.raw.get('lvKeys', null), null); return v && typeof v === 'object' ? v : {}; },
     put(m) { ok(() => Store.raw.set('lvKeys', m)); this.native(); },
     native() {
       if (typeof window.MKAndroid === 'undefined' || typeof MKAndroid.chSync !== 'function') return;
-      const m = this.get(), list = this.SLOTS.filter((b) => m[b] && m[b].k).map((b) => ({ k: m[b].k, n: m[b].n || '', b }));
+      const m = this.get(), list = [...this.SLOTS, ...Object.keys(m).filter((b) => /^kc:\d+$/.test(b))].filter((b) => m[b] && m[b].k).map((b) => ({ k: m[b].k, n: m[b].n || '', b }));
       const w = Wake.get(); if (w && !list.some((x) => x.k === w.k)) list.push({ k: w.k, n: w.n || '', b: '' });
       try { MKAndroid.chSync(JSON.stringify(list)); } catch (e) { /* older app */ }
     },
@@ -69580,10 +69666,11 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
         X8.layer('lvKeyPick', { label: 'Which button?', icon: 'keyboard', eyebrow: c.name || 'Live TV' });
         const b = X8.body('lvKeyPick');
         b.innerHTML = `<h3 class="x8-h">Which button?</h3><p class="sub">Number buttons work on Home and in menus. Colour buttons work everywhere in MKCinema, also during a film.</p>
-          <div class="lvw-list lvk-list">${(free.length ? free : this.SLOTS).map((x) => `<button type="button" class="lvw-ch lvk-b lvk-${x}" data-nav data-lvk="${x}"><b class="lvk-n">${x.length === 1 ? x : ''}</b><span>${esc(this.label(x))}</span>${m[x] ? `<small translate="no">${esc(m[x].n || '')}</small>` : ''}</button>`).join('')}</div>`;
+          <div class="lvw-list lvk-list">${this.app() ? `<button type="button" class="lvw-ch lvk-b lvk-any" data-nav data-lvk="any"><b class="lvk-n"><i data-lucide="keyboard"></i></b><span>Another button on my remote</span></button>` : ''}${(free.length ? free : this.SLOTS).map((x) => `<button type="button" class="lvw-ch lvk-b lvk-${x}" data-nav data-lvk="${x}"><b class="lvk-n">${x.length === 1 ? x : ''}</b><span>${esc(this.label(x))}</span>${m[x] ? `<small translate="no">${esc(m[x].n || '')}</small>` : ''}</button>`).join('')}</div>`;
         X8.open('lvKeyPick'); icons();
         b.onclick = (e) => {
           const t = e.target.closest('[data-lvk]'); if (!t) return;
+          if (t.dataset.lvk === 'any') { X8.close('lvKeyPick'); this.learn(c); return; }
           const mm = this.get(); mm[t.dataset.lvk] = { k: Channels.key(c), n: c.name || '' }; this.put(mm);
           X8.close('lvKeyPick'); toast(`${this.label(t.dataset.lvk)}: ${c.name}`, 'ok'); if (!$('#settings').hidden) renderSettingsBody();
         };
@@ -69591,14 +69678,15 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
       });
     },
     rows() {
-      const m = this.get(), have = this.SLOTS.filter((b) => m[b] && m[b].k), app = typeof window.MKAndroid !== 'undefined' && typeof MKAndroid.chSync === 'function';
+      const g = typeof SetTidy !== 'undefined' && SetTidy.PLAN && SetTidy.PLAN.media && SetTidy.PLAN.media.find(([n]) => n === 'Live TV buttons');
+      if (g) Object.keys(this.get()).forEach((b) => { const k = `lvKey_${b.replace(':', '')}`; if (!g[1].includes(k)) g[1].splice(g[1].indexOf('lvKeyAdd'), 0, k); });
+      const m = this.get(), have = [...this.SLOTS, ...Object.keys(m).filter((b) => /^kc:\d+$/.test(b))].filter((b) => m[b] && m[b].k), app = this.app(), on = app && this.svc();
       return [
         { group: 'Live TV buttons' },
-        ...have.map((b) => ({ key: `lvKey_${b}`, label: this.label(b), help: m[b].n || '', type: 'button', text: 'Remove', icon: 'x', run: () => { const mm = this.get(); delete mm[b]; this.put(mm); renderSettingsBody(); } })),
+        ...have.map((b) => ({ key: `lvKey_${b.replace(':', '')}`, label: this.label(b), help: m[b].n || '', type: 'button', text: 'Remove', icon: 'x', run: () => { const mm = this.get(); delete mm[b]; this.put(mm); renderSettingsBody(); } })),
         { key: 'lvKeyAdd', label: 'Give a channel a button', help: 'Press the button and MKCinema switches straight to that channel. Number buttons work on Home and in menus, colour buttons work everywhere in MKCinema. Set on each device.', type: 'button', text: 'Choose', icon: 'plus', run: () => this.add() },
-        ...(IS_TV ? [{ key: 'lvKeyOut', html: () => `<div class="srv-box fd-box lvk-how"><b>From anywhere on your TV</b><small>${app
-          ? 'Install a button-mapping app such as Button Mapper from your TV’s app store. Pick a remote button, choose Shortcut, then MKCinema channel, and pick one of the channels above. That button then opens MKCinema on the channel from the TV’s home screen or any app. If the TV is asleep, the first press may only wake it.'
-          : 'In the MKCinema app for Android TV, Google TV and Fire TV, a button-mapping app can open a channel from anywhere on the TV.'}</small></div>` }] : []),
+        ...(app ? [{ key: 'lvKeySvc', label: 'Buttons work everywhere on the TV', help: on ? 'On. Your channel buttons also work on the TV’s home screen and in other apps. Turn it off in the TV’s accessibility settings.' : 'Off. Your channel buttons work only inside MKCinema. Turn this on and they also work on the TV’s home screen and in other apps, with no extra app to install.', type: 'button', text: on ? 'Settings' : 'Turn on', icon: on ? 'settings' : 'power', run: () => (on ? MKAndroid.keyPerm() : this.allow()) }] : []),
+        ...(IS_TV && !app ? [{ key: 'lvKeyOut', html: () => `<div class="srv-box fd-box lvk-how"><b>From anywhere on your TV</b><small>In the MKCinema app for Android TV, Google TV and Fire TV, your channel buttons can also work on the TV’s home screen and in other apps.</small></div>` }] : []),
       ];
     },
     init() {
@@ -69615,7 +69703,7 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
         if (!b || !this.get()[b]) return;
         e.preventDefault(); e.stopImmediatePropagation(); this.press(b);
       }, true);
-      this.native();
+      this.native(); this.svc();
     },
   };
 
@@ -69897,7 +69985,7 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
       if (typeof SET_BLURB !== 'undefined') SET_BLURB.feeds = 'News ticker, your feeds, your YouTube channels';
       if (typeof SetTidy !== 'undefined' && SetTidy.PLAN) {
         const am = (SetTidy.PLAN.home || []).find(([n]) => n === 'Ambient Mode'); if (am) am[1].push('lvWake', 'lvWakeWhen', 'lvWakePerm', 'lvWakeOff');
-        if (SetTidy.PLAN.media) { const lv = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'red', 'green', 'yellow', 'blue'].map((b) => `lvKey_${b}`); const i = SetTidy.PLAN.media.findIndex(([n]) => n === 'Live TV'); SetTidy.PLAN.media.splice(i < 0 ? 0 : i + 1, 0, ['Live TV buttons', [...lv, 'lvKeyAdd', 'lvKeyOut']]); }
+        if (SetTidy.PLAN.media) { const lv = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'red', 'green', 'yellow', 'blue'].map((b) => `lvKey_${b}`); const i = SetTidy.PLAN.media.findIndex(([n]) => n === 'Live TV'); SetTidy.PLAN.media.splice(i < 0 ? 0 : i + 1, 0, ['Live TV buttons', [...lv, 'lvKeyAdd', 'lvKeySvc', 'lvKeyOut']]); }
         if (SetTidy.PLAN.rules) SetTidy.PLAN.rules.unshift(['Addons for sources', ['srAddons', 'srDiagBtn', 'srCap']]), SetTidy.PLAN.rules.push(['Preferences', ['srPrefer', 'srCodec']]);
       }
       scAddRows('home', 'saverAfter', () => Wake.rows());

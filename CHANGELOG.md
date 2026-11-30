@@ -2,6 +2,13 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.5.1 (2026-11-30)
+
+- FSR upscaling: AMD FidelityFX Super Resolution sharpens and upscales live-action films on bigger screens (Picture › Picture upscaling › FSR). In the Windows and Android apps it needs the next app update.
+- Live TV buttons anywhere on the TV: on Android TV, Google TV and Fire TV, turn on Buttons work everywhere on the TV and your channel buttons open MKCinema on that channel from any screen. Needs Android 1.18.1.
+- Steadier remote on Add your streams: when a title has nothing to watch yet, the remote stays on the Add streams button.
+- Faster remote on TVs: moving the highlight no longer measures the whole page.
+
 ## Android 1.18.1 (2026-11-30)
 
 - Live TV channels on remote buttons: number and colour buttons open a channel, and Android TV, Google TV and Fire TV can open your Live TV channel when the TV wakes up.

@@ -13,3 +13,5 @@
 #optMenu .eq-note{margin:6px 12px 0}
 @media (max-width:520px){.eq-bands{margin:8px 6px 2px;padding:8px 0 6px}.eq-b input[type=range]{height:84px;width:20px}}
 #optMenu .enh-note{padding-top:2px}
+#optMenu .seg-row.px-up-3,html.mk-rx #player #optMenu .seg-row.px-up-3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#optMenu .px-up-3>button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

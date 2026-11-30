@@ -84,6 +84,12 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="mkcinema" android:host="auth"/>
             </intent-filter>
+            <!-- 1.18.1: a Live TV channel from a remote button or shortcut (mkcinema://channel?k=...&n=...); not BROWSABLE, so web pages can't open it -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="mkcinema" android:host="channel"/>
+            </intent-filter>
             <!-- 1.8.1: mkcinema.app's front page only (its /download links keep opening in the browser) -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW"/>
@@ -112,6 +118,14 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="http" android:mimeType="video/*"/>
                 <data android:scheme="https" android:mimeType="video/*"/>
+            </intent-filter>
+        </activity>
+        <!-- 1.18.1: "MKCinema channel" in the shortcut list of button-mapping apps and launchers (see ChannelLinks) -->
+        <activity android:name=".ChannelLinks$Pick" android:exported="true" android:label="MKCinema channel" android:icon="@drawable/ic_launcher"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
         <!-- 1.2.5: the TV player (system hardware decoder), opened from the page with MKAndroid.play -->

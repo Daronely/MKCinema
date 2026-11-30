@@ -156,6 +156,7 @@ public class MainActivity extends Activity {
         if (b != null) web.restoreState(b);
         else if (debugTest() != null) { web.loadUrl("about:blank"); UnderPlayer.selfTest(this, debugTest()); } // emulator test only
         else web.loadUrl(startUrl(getIntent()));
+        if (b == null) channelLink(getIntent()); // 1.18.1: opened by a channel button or shortcut
     }
 
     /** test builds only (debuggable): the emulator test's film for UnderPlayer.selfTest, or null */
@@ -344,6 +345,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         Uri d = i.getData();
+        if (channelLink(i)) return;
         // an addon Install link while MKCinema is open: hand it to the page (it asks first), no reload
         if (d != null && "stremio".equals(d.getScheme())) { web.evaluateJavascript("window.MKInstall?MKInstall(" + JSONObject.quote(d.toString()) + "):location.replace(" + JSONObject.quote(startUrl(i)) + ")", null); return; }
         // 1.12.0: back from Google sign-in (mkcinema://auth?code=...): the page finishes it, no reload
@@ -351,6 +353,13 @@ public class MainActivity extends Activity {
         // 1.17.0: Resume on the home-screen widget while MKCinema is open: the page plays it, no reload
         if (resumeLink(d)) { callPage("MKResumeLink", "MKResumeLink(" + JSONObject.quote(d.getQueryParameter("v")) + ")", "location.replace(" + JSONObject.quote(startUrl(i)) + ")"); return; }
         if (d != null) web.loadUrl(startUrl(i));
+    }
+    /** 1.18.1: mkcinema://channel?k=KEY&n=NAME from a remote button (button-mapping app) or an app shortcut: the page tunes it */
+    boolean channelLink(Intent i) {
+        Uri d = i == null ? null : i.getData();
+        if (!ChannelLinks.isLink(d)) return false;
+        callPage("MkFeeds", "MkFeeds.Keys.open(" + JSONObject.quote(ChannelLinks.key(d)) + "," + JSONObject.quote(ChannelLinks.name(d)) + ")", null);
+        return true;
     }
     /** 1.17.0: the widget's Resume (mkcinema://resume?v=VIDEO_ID). The page only resumes a title that is in its own Continue watching. */
     static boolean resumeLink(Uri d) {
@@ -659,6 +668,11 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_MEDIA_REWIND: k = "j"; break;
                 case KeyEvent.KEYCODE_MEDIA_NEXT: k = "n"; break;
                 case KeyEvent.KEYCODE_MENU: k = "o"; break;
+                // 1.18.1: the colour buttons open the Live TV channel the person gave them (Settings › Music and Live TV)
+                case KeyEvent.KEYCODE_PROG_RED: case KeyEvent.KEYCODE_PROG_GREEN: case KeyEvent.KEYCODE_PROG_YELLOW: case KeyEvent.KEYCODE_PROG_BLUE: {
+                    String c = e.getKeyCode() == KeyEvent.KEYCODE_PROG_RED ? "red" : e.getKeyCode() == KeyEvent.KEYCODE_PROG_GREEN ? "green" : e.getKeyCode() == KeyEvent.KEYCODE_PROG_YELLOW ? "yellow" : "blue";
+                    web.evaluateJavascript("window.MkFeeds&&MkFeeds.Keys.press('" + c + "')", null); return true;
+                }
                 case KeyEvent.KEYCODE_SEARCH: case KeyEvent.KEYCODE_VOICE_ASSIST:
                     web.evaluateJavascript("window.MKVoiceSearch?MKVoiceSearch():(window.MKTV&&MKTV.key('/'))", null); return true;
             }
@@ -831,6 +845,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String dnsSet(String k, String json) { return ok(k) && json != null && json.length() < 1000 ? PrivateDns.set(getApplicationContext(), json) : "error: not allowed here"; }
         @JavascriptInterface public String dnsTest(String k, String json) { return ok(k) && (json == null || json.length() < 1000) ? PrivateDns.test(getApplicationContext(), json) : "{}"; }
         /** 1.18.1: Live TV channel when the TV wakes (TVs only): {on, name} in, state out */
+        /** 1.18.1: the channels that have buttons, for shortcuts outside the app ([{k, n, b}]) */
+        @JavascriptInterface public void chSync(String k, String json) { if (ok(k) && json != null && json.length() < 30000) { final android.content.Context c = getApplicationContext(); new Thread(() -> ChannelLinks.sync(c, json)).start(); } }
         @JavascriptInterface public String wakeGet(String k) { return ok(k) && tv ? TvWake.state(getApplicationContext(), tv) : "{}"; }
         @JavascriptInterface public String wakeSet(String k, String json) { return ok(k) && tv && json != null && json.length() < 1000 ? TvWake.set(getApplicationContext(), json, tv) : "{}"; }
         @JavascriptInterface public boolean wakePerm(String k) { return ok(k) && tv && TvWake.askPermission(MainActivity.this); }
@@ -956,7 +972,7 @@ public class MainActivity extends Activity {
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
         "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
-        "wakeGet", "wakeSet", "wakePerm" };
+        "wakeGet", "wakeSet", "wakePerm", "chSync" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);

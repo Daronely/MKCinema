@@ -31,6 +31,16 @@ func TestNativeLibmpv(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.Observe()
+	// 1.6.4 sound to a receiver: this libmpv takes every format the page can ask for
+	if err := c.Do(Op{Prop: "audio-spdif", Val: Spdif("ac3,eac3,dts,dts-hd,truehd")}); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := c.Get("audio-spdif"); v != "ac3,eac3,dts,dts-hd,truehd" {
+		t.Fatalf("audio-spdif read back %q", v)
+	}
+	if err := c.Do(Op{Prop: "audio-spdif", Val: ""}); err != nil {
+		t.Fatal(err)
+	}
 	st := NewState()
 	st.Opened()
 	if err := c.Do(Op{Args: []string{"loadfile", "av://lavfi:testsrc=duration=4:size=320x240:rate=24,format=yuv420p", "replace"}}); err != nil {

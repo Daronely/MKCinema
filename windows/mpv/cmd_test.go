@@ -174,3 +174,28 @@ func TestSoundHeadphones(t *testing.T) {
 		t.Errorf("headphones %v", o)
 	}
 }
+
+func TestSpdif(t *testing.T) {
+	cases := map[string]string{"": "", "TrueHD, ac3 ,bogus": "ac3,truehd", "dts-hd,dts,eac3": "eac3,dts,dts-hd", "ac3;rm -rf": ""}
+	for in, want := range cases {
+		if got := Spdif(in); got != want {
+			t.Errorf("Spdif(%q) = %q, want %q", in, got, want)
+		}
+	}
+	ops, err := Open(`{"url":"https://cdn.example/film.mkv","spdif":"eac3,truehd"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, o := range ops {
+		if o.Prop == "audio-spdif" {
+			found = o.Val == "eac3,truehd"
+		}
+	}
+	if !found {
+		t.Errorf("open did not set audio-spdif: %v", ops)
+	}
+	if ops, err := Translate("spdif", "dts"); err != nil || len(ops) != 1 || ops[0].Val != "dts" {
+		t.Errorf("spdif command %v %v", ops, err)
+	}
+}

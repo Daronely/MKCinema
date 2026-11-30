@@ -170,7 +170,7 @@ func TestVad(t *testing.T) {
 
 func TestSoundHeadphones(t *testing.T) {
 	o := must(Translate("sound", "headphones"))
-	if s := fmt.Sprint(o); len(o) != 1 || !strings.Contains(s, "crossfeed") || !strings.Contains(s, "channel_layouts=stereo") {
+	if s := fmt.Sprint(o); len(o) != 2 || !strings.Contains(s, "crossfeed") || !strings.Contains(s, "channel_layouts=stereo") {
 		t.Errorf("headphones %v", o)
 	}
 }

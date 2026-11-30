@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Android 1.18.1 (2026-11-30)
+
+- Live TV channels on remote buttons: number and colour buttons open a channel, and Android TV, Google TV and Fire TV can open your Live TV channel when the TV wakes up.
+
 ## Web app 3.5.0, Android 1.18.0, Windows 1.6.6, Mac 1.3.4 (2026-11-30)
 
 - Your files: play films and shows from your own NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. MKCinema finds every film and episode, adds posters, puts your copy first in the sources and shows them in two Home rows. Needs Android 1.18.0.

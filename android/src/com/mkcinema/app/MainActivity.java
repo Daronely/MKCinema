@@ -847,6 +847,16 @@ public class MainActivity extends Activity {
         /** 1.18.1: Live TV channel when the TV wakes (TVs only): {on, name} in, state out */
         /** 1.18.1: the channels that have buttons, for shortcuts outside the app ([{k, n, b}]) */
         @JavascriptInterface public void chSync(String k, String json) { if (ok(k) && json != null && json.length() < 30000) { final android.content.Context c = getApplicationContext(); new Thread(() -> ChannelLinks.sync(c, json)).start(); } }
+        /** 1.18.1: channel buttons from anywhere (KeyService): state, Android's accessibility settings, and "press the button now" */
+        @JavascriptInterface public String keySvc(String k) { if (!ok(k)) return "{}"; try { return new JSONObject().put("on", KeyService.enabled(getApplicationContext())).put("live", KeyService.live != null).put("tv", tv).toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public boolean keyPerm(String k) {
+            if (!ok(k)) return false;
+            for (String a : new String[] { android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS, android.provider.Settings.ACTION_SETTINGS }) {
+                try { Intent i = new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); if (i.resolveActivity(getPackageManager()) == null) continue; startActivity(i); return true; } catch (Exception ignored) { }
+            }
+            return false;
+        }
+        @JavascriptInterface public boolean keyLearn(String k) { return ok(k) && KeyService.learn(); }
         @JavascriptInterface public String wakeGet(String k) { return ok(k) && tv ? TvWake.state(getApplicationContext(), tv) : "{}"; }
         @JavascriptInterface public String wakeSet(String k, String json) { return ok(k) && tv && json != null && json.length() < 1000 ? TvWake.set(getApplicationContext(), json, tv) : "{}"; }
         @JavascriptInterface public boolean wakePerm(String k) { return ok(k) && tv && TvWake.askPermission(MainActivity.this); }
@@ -972,7 +982,7 @@ public class MainActivity extends Activity {
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
         "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
-        "wakeGet", "wakeSet", "wakePerm", "chSync" };
+        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);
@@ -1360,7 +1370,7 @@ public class MainActivity extends Activity {
         if (!(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) web.onPause();
         CookieManager.getInstance().flush();
     }
-    @Override protected void onResume() { super.onResume(); resumed = true; later.removeCallbacks(autoInstall); if (UpdateResult.ask) { UpdateResult.ask = false; js("window.MkAutoUpd&&MkAutoUpd.ask()"); } web.onResume(); if (webDead) reloadWeb(); if (tv && TvWake.take()) wakeTune(); if (wasPip && !(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) wasPip = false; }
+    @Override protected void onResume() { super.onResume(); resumed = true; later.removeCallbacks(autoInstall); if (UpdateResult.ask) { UpdateResult.ask = false; js("window.MkAutoUpd&&MkAutoUpd.ask()"); } web.onResume(); if (webDead) reloadWeb(); if (tv && TvWake.take()) wakeTune(); js("window.MkFeeds&&MkFeeds.Keys.svc&&MkFeeds.Keys.svc()"); if (wasPip && !(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) wasPip = false; }
     /** 1.18.1: the page tunes the person's wake channel (it closes Ambient Mode first and skips kids' seats) */
     void wakeTune() { callPage("MkFeeds", "MkFeeds.Wake.play('the TV waking up')", null); }
     @Override protected void onDestroy() { if (liveAct == this) liveAct = null; if (isFinishing()) new Thread(() -> { P2P.stop(getApplicationContext()); Lan.stop(); }).start(); if (recognizer != null) recognizer.destroy(); if (under != null) under.release(); if (web != null) { ((ViewGroup) web.getParent()).removeView(web); web.destroy(); } super.onDestroy(); }

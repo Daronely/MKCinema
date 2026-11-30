@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Android 1.18.2, Windows 1.6.7 (2026-11-30)
+
+- FSR upscaling in the MKCinema player on Windows and Android phones: Player › Picture › Picture upscaling › FSR.
+
 ## Web app 3.5.1 (2026-11-30)
 
 - FSR upscaling: AMD FidelityFX Super Resolution sharpens and upscales live-action films on bigger screens (Picture › Picture upscaling › FSR). In the Windows and Android apps it needs the next app update.

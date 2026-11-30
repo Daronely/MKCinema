@@ -308,6 +308,9 @@ class Run {
     // the checker is not a person: its visits never go into the app's anonymous usage and problem counts
     // (JC_USAGE=1 prints the problem counts the app would have sent, to compare with what the checker saw)
     // (keepalive requests skip the browser's request hook, so the count request is sent without it here)
+    // since 3.1.2 the app sends no counts under automation (navigator.webdriver); JC_USAGE=1 hides that flag so the counts
+    // are made, and the route below still stops every one of them before it reaches the table
+    if (process.env.JC_USAGE) await this.ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true }); } catch (e) { /* stays */ } });
     await this.ctx.addInitScript(() => { const f = window.fetch; window.fetch = function (u, o) { if (o && o.keepalive && /\/rpc\/mkc_usage_add/.test(String(u))) o = { ...o, keepalive: false }; return f.call(this, u, o); }; });
     await this.ctx.route((u) => u.pathname.endsWith('/rpc/mkc_usage_add'), (route) => {
       if (process.env.JC_USAGE) { try { const b = JSON.parse(route.request().postData() || '{}'); for (const [ev, k, n] of b.rows || []) if (ev === 'feat' && /^(err|play_wait):/.test(k)) console.log(`USAGE ${this.dev} ${curJourney} ${k} x${n}`); } catch (e) { /* not ours */ } }
@@ -401,6 +404,7 @@ class Run {
     await this.p.waitForTimeout(watch);
     const m2 = await this.ev(() => __jc.marks().map(({ el, ...r }) => r));
     const after = await this.state();
+    if (process.env.JC_USAGE) await this.ev(() => { try { Usage.send(); } catch (e) { /* no counts here */ } });
     const fails = [];
     // settle: the same items, moved or reworded
     const idx = new Map(); for (const m of m1) { const k = m.k + '|' + m.w; if (!idx.has(k)) idx.set(k, m); }

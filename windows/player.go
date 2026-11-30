@@ -237,7 +237,7 @@ func mkPlayer(c, arg string) (string, error) {
 	switch c {
 	case "probe": // can this PC play natively? Loads libmpv once.
 		_, err := np.client()
-		b, _ := json.Marshal(map[string]any{"ok": err == nil, "api": mpv.Version(), "err": errString(err), "up": err == nil, "vsr": mpv.VSR})
+		b, _ := json.Marshal(map[string]any{"ok": err == nil, "api": mpv.Version(), "err": errString(err), "up": err == nil, "vsr": mpv.VSR, "spdif": true})
 		return string(b), nil
 	case "show":
 		np.show(arg != "0")

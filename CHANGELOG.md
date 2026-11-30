@@ -2,6 +2,14 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.3.2, Android 1.17.19, Windows 1.6.4 (2026-11-30)
+
+- Steadier Home banner: titles change with a soft fade, the banner sits lower on phones, and new films get a clear New badge.
+- Layout Studio banners fit the new look: the short banner is truly shorter, and with the banner off, Home starts below the top menu.
+- Clearer help when a title has nothing to watch yet: a panel says why and helps you add your streams or try again.
+- Android 1.17.19: the clock on screen in the TV player, sound to a receiver (Dolby and DTS sent untouched), and steadier 4K remuxes.
+- Windows 1.6.4: sound to a receiver in the MKCinema player, and steadier 4K remuxes.
+
 ## Web app 3.3.1 (2026-11-30)
 
 - More ratings for every title: the TMDB rating now shows next to IMDb and Rotten Tomatoes for everyone, with no account or key needed.

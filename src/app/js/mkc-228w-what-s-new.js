@@ -8,6 +8,11 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.3.2', date: '2026-11-30', items: [
+    ['better', 'Steadier Home banner', 'Titles on the Home banner now change with a soft fade, and new films get a clear New badge.'],
+    ['better', 'Layout Studio banners fit the new look', 'In Layout Studio, the short banner is now truly shorter, and when you turn the banner off, Home starts below the top menu.'],
+    ['better', 'Clearer help when a title has nothing to watch yet', 'Instead of a quick message, a panel now says why and helps you add your streams or try again.'],
+  ] },
   { v: '3.3.1', date: '2026-11-30', items: [
     ['better', 'More ratings for every title', 'The TMDB rating now shows next to IMDb and Rotten Tomatoes for everyone, with no account or key needed.'],
   ] },

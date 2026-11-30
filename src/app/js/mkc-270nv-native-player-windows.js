@@ -30,7 +30,7 @@ const MkNative = {
   ready() { const b = this.bridge(); return this.ok && !!b && (b.droid ? CFG.nativePlayer === true : CFG.nativePlayer !== false); },
   probe() {
     const b = this.bridge(); if (!b) return Promise.resolve(false);
-    return this.probed || (this.probed = b.cmd('probe').then((j) => { const r = JSON.parse(j || '{}'); if (b.droid && IS_TV && !window.MK_TV_UNDER) { r.ok = false; r.err = 'TVs use the Android TV player'; } this.ok = !!r.ok; this.embed = !!(r.ok && r.embed); if (!r.ok) console.info('Native player unavailable:', r.err); return this.ok; }).catch(() => (this.ok = false)));
+    return this.probed || (this.probed = b.cmd('probe').then((j) => { const r = JSON.parse(j || '{}'); if (b.droid && IS_TV && !window.MK_TV_UNDER) { r.ok = false; r.err = 'TVs use the Android TV player'; } this.ok = !!r.ok; this.embed = !!(r.ok && r.embed); this.spdif = !!(r.ok && r.spdif); /* 3.3.1 receiver pc */ if (!r.ok) console.info('Native player unavailable:', r.err); return this.ok; }).catch(() => (this.ok = false)));
   },
   wants(s) { return this.ready() && !!s && !!s.url && !s.ytId && /^https?:\/\//i.test(s.url) && !(typeof PartyGuest !== 'undefined' && PartyGuest.relaying()); },
   cmd(c, a) { const b = this.bridge(); if (!b) return Promise.reject(new Error('no native player')); return b.cmd(c, a); },
@@ -53,7 +53,7 @@ const MkNative = {
     document.documentElement.classList.add('mk-native-on');
     this.cmd('show', '1').catch(() => {});
     Failover.arm(stream);
-    this.cmd('open', JSON.stringify({ url: stream.url, headers: h, start: startAt || 0, title: (P.ctx && P.ctx.meta && P.ctx.meta.name) || '', alang: this.alang(), slang: '', ...(this.bridge() && this.bridge().droid && window.MkAudioRx ? MkAudioRx.open() : {}) }))
+    this.cmd('open', JSON.stringify({ url: stream.url, headers: h, start: startAt || 0, title: (P.ctx && P.ctx.meta && P.ctx.meta.name) || '', alang: this.alang(), slang: '', ...(this.bridge() && window.MkAudioRx ? MkAudioRx.open() : {}) }))
       .then((j) => { try { this.gen = JSON.parse(j || '{}').gen || 0; } catch (e) { /* ignore */ } })
       .catch((e) => this.fail(String((e && e.message) || e)));
     this.vol(); this.cmd('speed', CFG.speed || 1).catch(() => {}); this.cmd('tonemap', CFG.hdrMap === 'sdr' ? 'sdr' : 'auto').catch(() => {});

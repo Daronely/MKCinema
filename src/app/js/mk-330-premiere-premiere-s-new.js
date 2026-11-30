@@ -68,6 +68,15 @@ const Premiere = {
       const t = cur.querySelector('.row-title'); if (t) { const o = document.createElement('span'); o.className = 'pv-of'; o.textContent = `Row ${at + 1} of ${n}`; t.appendChild(o); }
     }
   },
+  // the banner label: new titles get a badge with MKCinema's own "new" icon; other titles show none
+  NEW_ICO: '<svg class="pv-new" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18"/><path d="M12 7.6l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2z" fill="currentColor" stroke="none"/></svg>',
+  eyebrow(e) {
+    if (!e || !this.on()) return;
+    const isNew = !!e.querySelector('[data-lucide="sparkles"], svg.lucide-sparkles');
+    if (isNew) { e.querySelectorAll('[data-lucide], svg.lucide').forEach((x) => x.remove()); if (!e.querySelector('.pv-new')) e.insertAdjacentHTML('afterbegin', this.NEW_ICO); }
+    else if (!e.querySelector('.pv-new')) e.classList.remove('pv-isnew');
+    if (isNew) e.classList.add('pv-isnew');
+  },
   // a banner button is hidden while the rows are up: the banner comes back first, so the button can take the highlight
   before(el) {
     if (!this.tv() || !el || !el.closest || S.view !== 'home' || !this.de.classList.contains('pv-rows')) return;
@@ -293,6 +302,8 @@ const Premiere = {
     // title pages draw themselves again often (full details, seasons, scores): add the extras after each draw
     const panel = document.getElementById('detailPanel');
     // decorated in the same step as the redraw (before the frame is painted), so the page is never drawn without its lines
+    const eb = document.getElementById('heroEyebrow');
+    if (eb) { this.eyebrow(eb); new MutationObserver(() => { if (this.ebBusy) return; this.ebBusy = true; try { this.eyebrow(eb); } finally { this.ebBusy = false; } }).observe(eb, { childList: true }); }
     if (panel) new MutationObserver(() => { if (!Premiere.on() || Premiere.busy) return; Premiere.busy = true; try { Premiere.decorate(); } catch (e) { /* optional */ } finally { Premiere.busy = false; } }).observe(panel, { childList: true });
     // any press stops a trailer (that press does nothing else), and every press restarts the wait
     addEventListener('keydown', (e) => {

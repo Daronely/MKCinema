@@ -165,21 +165,48 @@ function dnsSave(c) {
 }
 const dnsCan = hasEngine && $.WKWebsiteDataStore.defaultDataStore.respondsToSelector('setProxyConfigurations:');
 let dnsNow = { mode: 'off' }, dnsTask = null, dnsIn = null;
+// The Network framework calls that build the proxy setting. They are plain C functions reached through
+// ObjC.bindFunction, which can take the whole process down if a call doesn't match this macOS, so dnsProbe first runs
+// the same source in a separate osascript (killed after 8 s); the app only makes the calls itself when that worked.
+function nwProxy(port, step, ds) {
+  step('bind');
+  ObjC.bindFunction('nw_endpoint_create_host', ['id', ['char *', 'char *']]);
+  ObjC.bindFunction('nw_proxy_config_create_http_connect', ['id', ['id', 'id']]);
+  step('endpoint');
+  const ep = $.nw_endpoint_create_host('127.0.0.1', String(port));
+  if (!ep || (ep.isNil && ep.isNil())) throw new Error('no endpoint');
+  step('config');
+  const pc = $.nw_proxy_config_create_http_connect(ep, null);
+  if (!pc || (pc.isNil && pc.isNil())) throw new Error('no proxy configuration');
+  step('failover');
+  try { ObjC.bindFunction('nw_proxy_config_set_failover_allowed', ['void', ['id', 'bool']]); $.nw_proxy_config_set_failover_allowed(pc, true); } catch (e) { /* no failover setting */ }
+  step('store');
+  ds.proxyConfigurations = $([pc]);
+  step('set');
+}
+function dnsProbe() {
+  const code = "ObjC.import('Foundation');ObjC.import('WebKit');function step(x){$.NSFileHandle.fileHandleWithStandardOutput.writeData($(x+'\\n').dataUsingEncoding($.NSUTF8StringEncoding))}"
+    + nwProxy.toString() + ";try{nwProxy(9,step,$.WKWebsiteDataStore.nonPersistentDataStore);step('ok')}catch(e){step('error '+e)}";
+  const t = $.NSTask.alloc.init;
+  t.launchPath = '/usr/bin/perl';
+  t.arguments = $(['-e', 'alarm 8; exec @ARGV', '/usr/bin/osascript', '-l', 'JavaScript', '-e', code]);
+  const pout = $.NSPipe.pipe;
+  t.standardOutput = pout;
+  t.launch;
+  const d = pout.fileHandleForReading.readDataToEndOfFile;
+  const out = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding).js.trim().split('\n');
+  logLine('private dns: probe ' + out.join(' > '));
+  return out[out.length - 1] === 'ok';
+}
 // Starts the proxy and points the web views at it. Returns true when it is in use.
 function dnsStart() {
   const want = dnsLoad();
   if (want.mode === 'off' || !dnsCan) { if (want.mode !== 'off') logLine('private dns: needs macOS 14 or later'); return false; }
   try {
+    if (!dnsProbe()) throw new Error('this Mac refused the proxy setting');
     let url;
     [dnsTask, dnsIn, url] = spawnHelper(['-dns'], null, want, LOG.replace(/[^/]+$/, 'dns.log'));
-    const port = /:(\d+)$/.exec(url)[1];
-    ObjC.bindFunction('nw_endpoint_create_host', ['id', ['char *', 'char *']]);
-    ObjC.bindFunction('nw_proxy_config_create_http_connect', ['id', ['id', 'id']]);
-    const ep = $.nw_endpoint_create_host('127.0.0.1', port);
-    const pc = $.nw_proxy_config_create_http_connect(ep, null);
-    if (!pc || (pc.isNil && pc.isNil())) throw new Error('no proxy configuration');
-    try { ObjC.bindFunction('nw_proxy_config_set_failover_allowed', ['void', ['id', 'bool']]); $.nw_proxy_config_set_failover_allowed(pc, true); } catch (e) { /* older macOS: no failover setting */ }
-    $.WKWebsiteDataStore.defaultDataStore.proxyConfigurations = $([pc]);
+    nwProxy(/:(\d+)$/.exec(url)[1], function () {}, $.WKWebsiteDataStore.defaultDataStore);
     dnsNow = want;
     logLine('private dns: on (' + want.mode + ')');
     return true;

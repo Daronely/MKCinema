@@ -466,7 +466,7 @@ const AutoSetup = {
       const r = await this.read(), p = this.plan(r), before = {}, changed = [];
       for (const [k, v] of Object.entries(p)) { const cur = k === 'matchRate' ? CFG.matchRate !== false : k === 'srSlow' ? CFG.srSlow === true : CFG[k]; if (cur !== v) { before[k] = k in CFG ? CFG[k] : null; changed.push(k); setCfg(k, v); } }
       Store.raw.set('autoSetup', { at: Date.now(), read: { px: Math.round(r.px), hdr: r.hdr, k4: r.k4, dv: r.dv, fps: r.fps, mem: r.mem, mbps: Math.round(r.mbps) }, before, changed });
-      const what = changed.map((k) => this.label(k, p[k]));
+      const what = changed.map((k) => { const t = this.label(k, p[k]); try { return typeof I18N !== 'undefined' && I18N.t ? I18N.t(t) : t; } catch (e) { return t; } }); /* 3.5.4 each change in the reader's language */
       if (!quiet || changed.length) toast(changed.length ? `Set up for this screen: ${what.join(', ')}. Undo it in Settings › Playback.` : 'This screen was already set up well. Nothing changed.', 'ok', 7000, 'autosetup');
       if (!$('#settings').hidden) renderSettingsBody();
     } catch (e) { if (!quiet) toast(`The setup did not finish (${e.message})`, 'err'); }

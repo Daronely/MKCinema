@@ -2,6 +2,11 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.5.4 (2026-12-01)
+
+- Faster, clearer Settings: What's new opens instantly, more of MKCinema reads in your language, picture framing on phones is smarter, and Screen mirroring works from a computer browser.
+- The Home banner fits short laptop windows: its title stays clear of the top bar.
+
 ## Web app 3.5.2 (2026-11-30)
 
 - Cleaner source and addon lists: each source shows its quality badges on one line, the title on the next and one line of details, in the badge order you chose in Settings › Badges. Hold a source (or press ⋯) for every detail and its actions. Addons show what they give at a glance.

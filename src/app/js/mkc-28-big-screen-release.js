@@ -2550,7 +2550,7 @@ const LineCheck = {
       const mbps = (bytes * 8) / ((performance.now() - start) / 1000) / 1e6;
       const q = mbps >= 45 ? '4k' : mbps >= 15 ? '1080' : '720';
       this.last = { mbps, q, at: Date.now() };
-      toast(`Your line: ${mbps.toFixed(0)} Mbps. ${q === '4k' ? '4K should play smoothly.' : q === '1080' ? '1080p is the safe ceiling; 4K may pause.' : '720p is the safe ceiling here.'}`, 'ok', 6000, 'line');
+      toast(`Your line: ${mbps.toFixed(0)} Mbps. ${/* 3.5.4 the sentence inside is translated too */ (typeof I18N !== 'undefined' && I18N.t ? (s) => I18N.t(s) : (s) => s)(q === '4k' ? '4K should play smoothly.' : q === '1080' ? '1080p is the safe ceiling; 4K may pause.' : '720p is the safe ceiling here.')}`, 'ok', 6000, 'line');
     } catch (e) { toast(`The test did not finish (${e.message})`, 'err'); }
     if (lbl) lbl.textContent = t0; this.busy = false; if (!$('#settings').hidden) renderSettingsBody();
   },

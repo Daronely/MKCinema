@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.4', date: '2026-11-30', items: [
+    ['better', 'Faster, clearer Settings', 'What’s new opens instantly, more of MKCinema in your language, smarter picture framing on phones, and Screen mirroring from a computer browser. The Home banner also fits short laptop windows.'],
+  ] },
   { v: '3.5.2', date: '2026-11-30', items: [
     ['better', 'Cleaner source and addon lists', 'Each source now shows its quality badges on one line, the title on the next and one line of details, in the badge order you chose in Settings › Badges. Hold a source (or press ⋯) for every detail and its actions. Addons show what they give at a glance.'],
   ] },
@@ -1119,11 +1122,13 @@ const WhatsNew = {
   section() {
     return { id: 'whatsnew', icon: 'sparkles', label: 'What’s new', intro: `You’re on MKCinema ${APP_VERSION}. Every update in the last few days, newest first. The full history is in CHANGELOG.md on GitHub.`, rows: () => [
       { key: 'wnCard', label: 'Show what’s new after an update', help: 'One card, once per update, the first time MKCinema opens on the new version.', type: 'toggle', get: () => !Store.raw.get(this.OFF, false), set: (v) => Store.raw.set(this.OFF, !v) },
-      { html: () => `<div class="wn-all">${this.list(RELEASES.filter((r) => !this.newer(r.v, APP_VERSION)))}</div>` },
+      { html: () => { /* 3.5.4 newest first, older on request */ const all = RELEASES.filter((r) => !this.newer(r.v, APP_VERSION)); this.rest = all.slice(12); return `<div class="wn-all">${this.list(all.slice(0, 12))}</div>${this.rest.length ? '<div class="inrow wn-more"><button class="btn btn-ghost btn-sm" type="button" data-nav data-wn-more><i data-lucide="history"></i>Older updates</button></div>' : ''}`; } },
       { html: () => '<p class="tour-note"><a class="u" href="https://github.com/itbelikethatbruh/MKCinema/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full changelog on GitHub</a> · <a class="u" href="https://github.com/itbelikethatbruh/mkcinema/issues/new/choose" target="_blank" rel="noopener">Report a problem</a></p>' },
     ] };
   },
+  more(btn) { const box = btn.closest('.set-body, #setBody, body').querySelector('.wn-all'); const next = (this.rest || []).splice(0, 25); if (box && next.length) { box.insertAdjacentHTML('beforeend', this.list(next)); icons(); } if (!(this.rest || []).length) { const w = btn.closest('.wn-more'); const f = w && w.nextElementSibling && w.nextElementSibling.querySelector('a, button'); if (IS_TV && f && typeof Nav !== 'undefined') Nav.focus(f, true); (w || btn).remove(); } },
   init() {
+    if (!this.moreOn) { this.moreOn = true; document.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('[data-wn-more]'); if (m) { e.preventDefault(); this.more(m); } }); }
     if (!SECTIONS.some((s) => s.id === 'whatsnew')) {
       const at = SECTIONS.findIndex((s) => s.id === 'about');
       SECTIONS.splice(at < 0 ? SECTIONS.length : at, 0, this.section());

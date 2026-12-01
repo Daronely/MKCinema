@@ -10,7 +10,7 @@ const place=()=>{const m=document.querySelector('#settings .modal'),x=m&&m.query
   if(innerWidth>760){x.style.top='';return;}
   const sec=m.classList.contains('m-sec'),a=sec?document.getElementById('setBack'):document.getElementById('setTitle');if(!a)return;
   const sc=sec?document.getElementById('setBody'):document.getElementById('setNav'),mr=m.getBoundingClientRect(),ar=a.getBoundingClientRect();if(!ar.height)return;
-  const top=Math.round(ar.top-mr.top+(sc?sc.scrollTop:0)+(ar.height-x.offsetHeight)/2);if(top>0)x.style.top=top+'px';};
+  let stk=false;for(let e=a;e&&e!==sc;e=e.parentElement)if(getComputedStyle(e).position==='sticky'){stk=true;break;}/* 3.5.4 sticky bar: no scroll offset */const top=Math.round(ar.top-mr.top+(sc&&!stk?sc.scrollTop:0)+(ar.height-x.offsetHeight)/2);if(top>0)x.style.top=top+'px';};
 let pT=0;const later=()=>{cancelAnimationFrame(pT);pT=requestAnimationFrame(place);};
 const st=document.getElementById('settings');
 if(st){new MutationObserver(later).observe(st,{attributes:true,attributeFilter:['hidden','class'],subtree:true,childList:true});addEventListener('resize',later,{passive:true});

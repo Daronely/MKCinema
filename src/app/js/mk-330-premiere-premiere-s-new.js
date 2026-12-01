@@ -86,7 +86,7 @@ const Premiere = {
     load() { if (this.map) return; this.map = new Map(); try { const o = JSON.parse(localStorage.getItem('mkc:pvFocus') || '{}'); Object.keys(o).forEach((k) => this.map.set(k, o[k])); } catch (e) { /* none yet */ } },
     keep() { try { const o = {}; [...this.map.entries()].slice(-300).forEach(([k, v]) => { o[k] = v; }); localStorage.setItem('mkc:pvFocus', JSON.stringify(o)); } catch (e) { /* storage full or blocked */ } },
     key(u) { return String(u || '').replace(/^https?:\/\//, '').replace(/\/t\/p\/[a-z0-9]+\//, '/t/p/').replace(/\/(small|medium|large)\//, '/'); },
-    small(u) { return /image\.tmdb\.org\/t\/p\//.test(u) ? u.replace(/\/t\/p\/[a-z0-9]+\//, '/t/p/w300/') : /images\.metahub\.space\/background\//.test(u) ? u.replace(/\/background\/[a-z]+\//, '/background/small/') : u; },
+    small(u) { return /image\.tmdb\.org\/t\/p\//.test(u) ? u.replace(/\/t\/p\/[a-z0-9]+\//, '/t/p/w300/') : /images\.metahub\.space\/background\//.test(u) ? u.replace(/\/background\/[a-z]+\//, '/background/small/').replace('//images.metahub.space/', '//live.metahub.space/') /* 3.5.4 the redirect has no CORS header */ : u; },
     read(img) {
       const W = 96, H = Math.max(24, Math.round(W * img.naturalHeight / img.naturalWidth));
       const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });

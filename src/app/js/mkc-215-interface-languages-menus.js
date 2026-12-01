@@ -70,6 +70,17 @@ const I18N = {
     }
     return '';
   },
+  /* 3.5.4 machine translation left spaces English does not have: "{0} .", "{0} ,", "@ {0}", "{1} {2}". French keeps its space before : ; ! ? */
+  tight(en, out) {
+    let r = String(out); const fr = this.code === 'fr';
+    for (const m of String(en).matchAll(/\{\d+\}/g)) {
+      const ph = m[0], at = m.index, before = en[at - 1] || '', rest = en.slice(at + ph.length), after = rest[0] || '';
+      if (/[.,)%]/.test(after) || (!fr && /[:;!?]/.test(after))) r = r.split(`${ph} ${after}`).join(ph + after);
+      const nx = rest.match(/^\{\d+\}/); if (nx) r = r.split(`${ph} ${nx[0]}`).join(ph + nx[0]);
+      if (/[@(#$]/.test(before)) r = r.split(`${before} ${ph}`).join(before + ph);
+    }
+    return r;
+  },
   loadPats(obj) {
     const head = new Map(), tail = new Map(); let n = 0;
     for (const [en, out] of Object.entries(obj || {})) {
@@ -79,7 +90,7 @@ const I18N = {
       const re = new RegExp('^' + parts.map((x, j) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (j < glue.length ? (glue[j] ? '(.*?)' : '(.+?)') : '')).join('') + '$');
       // the translation refers to gaps by number; the regex captures them in English order
       const order = [...en.matchAll(/\{(\d+)\}/g)].map((m) => +m[1]);
-      const fixed = out.replace(/\{(\d+)\}/g, (_, i) => `{${order.indexOf(+i)}}`);
+      const fixed = this.tight(en, out).replace(/\{(\d+)\}/g, (_, i) => `{${order.indexOf(+i)}}`);
       const M = key[0] === 'h' ? head : tail; if (!M.has(key[1])) M.set(key[1], []); M.get(key[1]).push([re, fixed, glue.some(Boolean) ? glue : null]); n++;
     }
     this.pats = n ? { head, tail } : null;

@@ -6811,6 +6811,8 @@ const Nav = {
     // leaving a lane up or down starts from its left edge, so the row below gets its first item, not the one under a name
     const a = cur.getBoundingClientRect(), ax = lane && vert ? Math.min(a.left + a.width / 2, lane.getBoundingClientRect().left + 40) : a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bestScore = Infinity;
+    /* 3.5.8: TV Left/Right: something in the same line wins over anything above or below; on Home nothing else counts */
+    const inLine = (IS_TV || this.kb) && !vert && !lane && (root.id === 'app' || root.id === 'detail'); let off = null, offScore = Infinity;
     for (const el of list) {
       if (el === cur || el.contains(cur) || cur.contains(el)) continue;
       if (lane && vert && lane.contains(el)) continue;
@@ -6822,11 +6824,13 @@ const Nav = {
       if (main <= 4) continue;
       if (vert && !overlap) { const band = el.closest('.pk-strip, .sl-strip, [data-nav-band]'); if (band && !band.contains(cur)) { overlap = true; cross = 0; } }
       if (root.id === 'xray' && (dir === 'left' || dir === 'right') && !overlap) continue;
+      if (inLine && !overlap) { const sc = main + cross * 2.6; if (sc < offScore) { offScore = sc; off = el; } continue; }
       const score = main + cross * (overlap ? .6 : 2.6);
       // TV: the dock floats over the page, so from the page it is only picked when nothing else lies that way
       if ((IS_TV || this.kb) && root.id === 'app' && el.closest('.dock-wrap, #mtabs') && !cur.closest('.dock-wrap, #mtabs')) { if (1e6 + score < bestScore) { bestScore = 1e6 + score; best = el; } continue; }
       if (score < bestScore) { bestScore = score; best = el; }
     }
+    if (inLine && !best && root.id !== 'app') best = off;
     // Moving up or down into another row returns to the poster you last had in it, if it is still on screen
     if (best && (dir === 'up' || dir === 'down')) {
       const rail = best.closest('.rail'), last = rail && rail !== cur.closest('.rail') && rail._navLast;
@@ -6931,6 +6935,9 @@ function handleKey(e) {
     // 2.67.1 tv-playback: a held arrow repeats faster than a slow TV box draws; a repeat that comes before the last move
     // reached the screen is dropped, so the highlight never runs ahead of what you see and OK opens what is shown
     if (e.repeat && Nav.drawing) return;
+    /* 3.5.8 tv no skip */ if (IS_TV && Nav.drawing) return;
+    if (IS_TV && Pad.last === dirs[k] && performance.now() - Pad.at < 160) return;
+    Nav.keyDir = dirs[k]; Nav.keyAt = performance.now();
     Nav.kbOn(); Nav.move(dirs[k], e.repeat);
     Nav.drawing = true; requestAnimationFrame(() => setTimeout(() => { Nav.drawing = false; }, 0));
     return;
@@ -6985,6 +6992,7 @@ const Pad = {
     const playerOpen = !$('#player').hidden;
     switch (name) {
       case 'up': case 'down': case 'left': case 'right':
+        if (IS_TV && Nav.keyDir === name && performance.now() - (Nav.keyAt || 0) < 160) break; /* 3.5.8: the same press came as a key too */
         Nav.kbOn();
         if (playerOpen && !$('#player .drawer.open')) { Nav.move(name); wakeHud(); } else Nav.move(name); break;
       case 'a': { if (playerOpen && Skip.visible()) { Skip.go(); break; } const el = document.activeElement; if (el && el !== document.body) el.click(); else if (playerOpen) togglePlay(); break; }
@@ -12412,7 +12420,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.5.5';
+const APP_VERSION = '3.5.6';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -26182,6 +26190,9 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.6', date: '2026-12-01', items: [
+    ['better', 'Better fit on phones held sideways, steadier TV remote', 'Menus, Settings, Search and the Home banner now fit a phone held sideways. On slower TVs the highlight no longer skips ahead when you press the remote quickly.'],
+  ] },
   { v: '3.5.5', date: '2026-11-30', items: [
     ['better', 'Steadier TV remote and smoother swiping', 'After a row or page refreshes, the TV highlight stays on the button you were on, so OK opens what you picked. Swiping now works on the minimalist Home screen on phones and tablets.'],
   ] },
@@ -70373,6 +70384,53 @@ html.tm.tm-v-home #tmHome{touch-action:none}
   };
   document.addEventListener('pointerup', end, { passive: true });
   document.addEventListener('pointercancel', end, { passive: true });
+})();
+</script>
+<style id="mk-357-landscape-css">
+/* 3.5.7 phone landscape: short sideways screens (phones on their side, not tablets/computers/TVs) */
+#ezbMore.mk-fit{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#ezbMore.mk-fit::-webkit-scrollbar{display:none}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  /* title page "..." menu: beside the buttons, growing up from their bottom edge, never under the status bar */
+  html:not(.tv) #ezbMore{top:auto;bottom:0;left:calc(100% + 10px);right:auto;transform-origin:0 100%}
+  /* Settings and Search fit the screen height (they ran past the bottom edge) */
+  html:not(.tv) .layer-ov{padding:calc(8px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  html:not(.tv) #settings .modal{height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  html:not(.tv) #palette .modal{display:flex;flex-direction:column;max-height:100%}
+  html:not(.tv) #palette #palRes{flex:1 1 auto;min-height:0;max-height:none}
+  /* Home banner: Play and the title fit above the Search/Menu bar on the first screen (the banner was 560px on a ~410px screen) */
+  html.pv-home:not(.tv):not(.ls-hero-short) #hero{height:100dvh!important;min-height:0!important}
+  html.pv-home:not(.tv) #hero .hero-body{padding-bottom:calc(var(--mkp-lift,0px) + 22px)!important}
+  html.pv-home:not(.tv) #hero #heroEyebrow,html.pv-home:not(.tv) #hero .hero-desc-slot,html.pv-home:not(.tv) #hero #pvHeroTech{display:none!important}
+  html.pv-home:not(.tv) #hero #heroLogoWrap,html.pv-home:not(.tv) #hero .hero-logo{max-height:64px!important;height:auto!important}
+  html.pv-home:not(.tv) #hero .hero-logo{width:auto!important;max-width:min(300px,40vw)!important;object-fit:contain;object-position:0 100%}
+}
+</style>
+<script id="mk-357-landscape">
+(() => {
+  // the title page "..." menu never runs past the top or bottom of the screen: it gets the room there is and scrolls
+  const safe = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.appendChild(d); const s = getComputedStyle(d), r = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; d.remove(); return r; };
+  const side = matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
+  const fit = (m) => {
+    m.style.maxHeight = ''; m.style.bottom = ''; m.classList.remove('mk-fit'); if (m.hidden) return;
+    const [st, sb] = safe(), top = st + 8, bot = innerHeight - sb - 8;
+    // measured without the opening scale animation: the menu grows from its bottom edge
+    const box = () => { const r = m.getBoundingClientRect(); return { top: r.bottom - m.offsetHeight, bottom: r.bottom }; };
+    let b = box();
+    if (b.top >= top && b.bottom <= bot) return;
+    // sideways phone: the menu sits beside the buttons, so it may slide down to show every item
+    if (side.matches && !document.documentElement.classList.contains('tv') && b.top < top) {
+      const down = Math.min(top - b.top, Math.max(0, bot - b.bottom));
+      if (down > 0) { m.style.bottom = (parseFloat(getComputedStyle(m).bottom) || 0) - down + 'px'; b = box(); }
+      if (b.top >= top && b.bottom <= bot) return;
+    }
+    const room = b.top < top ? b.bottom - top : bot - b.top; // grows up: room above its bottom edge; grows down: room below its top
+    m.style.maxHeight = Math.max(120, Math.floor(room)) + 'px'; m.classList.add('mk-fit');
+  };
+  const watch = new MutationObserver((l) => { for (const r of l) { const m = r.target; if (m.id === 'ezbMore') fit(m); } });
+  const hook = () => { const m = document.getElementById('ezbMore'); if (m && !m._mkFit) { m._mkFit = 1; watch.observe(m, { attributes: true, attributeFilter: ['hidden'] }); if (!m.hidden) fit(m); } };
+  new MutationObserver(hook).observe(document.body, { childList: true, subtree: true }); hook();
+  addEventListener('resize', () => { const m = document.getElementById('ezbMore'); if (m && !m.hidden) fit(m); }, { passive: true });
 })();
 </script>
 </body>

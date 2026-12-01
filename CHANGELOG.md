@@ -2,6 +2,11 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.5.6 (2026-12-01)
+
+- Better fit on phones held sideways: menus, Settings, Search and the Home banner now fit landscape phones.
+- Steadier TV remote: on slower TVs the highlight no longer skips ahead when you press the remote quickly.
+
 ## Web app 3.5.5 (2026-12-01)
 
 - Steadier TV remote: after a row or page refreshes, the highlight stays on the button you were on, so OK opens what you picked.

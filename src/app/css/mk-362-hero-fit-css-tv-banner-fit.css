@@ -1,0 +1,14 @@
+
+/* 3.6.2 TV banner fit: when the banner's words are taller than the room under the top bar, they step down in size
+   instead of running up under the MKCinema logo. Step 1 smaller title art, step 2 two lines of story, step 3 both
+   smaller again, step 4 one line of story. Only on TVs, only on Home. */
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf1 #heroLogoWrap{--pv-hl:66px}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf1 #heroLogoWrap .hero-logo{max-height:66px}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf2 .hero-desc-slot:before{content:" \a "}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf2 .hero-desc-slot>.hero-desc{-webkit-line-clamp:2}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf3 #heroLogoWrap{--pv-hl:52px}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf3 #heroLogoWrap .hero-logo{max-height:52px}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf3 #heroLogoWrap .hero-title{font-size:calc(var(--fs-h1,28px) * .85)}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf4 .hero-desc-slot:before{content:" "}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf4 .hero-desc-slot>.hero-desc{-webkit-line-clamp:1}
+html.tv.pv.pv-home:not(.pv-rows) #hero.mk-hf5 .hero-desc-slot{display:none!important}

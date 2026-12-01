@@ -2,6 +2,14 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.7.0 (2026-12-01)
+
+- Your TV service in every title: films and episodes from your Xtream login show in each title's sources.
+- Find a show in the TV guide by name, with reminders when it starts.
+- Record by a word: every show on a channel with your words in its title records by itself.
+- Live TV: filter channels by country or guide, your own channel numbers, sound timing per channel, catch-up for any past hour, and extra recording time.
+- The Home banner fits the screen on TVs with larger text.
+
 ## Web app 3.6.1 (2026-12-01)
 
 - Smoother on TVs: Films and Series open faster, and the remote's highlight stays visible and on screen.

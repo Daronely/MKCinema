@@ -8,6 +8,14 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.7.0', date: '2026-12-01', items: [
+    ['new', 'Your TV service in every title', 'Films and episodes from your Xtream login now show in each title’s sources.'],
+    ['new', 'Find a show in the guide', 'Type a name to see when it was on, is on or will be on. Watch, record or get a reminder.'],
+    ['new', 'Reminders', 'Remind me on a later show brings a card with Watch when it starts.'],
+    ['new', 'Record by a word', 'Every show on a channel with your words in its title records by itself.'],
+    ['better', 'Live TV', 'Filter channels by country or guide, your own channel numbers, sound timing per channel, catch-up for any past hour, and extra recording time.'],
+    ['better', 'Home banner on TVs', 'The Home banner now fits the screen on TVs with larger text.'],
+  ] },
   { v: '3.6.0', date: '2026-12-01', items: [
     ['new', 'Add your debrid key with your phone', 'Add your debrid key by scanning a code with your phone: no typing on the TV. Find it in Settings, Debrid, or on the Nothing to watch yet screen.'],
   ] },

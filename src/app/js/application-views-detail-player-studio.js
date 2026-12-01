@@ -2440,6 +2440,8 @@ const Nav = {
     // leaving a lane up or down starts from its left edge, so the row below gets its first item, not the one under a name
     const a = cur.getBoundingClientRect(), ax = lane && vert ? Math.min(a.left + a.width / 2, lane.getBoundingClientRect().left + 40) : a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bestScore = Infinity;
+    /* 3.5.8: TV Left/Right: something in the same line wins over anything above or below; on Home nothing else counts */
+    const inLine = (IS_TV || this.kb) && !vert && !lane && (root.id === 'app' || root.id === 'detail'); let off = null, offScore = Infinity;
     for (const el of list) {
       if (el === cur || el.contains(cur) || cur.contains(el)) continue;
       if (lane && vert && lane.contains(el)) continue;
@@ -2451,11 +2453,13 @@ const Nav = {
       if (main <= 4) continue;
       if (vert && !overlap) { const band = el.closest('.pk-strip, .sl-strip, [data-nav-band]'); if (band && !band.contains(cur)) { overlap = true; cross = 0; } }
       if (root.id === 'xray' && (dir === 'left' || dir === 'right') && !overlap) continue;
+      if (inLine && !overlap) { const sc = main + cross * 2.6; if (sc < offScore) { offScore = sc; off = el; } continue; }
       const score = main + cross * (overlap ? .6 : 2.6);
       // TV: the dock floats over the page, so from the page it is only picked when nothing else lies that way
       if ((IS_TV || this.kb) && root.id === 'app' && el.closest('.dock-wrap, #mtabs') && !cur.closest('.dock-wrap, #mtabs')) { if (1e6 + score < bestScore) { bestScore = 1e6 + score; best = el; } continue; }
       if (score < bestScore) { bestScore = score; best = el; }
     }
+    if (inLine && !best && root.id !== 'app') best = off;
     // Moving up or down into another row returns to the poster you last had in it, if it is still on screen
     if (best && (dir === 'up' || dir === 'down')) {
       const rail = best.closest('.rail'), last = rail && rail !== cur.closest('.rail') && rail._navLast;
@@ -2560,6 +2564,9 @@ function handleKey(e) {
     // 2.67.1 tv-playback: a held arrow repeats faster than a slow TV box draws; a repeat that comes before the last move
     // reached the screen is dropped, so the highlight never runs ahead of what you see and OK opens what is shown
     if (e.repeat && Nav.drawing) return;
+    /* 3.5.8 tv no skip */ if (IS_TV && Nav.drawing) return;
+    if (IS_TV && Pad.last === dirs[k] && performance.now() - Pad.at < 160) return;
+    Nav.keyDir = dirs[k]; Nav.keyAt = performance.now();
     Nav.kbOn(); Nav.move(dirs[k], e.repeat);
     Nav.drawing = true; requestAnimationFrame(() => setTimeout(() => { Nav.drawing = false; }, 0));
     return;
@@ -2614,6 +2621,7 @@ const Pad = {
     const playerOpen = !$('#player').hidden;
     switch (name) {
       case 'up': case 'down': case 'left': case 'right':
+        if (IS_TV && Nav.keyDir === name && performance.now() - (Nav.keyAt || 0) < 160) break; /* 3.5.8: the same press came as a key too */
         Nav.kbOn();
         if (playerOpen && !$('#player .drawer.open')) { Nav.move(name); wakeHud(); } else Nav.move(name); break;
       case 'a': { if (playerOpen && Skip.visible()) { Skip.go(); break; } const el = document.activeElement; if (el && el !== document.body) el.click(); else if (playerOpen) togglePlay(); break; }

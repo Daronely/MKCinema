@@ -1,0 +1,19 @@
+
+/* 3.5.7 phone landscape: short sideways screens (phones on their side, not tablets/computers/TVs) */
+#ezbMore.mk-fit{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#ezbMore.mk-fit::-webkit-scrollbar{display:none}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  /* title page "..." menu: beside the buttons, growing up from their bottom edge, never under the status bar */
+  html:not(.tv) #ezbMore{top:auto;bottom:0;left:calc(100% + 10px);right:auto;transform-origin:0 100%}
+  /* Settings and Search fit the screen height (they ran past the bottom edge) */
+  html:not(.tv) .layer-ov{padding:calc(8px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  html:not(.tv) #settings .modal{height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  html:not(.tv) #palette .modal{display:flex;flex-direction:column;max-height:100%}
+  html:not(.tv) #palette #palRes{flex:1 1 auto;min-height:0;max-height:none}
+  /* Home banner: Play and the title fit above the Search/Menu bar on the first screen (the banner was 560px on a ~410px screen) */
+  html.pv-home:not(.tv):not(.ls-hero-short) #hero{height:100dvh!important;min-height:0!important}
+  html.pv-home:not(.tv) #hero .hero-body{padding-bottom:calc(var(--mkp-lift,0px) + 22px)!important}
+  html.pv-home:not(.tv) #hero #heroEyebrow,html.pv-home:not(.tv) #hero .hero-desc-slot,html.pv-home:not(.tv) #hero #pvHeroTech{display:none!important}
+  html.pv-home:not(.tv) #hero #heroLogoWrap,html.pv-home:not(.tv) #hero .hero-logo{max-height:64px!important;height:auto!important}
+  html.pv-home:not(.tv) #hero .hero-logo{width:auto!important;max-width:min(300px,40vw)!important;object-fit:contain;object-position:0 100%}
+}

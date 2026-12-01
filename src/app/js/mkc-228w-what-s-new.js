@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.6', date: '2026-12-01', items: [
+    ['better', 'Better fit on phones held sideways, steadier TV remote', 'Menus, Settings, Search and the Home banner now fit a phone held sideways. On slower TVs the highlight no longer skips ahead when you press the remote quickly.'],
+  ] },
   { v: '3.5.5', date: '2026-11-30', items: [
     ['better', 'Steadier TV remote and smoother swiping', 'After a row or page refreshes, the TV highlight stays on the button you were on, so OK opens what you picked. Swiping now works on the minimalist Home screen on phones and tablets.'],
   ] },

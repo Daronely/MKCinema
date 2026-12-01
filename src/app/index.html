@@ -1150,5 +1150,11 @@ html.pv-web #heroBg img.pv-wait{opacity:0!important}
 <style id="mk-354-hero-short">
 @media (min-width:761px) and (max-height:700px){html.pv-web.pv-home:not(.ls-hero-short) #hero{height:max(84vh,560px)}html.pv-web.pv-home:not(.ls-hero-short) #hero .hero-nav{bottom:max(18px,calc(100% - 100vh + 96px))}}
 </style>
+<style id="mk-356-tm-swipe-css">
+/* the page cannot scroll on the True Minimalist Home, so a finger on it belongs to the carousel:
+   without this Android Chrome/WebView claims a sideways drag as a page pan and cancels the swipe (pointercancel) */
+html.tm.tm-v-home #tmHome{touch-action:none}
+</style>
+<script id="mk-356-tm-swipe">@@src:js/mk-356-tm-swipe-swipe-anywhere-true.js@@</script>
 </body>
 </html>

@@ -2,6 +2,11 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.5.5 (2026-12-01)
+
+- Steadier TV remote: after a row or page refreshes, the highlight stays on the button you were on, so OK opens what you picked.
+- Smoother swiping on the minimalist Home screen on phones and tablets.
+
 ## Android 1.18.3 (2026-12-01)
 
 - Clock on screen in the TV player: the Clock on screen setting (always, or with the controls) now shows in the Android TV and Fire TV player too.

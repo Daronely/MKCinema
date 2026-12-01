@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.6.0', date: '2026-12-01', items: [
+    ['new', 'Add your debrid key with your phone', 'Add your debrid key by scanning a code with your phone: no typing on the TV. Find it in Settings, Debrid, or on the Nothing to watch yet screen.'],
+  ] },
   { v: '3.5.6', date: '2026-12-01', items: [
     ['better', 'Better fit on phones held sideways, steadier TV remote', 'Menus, Settings, Search and the Home banner now fit a phone held sideways. On slower TVs the highlight no longer skips ahead when you press the remote quickly.'],
   ] },

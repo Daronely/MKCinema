@@ -11992,6 +11992,7 @@ const SECTIONS = [
     { key: 'manage', label: 'Installed addons', type: 'button', text: 'Manage addons', icon: 'puzzle', run: () => { closeLayer('settings'); $('#openAddons').click(); } },
   ] },
   { id: 'debrid', icon: 'zap', label: 'Debrid', intro: 'Use your own debrid account to play torrent results instantly. Signed in, your keys travel with your account, locked with your password, so they load on every device you sign in on. They are never in setup codes unless you tick that box, never shared, and only ever sent to that service (or through your own MKCinema server if your browser blocks the service).', rows: () => [
+    { html: () => (typeof DebridPhone !== 'undefined' ? DebridPhone.row() : '') }, /* 3.6.0 dkphone */
     { html: () => { const has = engine.addons.some((a) => a.enabled !== false && !a.builtin && (engine.supports(a, 'stream', 'movie', 'tt0111161') || engine.supports(a, 'stream', 'series', 'tt0903747'))); return `<div class="set-row" id="dk-need"><div><b>${has ? 'Works with your stream addons' : 'You also need a stream addon'}</b><small>Your debrid account does not find sources by itself. Stream addons find them, and your debrid account turns them into fast, direct streams.</small>${has ? '' : '<small>No stream addon is installed yet, so nothing will show up to play. Add one from the addon manager.</small>'}</div>${has ? '' : '<div class="set-ctl"><button class="btn btn-prime btn-sm" type="button" id="dk-addons"><i data-lucide="puzzle"></i>Manage addons</button></div>'}</div>`; } },
     { html: () => `${Object.entries(DEBRID).map(([k, d]) => `<div class="set-row"><div><b>${d.label}${Vault.services().includes(k) ? ' <span class="tag-s g">in use</span>' : ''}</b><small>Key from ${esc(d.help)}</small><small class="dk-st" id="dk-st-${k}"></small></div><div class="set-ctl"><input class="inp mono" type="password" data-dk="${k}" style="width:min(240px,100%)" ${SecretFill.attr(Vault.cfg()[k])} placeholder="API key" autocomplete="off" spellcheck="false" aria-label="${d.label} key"><button class="btn btn-ghost btn-sm" type="button" data-dt="${k}">Test</button></div></div>`).join('')}` },
     { html: () => Account.unlockHTML() },
@@ -12420,7 +12421,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.5.6';
+const APP_VERSION = '3.6.0';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -26190,6 +26191,9 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.6.0', date: '2026-12-01', items: [
+    ['new', 'Add your debrid key with your phone', 'Add your debrid key by scanning a code with your phone: no typing on the TV. Find it in Settings, Debrid, or on the Nothing to watch yet screen.'],
+  ] },
   { v: '3.5.6', date: '2026-12-01', items: [
     ['better', 'Better fit on phones held sideways, steadier TV remote', 'Menus, Settings, Search and the Home banner now fit a phone held sideways. On slower TVs the highlight no longer skips ahead when you press the remote quickly.'],
   ] },
@@ -67933,7 +67937,7 @@ function show(){const n=(typeof D!=='undefined'&&D.streams||[]).filter(x=>!(x&&(
  let t,s,a;
  if(!o){t='Add your streams';s='MKCinema has no films of its own. Add a stream addon and every title can play. It takes about a minute.';a=B('add','plus','Add streams',1)+B('guide','compass','Get started guide')+B('x','','Not now')}
  else if(!n){t='Nothing to watch yet';s='Your stream addons found no sources for this title. Try again in a moment, or add another stream addon.';a=B('again','rotate-cw','Try again',1)+B('add','plus','Add streams')+B('x','','Not now')}
- else{t='Nothing to watch yet';s='Sources were found, but none of them works here. Add another stream addon, or connect a debrid service in Settings.';a=B('add','plus','Add streams',1)+B('x','','Not now')}
+ else{t='Nothing to watch yet';s='Sources were found, but none of them works here. Add another stream addon, or connect a debrid service in Settings.';/* 3.6.0 dkphone */const dv=typeof Vault!=='undefined'&&!Vault.service(),tor=dv&&(D.streams||[]).some(x=>x&&x.infoHash);a=(tor?B('debrid','zap','Connect debrid',1)+B('add','plus','Add streams'):B('add','plus','Add streams',1)+(dv?B('debrid','zap','Connect debrid'):''))+B('x','','Not now')}
  document.getElementById('nsTitle').textContent=t;document.getElementById('nsSub').textContent=s;document.getElementById('nsAct').innerHTML=a.replace(/<i data-lucide=""><\/i>/g,'');
  openLayer('noSrc');if(typeof icons==='function')icons();
  const f=L.querySelector('.btn-prime');setTimeout(()=>{try{if(typeof IS_TV!=='undefined'&&IS_TV&&typeof Nav!=='undefined'&&Nav.focus)Nav.focus(f,true);else if(!(typeof TOUCH_UI!=='undefined'&&TOUCH_UI))f.focus({preventScroll:true})}catch(e){}},60);
@@ -67941,6 +67945,7 @@ function show(){const n=(typeof D!=='undefined'&&D.streams||[]).filter(x=>!(x&&(
 L.addEventListener('click',e=>{const b=e.target.closest('[data-ns],[data-nsx]');if(!b){if(e.target===L)close();return}const k=b.dataset.ns||'x';close();
  if(k==='add')setTimeout(()=>document.getElementById('openAddons').click(),60);
  else if(k==='guide')setTimeout(()=>openSettings('start'),60);
+ else if(k==='debrid')setTimeout(()=>{if(typeof DebridPhone!=='undefined'&&IS_TV)DebridPhone.open();else openSettings('debrid')},60);
  else if(k==='again'){D.streams=[];D.status=null;smartPlayDetail()}});
 const t0=toast;toast=function(m){if(m===MSG&&typeof D!=='undefined'&&!document.getElementById('detail').hidden){show();return}return t0.apply(this,arguments)};
 const b0=back;back=function(){if(!L.hidden){close();try{const p=document.getElementById('dSmart');if(p&&typeof IS_TV!=='undefined'&&IS_TV&&Nav.focus)Nav.focus(p,true)}catch(e){}return}return b0.apply(this,arguments)};
@@ -70431,6 +70436,200 @@ html.tm.tm-v-home #tmHome{touch-action:none}
   const hook = () => { const m = document.getElementById('ezbMore'); if (m && !m._mkFit) { m._mkFit = 1; watch.observe(m, { attributes: true, attributeFilter: ['hidden'] }); if (!m.hidden) fit(m); } };
   new MutationObserver(hook).observe(document.body, { childList: true, subtree: true }); hook();
   addEventListener('resize', () => { const m = document.getElementById('ezbMore'); if (m && !m.hidden) fit(m); }, { passive: true });
+})();
+</script>
+<style id="mk-360-dkphone-css">
+.dkp-wrap{display:flex;gap:22px;align-items:center;margin:10px 0 4px}
+.dkp-wrap .qr-wrap{flex:none;width:200px;margin:0}
+.dkp-wrap ol{margin:0;padding-left:20px;font-size:calc(14px * var(--ts,1));line-height:1.5;color:var(--ink2,inherit)}
+.dkp-wrap li+li{margin-top:6px}
+html.tv .dkp-wrap .qr-wrap{width:230px}
+html.tv .dkp-wrap ol{font-size:calc(16px * var(--ts,1))}
+@media (max-width:560px){.dkp-wrap{flex-direction:column;align-items:stretch}.dkp-wrap .qr-wrap{margin:0 auto}}
+.dkp-svc{display:grid;grid-template-columns:1fr 1fr;margin:6px 0 12px}
+.dkp-svc button{justify-content:center}
+.dkp-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dkp-side .tour-note{margin:0}
+.dkp-side .actions{margin:0}
+.dkp-step{margin:12px 0 0}
+.dkp-step b{display:block;font-size:calc(14px * var(--ts,1));margin-bottom:6px}
+.dkp-step .inrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dkp-step .inrow .inp{flex:1 1 180px;min-width:0}
+.dkp-step .btn{max-width:100%;white-space:normal;height:auto;min-height:36px;text-align:left}
+p.dkp-or.dkp-or,.dkp-or{display:block;margin:14px 0 6px;font-size:calc(12px * var(--ts,1));color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+</style>
+<script id="mk-360-dkphone">
+/* 3.6.0 Add a debrid key from a phone. The TV (or computer) shows a QR code with a room code and a one-time key, as
+   "Add a playlist from your phone" does. The phone picks the service, signs in there (AllDebrid: its own PIN sign-in,
+   which hands back the key) or pastes the key, and sends it encrypted with that one-time key (AES-GCM). The TV checks
+   the key with the service and keeps it like a key typed in Settings › Debrid. The key is never in the link, never
+   stored on the phone and never counted or logged: the room only ever carries sealed bytes. */
+const DebridPhone = {
+  bus: null, code: '', key: '', t: 0,
+  ok() { return typeof Bus !== 'undefined' && typeof appLink === 'function' && !!appLink('x') && !!(window.crypto && crypto.subtle) && typeof Vault !== 'undefined'; },
+  svcs() { return Object.keys(DEBRID).sort((a, b) => DEBRID[a].label.localeCompare(DEBRID[b].label)); },
+  page(k) { return `https://${String(DEBRID[k].help || '').split(' ')[0]}`; },
+  // phones show the key boxes; this is for screens where typing a key is slow
+  where() { return IS_TV || !(typeof TOUCH_UI !== 'undefined' && TOUCH_UI && Math.min(innerWidth, innerHeight) < 600); },
+  /* Settings › Debrid: first row */
+  row() {
+    if (!this.where()) return '';
+    return `<div class="set-row" id="dk-phone"><div><b>Add your key with your phone</b><small>Scan a code, sign in to your debrid service on your phone and the key arrives here. No typing on this screen.</small></div><div class="set-ctl"><button class="btn ${IS_TV ? 'btn-prime' : 'btn-ghost'} btn-sm" type="button" data-nav data-dkphone><i data-lucide="smartphone"></i>Use my phone</button></div></div>`;
+  },
+  /* the screen that gets the key */
+  open() {
+    this.stop();
+    try { Usage.add('feat', 'dkphone_open'); } catch (e) { /* no counter */ }
+    X8.layer('dkPhone', { label: 'Add your key with your phone', icon: 'zap', eyebrow: 'Debrid' });
+    X8.onClose.dkPhone = () => this.stop();
+    const b = X8.body('dkPhone');
+    if (!this.ok()) { b.innerHTML = '<h3 class="x8-h">Add your key with your phone</h3><p class="sub">This needs MKCinema opened from its web address, such as app.mkcinema.app.</p>'; X8.open('dkPhone'); return; }
+    this.code = roomCode(); this.key = b64url.enc(crypto.getRandomValues(new Uint8Array(16)));
+    const link = appLink(`dkey=${this.code}.${this.key}`);
+    b.innerHTML = `<h3 class="x8-h">Add your key with your phone</h3>
+      <div class="dkp-wrap"><div class="qr-wrap">${QR.svg(link, { margin: 2 })}</div>
+      <div class="dkp-side"><ol><li>Scan this code with your phone camera.</li><li>Pick your debrid service and sign in there, or paste your key.</li><li>Press Send. The key is checked and saved here.</li></ol>
+      <p class="tour-note" id="dkpMsg" role="status">Getting a code ready…</p>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-nav data-x8close>Cancel</button></div></div></div>`;
+    icons(); X8.open('dkPhone');
+    const bus = this.bus = new Bus(`dk-${this.code}`, (m) => this.onMsg(m, bus));
+    bus.connect().then((ok) => { if (this.bus === bus) this.say(ok ? 'Waiting for your phone… The code works for 10 minutes.' : 'Could not reach the link service. Check the connection and try again.'); });
+    this.t = setTimeout(() => { if (this.bus === bus) { this.stop(); this.say('That code expired. Close this and open it again.'); } }, 10 * 60000);
+  },
+  say(t) { const el = $('#dkpMsg'); if (el) el.textContent = t; },
+  stop() { clearTimeout(this.t); if (this.bus) this.bus.close(); this.bus = null; },
+  async onMsg(m, bus) {
+    if (bus !== this.bus) return;
+    if (m.t === 'hello') { this.say('Phone connected. Finish on your phone.'); return; }
+    if (m.t !== 'key' || this.busy) return;
+    this.busy = true;
+    let k = '', old = '';
+    try {
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64url.dec(m.iv) }, await TvLogin.aes(this.key), b64url.dec(m.data));
+      const x = JSON.parse(new TextDecoder().decode(plain)), v = String(x.key || '').trim();
+      k = String(x.svc || '');
+      if (!DEBRID[k] || !/^[\x21-\x7e]{8,400}$/.test(v)) throw new Error('bad');
+      const d = DEBRID[k]; old = Vault.cfg()[k] || '';
+      this.say(`Checking your ${d.label} key…`);
+      Vault.save(k, v);
+      let who = '';
+      try { who = await Vault.test(k); }
+      catch (e) {
+        Vault.save(k, old);
+        const net = /timed out|relay|network|failed to fetch|load failed|HTTP 5/i.test(String(e && e.message || e));
+        bus.send({ t: 'fail', msg: net ? `Could not reach ${d.label} to check the key. Try again in a moment.` : `${d.label} did not accept this key. Copy the whole key again, with nothing before or after it.` });
+        this.say(net ? `Could not reach ${d.label}. Try again on your phone.` : `${d.label} did not accept that key. Try again on your phone.`); return;
+      }
+      bus.send({ t: 'done', who: String(who || '').slice(0, 120) });
+      try { Usage.add('feat', 'dkphone_ok'); } catch (e) { /* no counter */ }
+      this.stop(); X8.close('dkPhone');
+      const addon = (() => { try { return typeof StreamsNudge !== 'undefined' ? StreamsNudge.own() : true; } catch (e) { return true; } })();
+      toast(addon ? `${d.label} connected. Torrent results now play.` : `${d.label} connected. Now add a stream addon so there is something to play.`, 'ok', 5000);
+      this.refresh();
+    } catch (e) { bus.send({ t: 'fail', msg: 'This screen could not read that. Scan the code again.' }); }
+    finally { this.busy = false; }
+  },
+  refresh() {
+    try { const s = $('#settings'); if (s && !s.hidden && typeof renderSettingsBody === 'function') renderSettingsBody(); } catch (e) { /* settings closed */ }
+  },
+
+  /* ---- the phone, opened from the QR code ---- */
+  join(code, key) {
+    if (!/^[A-Z0-9]{6}$/.test(code) || !key) { toast('That code is not complete. Scan it again.', 'err'); return; }
+    const body = $('#castBody'); openLayer('castLayer');
+    let svc = '', sent = 0, pin = null;
+    const msg = (t) => { const el = $('#dkp-msg'); if (el) el.textContent = t; };
+    const amsg = (t) => { const el = $('#dkp-amsg') || $('#dkp-msg'); if (el) el.textContent = t; };
+    const stopPin = () => { if (pin) { clearInterval(pin.iv); pin = null; } };
+    const fin = (t) => { stopPin(); body.innerHTML = `<h2>Key sent</h2><p class="sub">${esc(t)}</p><p class="sub">You can put your phone down. Nothing was kept on this phone.</p>`; setTimeout(() => { bus.close(); closeLayer('castLayer'); }, 4000); };
+    const bus = new Bus(`dk-${code}`, (m) => {
+      if (m.t === 'done') { sent = 0; try { toast('Key sent', 'ok'); } catch (e) { /* toast gone */ } fin(m.who ? `Connected: ${String(m.who).slice(0, 120)}` : 'Connected.'); }
+      else if (m.t === 'fail') { sent = 0; const s = $('#dkp-send'); if (s) s.disabled = false; msg(m.msg || 'The other screen could not read that. Scan the code again.'); }
+    });
+    const ready = bus.connect().then((ok) => { bus.send({ t: 'hello' }); return ok; });
+    const send = async (v) => {
+      v = String(v || '').trim();
+      if (!svc) { msg('Pick your debrid service first.'); return; }
+      if (!v) { msg(`Paste your ${DEBRID[svc].label} key first.`); return; }
+      const btn = $('#dkp-send'); if (btn) btn.disabled = true; msg('Sending…');
+      try {
+        if (!(await ready)) throw new Error('offline');
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await TvLogin.aes(key), new TextEncoder().encode(JSON.stringify({ svc, key: v })));
+        bus.send({ t: 'key', iv: b64url.enc(iv), data: b64url.enc(new Uint8Array(data)) });
+        msg('Sent. Checking the key…');
+        const mine = ++sent;
+        setTimeout(() => { if (sent === mine) { sent = 0; const s = $('#dkp-send'); if (s) s.disabled = false; msg('No answer yet. Is the code still on the other screen? Try again.'); } }, 30000);
+      } catch (er) { if (btn) btn.disabled = false; msg('Could not reach the other screen. Check this phone’s connection and try again.'); }
+    };
+    /* AllDebrid's own PIN sign-in: approve on alldebrid.com and it hands back the key, nothing to copy */
+    const adPin = async () => {
+      stopPin(); const go = $('#dkp-ad');
+      const tab = window.open('about:blank', '_blank'); // opened on the tap itself, so phone browsers allow it
+      try {
+        if (go) go.disabled = true; amsg('Asking AllDebrid for a sign-in code…');
+        const r = await Vault.call('https://api.alldebrid.com/v4/pin/get?agent=mkcinema'), d = r.data || {};
+        if (!d.pin || !d.check || !/^https:\/\/alldebrid\.com\//.test(d.user_url || '')) throw new Error('no code');
+        if (tab) tab.location.href = d.user_url; else window.open(d.user_url, '_blank');
+        amsg(`Sign in on the AllDebrid page and confirm code ${d.pin}. Then come back here.`);
+        const until = Date.now() + Math.min(600, Number(d.expires_in) || 600) * 1000;
+        pin = { iv: setInterval(async () => {
+          if (!pin || pin.busy) return;
+          if (Date.now() > until) { stopPin(); if (go) go.disabled = false; amsg('That AllDebrid code expired. Press Sign in with AllDebrid again.'); return; }
+          pin.busy = true;
+          try { const c = await Vault.call(`https://api.alldebrid.com/v4/pin/check?agent=mkcinema&check=${encodeURIComponent(d.check)}&pin=${encodeURIComponent(d.pin)}`), x = c.data || {};
+            if (x.activated && x.apikey) { const k = x.apikey; stopPin(); amsg('Signed in. Sending the key…'); await send(k); return; } }
+          catch (e) { /* not yet, or a blip: ask again */ }
+          if (pin) pin.busy = false;
+        }, 3000) };
+      } catch (e) { try { tab && tab.close(); } catch (er) { /* closed */ } if (go) go.disabled = false; amsg('AllDebrid did not answer. Paste your key below instead.'); }
+    };
+    const paint = () => {
+      const d = svc && DEBRID[svc];
+      body.innerHTML = `<h2>Add a debrid key</h2><p class="sub">The key goes straight to the screen that showed the code, encrypted. Nothing is kept on this phone.</p>
+        <b class="dkp-or" style="display:block">Your service</b>
+        <div class="segc dkp-svc" role="radiogroup" aria-label="Debrid service">${this.svcs().map((k) => `<button type="button" role="radio" aria-checked="${svc === k}" data-dkps="${k}" class="${svc === k ? 'on' : ''}" translate="no">${esc(DEBRID[k].label)}</button>`).join('')}</div>
+        ${!d ? '<p class="tour-note" id="dkp-msg" role="status"></p>' : `
+        ${svc === 'ad' ? `<div class="dkp-step"><button class="btn btn-prime" type="button" id="dkp-ad"><i data-lucide="log-in"></i>Sign in with AllDebrid</button><p class="tour-note" id="dkp-amsg" role="status"></p></div><p class="dkp-or">Or paste your key</p>` : ''}
+        <div class="dkp-step"><b>1. Copy your key</b><div class="inrow"><a class="btn btn-ghost btn-sm" href="${esc(this.page(svc))}" target="_blank" rel="noopener"><i data-lucide="external-link"></i>Open ${esc(d.label)} key page</a></div><small class="gs-note">Sign in there if asked, then copy the API key.</small></div>
+        <form id="dkpForm" autocomplete="off" class="dkp-step"><b>2. Paste it and send</b><div class="inrow"><input class="inp mono" id="dkp-key" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="API key" aria-label="${esc(d.label)} API key">${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn btn-ghost btn-sm" type="button" id="dkp-paste"><i data-lucide="clipboard-paste"></i>Paste key</button>' : ''}</div>
+          <p class="tour-note" id="dkp-msg" role="status"></p>
+          <div class="actions"><button class="btn ${svc === 'ad' ? 'btn-ghost' : 'btn-prime'}" type="submit" id="dkp-send"><i data-lucide="send"></i>Send</button></div></form>`}`;
+      icons();
+      $$('[data-dkps]', body).forEach((b) => b.addEventListener('click', () => { stopPin(); svc = b.dataset.dkps; paint(); }));
+      const ad = $('#dkp-ad'); if (ad) ad.addEventListener('click', adPin);
+      const p = $('#dkp-paste'); if (p) p.addEventListener('click', async () => { try { const t = await navigator.clipboard.readText(); $('#dkp-key').value = String(t || '').trim(); } catch (e) { msg('Press and hold the box, then Paste.'); } });
+      const f = $('#dkpForm'); if (f) f.addEventListener('submit', (e) => { e.preventDefault(); send($('#dkp-key').value); });
+    };
+    paint();
+    setTimeout(() => { stopPin(); bus.close(); }, 10 * 60000);
+  },
+};
+(() => {
+  // the QR link: #dkey=CODE.KEY (other links keep their own handling)
+  const h0 = Deep.handle;
+  Deep.handle = function () {
+    if (location.hash.startsWith('#dkey=')) { const h = location.hash.slice(6); history.replaceState(null, '', location.pathname); const [code, key] = h.split('.'); DebridPhone.join(String(code || '').toUpperCase(), key); return Promise.resolve(); }
+    return h0.apply(this, arguments);
+  };
+  addEventListener('hashchange', () => { if (location.hash.startsWith('#dkey=')) Deep.handle(); });
+  if (location.hash.startsWith('#dkey=')) { const t = (n) => { if ((!document.getElementById('castBody') || !(typeof S !== 'undefined' && S.booted)) && n < 40) setTimeout(() => t(n + 1), 400); else if (location.hash.startsWith('#dkey=')) Deep.handle(); }; setTimeout(() => t(0), 600); }
+  // every "Use my phone" button
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-dkphone]'); if (!b) return; e.preventDefault(); DebridPhone.open(); });
+  // Get started guide, debrid step: on a TV the phone way comes first and typing is the fallback; elsewhere it is offered after the paste box
+  for (const G of [typeof Guide240 !== 'undefined' ? Guide240 : null, typeof Guide !== 'undefined' ? Guide : null]) {
+    if (!G || typeof G.debridStep !== 'function' || G.debridStep.dk) continue;
+    const g0 = G.debridStep;
+    G.debridStep = function () {
+      const html = g0.apply(this, arguments);
+      if (!DebridPhone.where()) return html;
+      const btn = `<div class="inrow"><button class="btn ${IS_TV ? 'btn-prime' : 'btn-ghost'} btn-sm" type="button" data-nav data-dkphone><i data-lucide="smartphone"></i>Add with my phone</button></div>`;
+      if (!IS_TV) { const k = html.indexOf('<div class="inrow"><button class="btn btn-ghost btn-sm" type="button" id="gsNoDebrid"'), add = `<p class="dkp-or">Or use your phone</p>${btn}`; return k < 0 ? html + add : html.slice(0, k) + add + html.slice(k); }
+      const i = html.indexOf('<ol class="gs-list">'), j = html.indexOf('</ol>');
+      return i < 0 || j < 0 ? btn + html : `${html.slice(0, i)}${btn}<small class="gs-note">Scan a code and sign in to your service on your phone. No typing on the TV.</small><p class="dkp-or">Or type it here</p>${html.slice(i)}`;
+    };
+    G.debridStep.dk = 1;
+  }
 })();
 </script>
 </body>

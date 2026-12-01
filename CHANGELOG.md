@@ -2,6 +2,11 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.6.0 (2026-12-01)
+
+- Add your debrid key by scanning a code with your phone: no typing on the TV. Find it in Settings › Debrid, on the "Nothing to watch yet" panel and in the Get started guide.
+- Service names and the word "debrid" now read correctly in every language.
+
 ## Web app 3.5.6 (2026-12-01)
 
 - Better fit on phones held sideways: menus, Settings, Search and the Home banner now fit landscape phones.

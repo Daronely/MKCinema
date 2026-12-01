@@ -317,8 +317,8 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 |---|---|---|
 | Web | [app.mkcinema.app](https://app.mkcinema.app) | Chrome, Edge, Firefox and Safari. Installable as an app. Every app below loads it, so all platforms update together |
 | iPhone, iPad | [app.mkcinema.app](https://app.mkcinema.app) in Safari | Share › Add to Home Screen. Opens full screen, and most MKV files play right in the browser. iOS 17.1 or later |
-| Android | [MKCinema.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.apk) (1.18.2) | Phones and tablets, with its own player, picture-in-picture and downloads |
-| Android TV, Google TV, Fire TV | [MKCinema-TV.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-TV.apk) (1.18.2, same file) | Fire TV: type `tv.mkcinema.app` or code `6400996` into Downloader |
+| Android | [MKCinema.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.apk) (1.18.3) | Phones and tablets, with its own player, picture-in-picture and downloads |
+| Android TV, Google TV, Fire TV | [MKCinema-TV.apk](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema-TV.apk) (1.18.3, same file) | Fire TV: type `tv.mkcinema.app` or code `6400996` into Downloader |
 | Windows | [MKCinema.exe](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/MKCinema.exe) (1.6.7) | Not code-signed yet: More info › Run anyway |
 | macOS | [ZIP](https://mkcinema.app/download/MKCinema-1.3.4-mac.zip) (1.3.4) | Not notarized yet |
 | Linux | [DEB](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema_1.1_amd64.deb) or [tar.gz](https://github.com/itbelikethatbruh/MKCinema/releases/latest/download/mkcinema-1.1-linux-x86_64.tar.gz) (1.1) | x86_64, WebKitGTK 4.1 |

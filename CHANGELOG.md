@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Android 1.18.3 (2026-12-01)
+
+- Clock on screen in the TV player: the Clock on screen setting (always, or with the controls) now shows in the Android TV and Fire TV player too.
+
 ## Web app 3.5.4 (2026-12-01)
 
 - Faster, clearer Settings: What's new opens instantly, more of MKCinema reads in your language, picture framing on phones is smarter, and Screen mirroring works from a computer browser.

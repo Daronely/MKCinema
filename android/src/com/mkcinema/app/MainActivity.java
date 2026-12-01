@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
     static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.18.2";
+    static final String VER = "1.18.3";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -135,6 +135,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Crashes.install(this); // 1.17.19: a force close is counted next time (see Crashes)
         liveAct = this;
         // test builds only (built with --debug-mode): the emulator test drives the page through WebView debugging
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
@@ -861,6 +862,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String wakeSet(String k, String json) { return ok(k) && tv && json != null && json.length() < 1000 ? TvWake.set(getApplicationContext(), json, tv) : "{}"; }
         @JavascriptInterface public boolean wakePerm(String k) { return ok(k) && tv && TvWake.askPermission(MainActivity.this); }
         @JavascriptInterface public String audioCaps(String k) { return ok(k) ? AudioOut.caps(getApplicationContext()).toString() : "{}"; }
+        /** 1.17.19: how the app closed by itself since the page last asked (see Crashes), as a JSON list of short keys */
+        @JavascriptInterface public String exits(String k) { return ok(k) ? Crashes.take(getApplicationContext()) : "[]"; }
         @JavascriptInterface public boolean play(String k, String json) {
             if (!ok(k)) return false;
             try {
@@ -877,7 +880,9 @@ public class MainActivity extends Activity {
                     .putExtra("skips", o.has("skips") && o.optJSONObject("skips") != null && o.getJSONObject("skips").toString().length() < 4000 ? o.getJSONObject("skips").toString() : "")
                     .putExtra("hasNext", o.optBoolean("hasNext", false)).putExtra("autoSkip", o.optBoolean("autoSkip", false))
                     .putExtra("zap", o.optBoolean("zap", false)).putExtra("zapFlip", o.optBoolean("zapFlip", false))
-                    .putExtra("ass", o.optBoolean("ass", true));
+                    .putExtra("ass", o.optBoolean("ass", true))
+                    // 1.17.19: Settings › Playback › Clock on screen: "off", "controls" or "always"
+                    .putExtra("clock", o.optString("clock", "off"));
                 if (o.has("spdif")) i.putExtra("spdif", AudioOut.clean(o.optString("spdif"))); // 1.17.19: Sound to a receiver
                 runOnUiThread(() -> { try { keepPage(true); startActivityForResult(i, REQ_PLAY); } catch (Exception ignored) { keepPage(false); } });
                 return true;
@@ -982,7 +987,7 @@ public class MainActivity extends Activity {
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
         "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
-        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn" };
+        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);

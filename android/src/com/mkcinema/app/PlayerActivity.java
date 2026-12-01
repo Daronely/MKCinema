@@ -69,7 +69,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     /** 1.13.0: an automatic update never installs while this player is open */
     static volatile boolean open;
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); open = true;
+        super.onCreate(b); open = true; Crashes.install(this);
         android.util.Log.i("MKCPlayer", "player screen opened" + (b != null ? " again by Android (saved state)" : "") + ", task " + getTaskId());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
@@ -152,6 +152,17 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         skipBtn.setOnClickListener(v -> doSkipSeg());
         FrameLayout.LayoutParams skl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END); skl.rightMargin = (int) (48 * d); skl.bottomMargin = (int) (150 * d);
         root.addView(skipBtn, skl);
+        // 1.17.19: Clock on screen (Settings › Playback), the same as the web player's: top right, always or with the bar
+        clockMode = i.getStringExtra("clock"); if (clockMode == null) clockMode = "off";
+        if (!"off".equals(clockMode)) {
+            clockView = text(18, Color.WHITE, Typeface.BOLD); clockView.setFontFeatureSettings("tnum");
+            clockView.setPadding((int) (12 * d), (int) (6 * d), (int) (12 * d), (int) (6 * d));
+            GradientDrawable cg = new GradientDrawable(); cg.setCornerRadius(10 * d); cg.setColor(0x73000000); clockView.setBackground(cg);
+            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END); cl.topMargin = (int) (24 * d); cl.rightMargin = (int) (32 * d);
+            root.addView(clockView, cl);
+            bar.getViewTreeObserver().addOnGlobalLayoutListener(this::paintClock);
+            clockTick.run();
+        }
         setContentView(root);
         // 1.17.13: the picture fills the screen past the camera cutout on phones; the buttons keep clear of it
         if (Build.VERSION.SDK_INT >= 28) {
@@ -182,6 +193,21 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
 
     TextView playBtn;
     boolean touch;
+
+    /** 1.17.19: the clock ("controls" shows it only while the bar shows); null when the clock is off */
+    TextView clockView; String clockMode = "off";
+    void paintClock() {
+        if (clockView == null) return;
+        int v = "always".equals(clockMode) || bar.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE;
+        if (clockView.getVisibility() != v) clockView.setVisibility(v);
+    }
+    final Runnable clockTick = new Runnable() { @Override public void run() {
+        if (clockView == null || isFinishing()) return;
+        clockView.setText(android.text.format.DateFormat.getTimeFormat(PlayerActivity.this).format(new java.util.Date()));
+        paintClock();
+        // next minute change, so the clock never lags a whole minute behind
+        long now = System.currentTimeMillis(); h.postDelayed(this, 60_000L - now % 60_000L + 200);
+    } };
 
     /** http(s), or a file inside one of this app's Movies folders (the device, a USB drive or an SD card), where downloads go */
     boolean allowed(String u, boolean path) {
@@ -684,7 +710,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     // the place is handed back on every pause too: reopening the app from its icon closes this screen without Back
     @Override protected void onPause() { super.onPause(); fg = false; if (!isFinishing()) { try { setResult(RESULT_OK, result()); } catch (Exception ignored) { } } modeHold = false; if (eng != null && prepared && eng.playing()) eng.pause(); if (assView != null) liveAss(false); }
     @Override protected void onResume() { super.onResume(); fg = true; if (assView != null) liveAss(true); }
-    @Override protected void onDestroy() { super.onDestroy(); android.util.Log.i("MKCPlayer", "player screen gone" + (isChangingConfigurations() ? " (recreated for a configuration change)" : "")); open = false; stopPlayer(); liveAss(false); }
+    @Override protected void onDestroy() { super.onDestroy(); h.removeCallbacks(clockTick); android.util.Log.i("MKCPlayer", "player screen gone" + (isChangingConfigurations() ? " (recreated for a configuration change)" : "")); open = false; stopPlayer(); liveAss(false); }
 
     /** 1.11.1: the player (its decoders and its audio output) is let go the moment this screen closes. Android runs
         onDestroy only once the screen behind is idle, which on a slow TV box can be seconds later: a film started again

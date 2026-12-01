@@ -108,6 +108,7 @@ const SetX = {
       const el = $(`#set-${CSS.escape(d.key)}`), row = el && el.closest('.set-row'); if (!row) continue;
       row.classList.add('sr-h');
     }
+    /* 3.5.4 TV: own-HTML rows stack like the others */if (IS_TV) $$('.set-row', body).forEach((r) => { if (r.children.length === 2 && r.querySelector(':scope > div:first-child > small') && r.querySelector(':scope > :last-child button, :scope > :last-child a, :scope > :last-child select, :scope > :last-child input')) r.classList.add('sr-h'); });
     if (!IS_TV) {
       const clipped = $$('.sr-h > div:first-child > small', body).filter((s) => s.scrollHeight > s.clientHeight + 2);
       clipped.forEach((s) => {

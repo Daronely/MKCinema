@@ -70,6 +70,9 @@ final class Crashes {
                         case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: why = "init"; break;
                         default: why = null; // Java crashes come from the handler above (with where); the rest are normal closes
                     }
+                    // 1.18.4: Android also ends apps that sit unseen in the background to free memory; that is a normal
+                    // clean-up the person never sees, not a force close, so it is counted apart (":bg")
+                    if (why != null && x.getImportance() >= ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED) why += ":bg";
                     if (why != null && out.length() < 12) out.put(why + (PlayerActivity.class.getName().equals(topActivity(x)) ? ":player" : ""));
                 }
             } catch (Throwable ignored) { }

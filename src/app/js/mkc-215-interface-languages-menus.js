@@ -159,7 +159,8 @@ const I18N = {
       try {
         const r = await (window.__i18nP || fetch(`i18n/${this.code}.json`));
         const d = await (r.clone ? r.clone() : r).json();
-        this.map = new Map(Object.entries(d.strings || {}));
+        /* 3.5.9: "TMDB ." -> "TMDB." where English has no space there (patterns already get this from tight()) */
+        this.map = new Map(Object.entries(d.strings || {}).map(([en, out]) => [en, typeof out === 'string' && / [.,](\s|$)/.test(out) && !/ [.,](\s|$)/.test(en) ? out.replace(/ ([.,])(?=\s|$)/g, '$1') : out]));
         this.loadPats(d.patterns);
       } catch (e) { this.map = null; }
       if (this.map && this.map.size) {

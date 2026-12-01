@@ -2,6 +2,12 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.6.1 (2026-12-01)
+
+- Smoother on TVs: Films and Series open faster, and the remote's highlight stays visible and on screen.
+- Back on the "Who's watching?" screen on a TV now asks before leaving the app.
+- Translation fixes on title pages, Top 10 and Get started.
+
 ## Web app 3.6.0 (2026-12-01)
 
 - Add your debrid key by scanning a code with your phone: no typing on the TV. Find it in Settings › Debrid, on the "Nothing to watch yet" panel and in the Get started guide.

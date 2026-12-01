@@ -188,13 +188,13 @@ const Premiere = {
   },
   // the scores line, the best source we already know of, and the cast's faces under the title
   async scores(m, box) {
-    if (!box) return; box.innerHTML = '';
+    if (!box) return; box.innerHTML = ''; const tok = box._sc = (box._sc || 0) + 1; /* 3.5.9 tv steady */
     const out = [];
     if (m.imdbRating) out.push(`<span class="pv-rate" title="IMDb"><img src="rate/imdb.svg" alt="IMDb">${esc(String(m.imdbRating))}</span>`);
     box.innerHTML = out.join('');
     if (typeof RateBadges !== 'object') return;
     const o = await RateBadges.get(m).catch(() => ({}));
-    if (!box.isConnected || box.dataset.id !== m.id) return;
+    if (!box.isConnected || box.dataset.id !== m.id || box._sc !== tok) return;
     const more = RateBadges.ORDER.filter((k) => o[k]).map((k) => `<span class="pv-rate" title="${esc(RateBadges.NAME[k])}"><img src="rate/${k}.svg" alt="${esc(RateBadges.NAME[k])}">${esc(String(o[k]))}</span>`);
     if (more.length) box.insertAdjacentHTML('beforeend', more.join(''));
   },

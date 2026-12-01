@@ -132,10 +132,14 @@ const Health = {
   },
   play: null,
   init() {
-    /* 3.2.6 app exits */setTimeout(() => { try { if (window.MKAndroid && typeof MKAndroid.exits === 'function') JSON.parse(MKAndroid.exits() || '[]').slice(0, 12).forEach((k) => { this.add('err:app_exit'); this.add(`err:app_exit:${String(k).slice(0, 50)}`); }); } catch (e) { /* older app */ } }, 4000);
+    /* 3.2.6 app exits */setTimeout(() => { try { if (window.MKAndroid && typeof MKAndroid.exits === 'function') JSON.parse(MKAndroid.exits() || '[]').slice(0, 12).forEach((k) => { k = String(k).slice(0, 50); if (/:bg(:|$)/.test(k)) { this.add(`app_exit_bg:${k}`); return; } /* 3.5.9 */ this.add('err:app_exit'); this.add(`err:app_exit:${k}`); }); } catch (e) { /* older app */ } }, 4000);
     addEventListener('error', (e) => { if (e && e.filename !== undefined && !e.target.tagName) { this.add('err:js', 5);
       const t = String((e.error && e.error.name) || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 20), fl = String(e.filename || '').split(/[?#]/)[0].split('/').pop().slice(0, 20) || 'page';
-      this.add(`err:js:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5); } }, true);
+      this.add(`err:js:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5);
+      /* 3.5.9 tv steady: where a muted error happens (open panel, YouTube loaded, the message's first words; no links or numbers) */
+      if (fl === 'page' && !e.lineno) { let w = 'app'; try { w = (!document.getElementById('player').hidden ? 'player' : !document.getElementById('trailer').hidden ? 'trailer' : Nav.root().id) || 'app'; } catch (x) { /* keep */ }
+        const msg = String(e.message || '').replace(/^Uncaught\s+/, '').replace(/https?:\S+/g, '').replace(/[^A-Za-z ]/g, '').trim().split(/\s+/).slice(0, 4).join('_').slice(0, 32);
+        this.add(`err:js0:${w}:${window.YT ? 'yt' : '-'}:${msg || 'none'}`, 5); } } }, true);
     addEventListener('unhandledrejection', (e) => { const m = String((e.reason && (e.reason.name || e.reason.message)) || ''); if (!/Abort|NotAllowed|play\(\)|interrupted/i.test(m)) this.add('err:promise', 5); });
     // Back: the TV app calls back(); phones and browsers go through the page's history
     try { const prev = back; back = function () { const b = Health.sig(); let g = false; try { g = !!(ExitAsk.el && !ExitAsk.armed); } catch (e) { /* no exit prompt here */ } const r = prev.apply(this, arguments); if (g) Health.add('back_guard', 20); else Health.backCheck(b); return r; }; } catch (e) { /* no back */ }
@@ -152,7 +156,27 @@ const Health = {
           const m = Nav.mem.get(r), pick = (m && ok.includes(m) && m) || (ok.length ? Nav.start(r, ok) : null);
           if (pick) Nav.focus(pick, true);
         } catch (e) { /* leave it */ }
-        this.add('err:tv_no_focus', 5); this.add(`err:tv_no_focus:${where}`, 5); }, 300);
+        this.add('err:tv_no_focus', 5); this.add(`err:tv_no_focus:${where}`, 5);
+        /* 3.5.9 tv steady */ const L = this.lost; this.add(`err:tv_no_focus:${where}:${L && Date.now() - L.at < 30000 ? `${L.lab}:${L.how}` : 'none'}`, 5); }, 300);
+    }, true);
+    /* 3.5.9 tv steady: a redraw that removes or hides the highlighted button gives the highlight back at once
+       (3.0.3 already catches a removed button's new copy; this also covers a hidden button and other panels) */
+    if (tvq) document.addEventListener('focusout', (e) => {
+      const t = e.target; if (e.relatedTarget || !t || t === document.body || t.nodeType !== 1) return;
+      let r0 = null; try { r0 = Nav.root(); } catch (x) { return; }
+      const lab = String(t.id || [...t.classList].find((c) => !/^(nav-focus|btn|on)$/.test(c)) || t.tagName.toLowerCase()).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+      setTimeout(() => {
+        const a = document.activeElement; if (a && a !== document.body) return;
+        if (!document.getElementById('player').hidden) return;
+        let r1 = null; try { r1 = Nav.root(); } catch (x) { return; }
+        if (r1 !== r0) return; // a panel opened or closed: Nav.settle() places the highlight
+        const how = !t.isConnected ? 'gone' : (!t.getClientRects().length || t.closest('[hidden]')) ? 'hid' : 'blur';
+        this.lost = { lab, how, at: Date.now() };
+        if (how === 'blur') return; // blur() on purpose
+        try { const tw = t.id && !t.isConnected ? document.getElementById(t.id) : null;
+          if (tw && r1.contains(tw) && tw.getClientRects().length && !tw.closest('[hidden]')) Nav.focus(tw, true); else Nav.restore(true); } catch (x) { /* leave it */ }
+        this.add(`tv_refocus:${r1.id || 'app'}:${lab}:${how}`, 10);
+      }, 160); // after 3.0.3's own redraw catch (next frame), which finds the same button's new copy or its neighbour
     }, true);
     // the film in the page's own player (a film handed to the Android or Windows player is counted there, not here)
     let v; try { v = video; } catch (e) { return; }

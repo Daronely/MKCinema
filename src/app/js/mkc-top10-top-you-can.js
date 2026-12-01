@@ -121,6 +121,8 @@ const Top10 = {
   set(scope, f) { try { Store.set(`t10f:${scope}`, f); } catch (e) { /* this visit only */ } },
   homeType() { const f = this.get('home'); if (f.type) return f.type; try { return /^series/.test((Layout.get() || {}).focus || '') ? 'series' : 'movie'; } catch (e) { return 'movie'; } },
   words(type, f) {
+    /* 3.5.9 tv steady */ if (typeof I18N !== 'undefined' && I18N.code && I18N.code !== 'en') { const T = (w) => I18N.t(w);
+      return [T(type === 'series' ? 'Series' : 'Films'), f.genre && T(f.genre), f.year, f.net && this.netName(f.net), f.where && this.place(f.where), this.plain(f) && T('Today')].filter(Boolean).join(' · '); }
     const tw = type === 'series' ? 'series' : 'films';
     const g = f.genre ? `${f.genre} ` : '';
     const where = f.net ? ` on ${this.netName(f.net)} in ${this.place(f.where || this.region())}` : f.where ? ` streaming in ${this.place(f.where)}` : '';

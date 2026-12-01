@@ -69,6 +69,7 @@ X8.backHook = {};
   };
   const root = Nav.root.bind(Nav);
   Nav.root = function () {
+    if (typeof ExitAsk !== 'undefined' && ExitAsk.el) return ExitAsk.el; /* 3.5.9: the leave prompt over a layer */
     const id = X8.top();
     if (id && $('#castLayer').hidden && $('#partyLayer').hidden) { const el = $(`#${id}`), sub = el.querySelector('.x8-sub:not([hidden])'); return sub || el; }
     return root();
@@ -1582,7 +1583,7 @@ const WhereToWatch = {
   honours(m) {
     const a = String(m.awards || '').trim(); if (!a) return '';
     const big = a.match(/won\s+(\d+)\s+(oscars?|primetime emmys?|emmys?|golden globes?|baftas?)/i);
-    return `<div class="d-honours"><i data-lucide="award"></i><span>${big ? `<b>Won ${esc(big[1])} ${esc(big[2].replace(/^\w/, (c) => c.toUpperCase()))}</b> · ` : ''}${esc(a.replace(/^won\s+\d+\s+[a-z ]+\.\s*/i, '').replace(/\.$/, ''))}</span></div>`;
+    return `<div class="d-honours"><i data-lucide="award"></i><span translate="no">${big ? `<b>Won ${esc(big[1])} ${esc(big[2].replace(/^\w/, (c) => c.toUpperCase()))}</b> · ` : ''}${esc(a.replace(/^won\s+\d+\s+[a-z ]+\.\s*/i, '').replace(/\.$/, ''))}</span></div>`;
   },
   async fill(m) {
     const box = $('#dWtw'); if (!box || !this.key() || !/^(movie|series)$/.test(m.type)) return;
@@ -1595,11 +1596,13 @@ const WhereToWatch = {
     const grp = [['Stream', ['flatrate']], ['Free', ['free']], ['With ads', ['ads']], ['Rent or buy', ['rent', 'buy']]].map(([l, k]) => [l, tidy(pick(k))]).filter(([, x]) => x.length);
     if (!grp.length) { box.remove(); return; }
     const all = grp.flatMap(([, x]) => x), [l0, f0] = grp[0];
-    const line = `${l0 === 'Rent or buy' ? 'Rent or buy on' : l0 === 'Stream' ? 'Stream on' : `${l0} on`} ${f0[0].provider_name}${all.length > 1 ? ` + ${all.length - 1} more` : ''}`;
+    /* 3.5.9: built from translated words (the whole line was never in the word lists) */
+    const T = (w) => (typeof I18N !== 'undefined' && I18N.t ? I18N.t(w) : w), en = typeof I18N === 'undefined' || I18N.code === 'en';
+    const line = `${l0 === 'Rent or buy' ? T('Rent or buy on') : l0 === 'Stream' ? T('Stream on') : en ? `${l0} on` : `${T(l0)}:`} ${f0[0].provider_name}${all.length > 1 ? (en ? ` + ${all.length - 1} more` : ` +${all.length - 1}`) : ''}`;
     const logo = (p, w) => (p.logo_path ? `<img src="https://image.tmdb.org/t/p/${w}${esc(p.logo_path)}" alt="" loading="lazy">` : '');
     // one closed row with the top services' logos; it opens into a plain list
     box.innerHTML = `<details class="wtw-d"><summary class="wtw-sum" data-nav>
-        <span class="wtw-h"><b><i data-lucide="tv"></i>Where to watch <small class="wtw-r">${esc(this.region())}</small></b><small>${esc(line)}</small></span>
+        <span class="wtw-h"><b><i data-lucide="tv"></i>Where to watch <small class="wtw-r" translate="no">${esc(this.region())}</small></b><small translate="no">${esc(line)}</small></span>
         <span class="wtw-stack">${all.slice(0, 3).map((p) => logo(p, 'w92')).join('')}</span><i data-lucide="chevron-down" class="wtw-chev"></i></summary>
       <div class="wtw-list">${grp.map(([l, list]) => `<div class="wtw-l">${l}</div>${list.map((p) => `<a class="wtw-p" href="${esc(safeHref(r.link) || '#')}" target="_blank" rel="noopener" data-nav>${logo(p, 'w92')}<span>${esc(p.provider_name)}</span><i data-lucide="external-link"></i></a>`).join('')}`).join('')}
       <p class="wtw-src">Availability from JustWatch, via TMDB.</p></div></details>`;
@@ -1879,7 +1882,11 @@ const Seats = {
   pick({ force = false } = {}) {
     if (!this.list().length && !force) return;
     X8.layer('seatPick', { label: 'Who’s watching?', full: true });
-    X8.backHook.seatPick = () => { const p = $('#seatPin'); if (p && !p.hidden) { p.hidden = true; Nav.settle(); return true; } return !force && !Store.raw.get('seatChosen', false) ? true : false; };
+    X8.backHook.seatPick = () => { const p = $('#seatPin'); if (p && !p.hidden) { p.hidden = true; Nav.settle(); return true; }
+      const stay = !force && !Store.raw.get('seatChosen', false);
+      /* 3.5.9 tv steady: nothing lies behind the first "Who's watching?" on a TV, so Back asks to leave, as on Home */
+      if (stay && IS_TV && typeof ExitAsk !== 'undefined' && ExitAsk.able()) { if (!ExitAsk.el) ExitAsk.open(); else if (ExitAsk.armed) ExitAsk.close(); }
+      return stay; };
     const b = X8.body('seatPick'), m = this.managing;
     b.innerHTML = `<div class="seat-wrap"><span class="pk-mark">MKCinema</span><h2 class="seat-h">${m ? 'Manage seats' : 'Who’s watching?'}</h2>
       <div class="seat-grid${m ? ' manage' : ''}">${this.all().map((s) => `<button type="button" class="seat" data-nav data-seat="${esc(s.id)}" aria-label="${m ? `Edit ${esc(s.name)}` : esc(s.name)}"><span class="seat-face">${this.avatar(s, true)}${m ? '<span class="seat-pen"><i data-lucide="pencil"></i></span>' : ''}</span><b>${esc(s.name)}</b><small>${m ? 'Edit' : s.kids ? 'Kids' : s.pin ? 'PIN' : s.id === SEAT ? 'Here now' : '&nbsp;'}</small></button>`).join('')}

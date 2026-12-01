@@ -4,9 +4,9 @@ How MKCinema talks about itself and how it looks, everywhere: the app, the websi
 
 ## Who we are
 
-**MKCinema is tomorrow's cinema, for the whole house.**
+**MKCinema is the all-in-one cinema player.**
 
-It is a free home cinema app for the whole family. It brings everything you watch into one place, plays it with a player made for films, gives everyone in the house their own seat, and connects every screen you own, from the TV in the living room to the phone in your pocket.
+It plays what others can't, on every screen you own. One app brings everything you watch into one place and plays it with a player engine made for films: MKV with Dolby, DTS and TrueHD in any browser, 4K HDR, Smart Play, AI captions, picture and sound tuning, watch parties, live TV and your own files. Lead with what it does and how far it goes, never with who it is for.
 
 You bring the sources: Stremio-compatible addons, your own Plex, Jellyfin or Emby server, live TV playlists, or the streaming services you already pay for. MKCinema makes the evening around them.
 
@@ -14,9 +14,10 @@ You bring the sources: Stremio-compatible addons, your own Plex, Jellyfin or Emb
 
 | Use | Line |
 |---|---|
-| Primary (hero, store, social) | **Tomorrow's cinema. For the whole house.** |
-| Short (badges, page titles) | **The cinema for the whole house** |
-| One sentence | A free home cinema app for the whole family, on every screen. |
+| Primary (hero, store, social) | **Plays what others can't. Anywhere.** |
+| Supporting line | **Every format. Every screen. One cinema player.** |
+| Short (badges, page titles) | **The all-in-one cinema player** |
+| One sentence | A free, all-in-one cinema player that plays what others can't, on every screen. |
 | Promise | Free forever. No ads, no paywalls, no account needed. |
 
 ### What we are not
@@ -30,7 +31,7 @@ Every page, tour and announcement draws from these, in this order.
 1. **Watch.** A player made for films: Smart Play picks the best source, failover keeps it playing, skip intro and credits, X-Ray, styled subtitles, sound modes and HDR on TVs.
 2. **Discover.** A Home that's yours: Your Picks worked out on the device, Universes, Peak Cinema, Anime, Live TV, sports and Split Screen.
 3. **Together.** Watch parties with voice and cameras, on any version of the film. Couch match, film night, Listen on phone and Share this moment.
-4. **The whole family.** A seat for everyone, kids seats by age rating, shows per day, Family Helper, sensory-friendly mode, and every seat its own language.
+4. **Profiles and kids.** A seat for everyone, kids seats by age rating, shows per day, Family Helper, sensory-friendly mode, and every seat its own language.
 5. **Every screen.** Web, Android, Android TV and Fire TV, Windows, Mac, Linux, LG and Samsung TVs, with the phone as remote, assistant (Miko), second screen and camera.
 
 Underneath all five: **free forever, private by default, open source.**
@@ -49,7 +50,7 @@ Underneath all five: **free forever, private by default, open source.**
 
 | Element | Value |
 |---|---|
-| Default theme | Noir: matte black `#050505`, platinum type `#f3f0e9`, gold accent `#d8c29a` (deep gold `#a8946e`) |
+| Default theme | Marquee: matte black `#050505`, platinum type `#f3f0e9`, gold accent `#d8c29a` (deep gold `#a8946e`) |
 | Headings | Fraunces, optical size 72; italics in gold for the second half of a headline |
 | Body | Onest, 400 to 600 |
 | Labels | Onest 600, uppercase, letter-spaced (0.2 to 0.26 em), gold, often with a short rule before them |
@@ -57,7 +58,7 @@ Underneath all five: **free forever, private by default, open source.**
 | Futuristic layer | Blueprint grid, corner brackets, slow rings and a soft scan line. Motion uses transform and opacity only and stops for reduced motion |
 | Logo | The round MK monogram (`docs/readme/logo.png`, `site/icon-512.png`). Don't recolour, stretch or animate it |
 
-Other themes (Midnight, Velvet, Sepia, Anime) are choices for viewers inside the app. Marketing uses Noir.
+Other looks (Late Show, Front Row, Nitrate, Director's Cut, Cel) are choices for viewers inside the app. All looks are dark. Marketing uses Marquee. Look names stay in English in every language.
 
 ## Pictures
 

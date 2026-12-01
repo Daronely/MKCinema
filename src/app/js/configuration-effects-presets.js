@@ -5,12 +5,10 @@
    ===================================================================== */
 /* One look, by design: Noir. Matte black, platinum type, graphite hairlines, nothing moving behind the page. */
 const LOOKS = {
-  noir: { label: 'Noir', blurb: 'Matte black, platinum type and fine hairlines. The original.', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7', meta: '#000000' },
-  midnight: { label: 'Midnight', blurb: 'Ink blue blacks and ice silver type, like a cinema before the lights go down.', l0: '#05070c', lb: '#0f1625', li: '#f0f2f5', la: '#bccde4', meta: '#05070c' },
-  velvet: { label: 'Velvet', blurb: 'Deep oxblood and soft ivory, with rose gold for the small highlights.', l0: '#0a0506', lb: '#221014', li: '#f4f1f2', la: '#e3c8bd', meta: '#0a0506' },
-  sepia: { label: 'Sepia', blurb: 'Warm umber blacks, cream type and amber highlights, like old film stock.', l0: '#0a0805', lb: '#211912', li: '#f5f2f0', la: '#e8d7b8', meta: '#0a0805' },
-  daylight: { label: 'Daylight', blurb: 'Bright paper white and deep ink, for sunny rooms and daytime watching.', l0: '#f5f6f7', lb: '#dcdee1', li: '#21242d', la: '#886746', meta: '#f5f6f7', light: true },
-  linen: { label: 'Linen', blurb: 'Warm ivory and espresso type with bronze highlights, soft on the eyes in daylight.', l0: '#f5f2ec', lb: '#e6decf', li: '#352922', la: '#8f5935', meta: '#f5f2ec', light: true }
+  noir: { label: 'Marquee', blurb: 'Matte black, platinum type and fine hairlines. The original.', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7', meta: '#000000' },
+  midnight: { label: 'Late Show', blurb: 'Ink blue blacks and ice silver type, like a cinema before the lights go down.', l0: '#05070c', lb: '#0f1625', li: '#f0f2f5', la: '#bccde4', meta: '#05070c' },
+  velvet: { label: 'Front Row', blurb: 'Deep oxblood and soft ivory, with rose gold for the small highlights.', l0: '#0a0506', lb: '#221014', li: '#f4f1f2', la: '#e3c8bd', meta: '#0a0506' },
+  sepia: { label: 'Nitrate', blurb: 'Warm umber blacks, cream type and amber highlights, like old film stock.', l0: '#0a0805', lb: '#211912', li: '#f5f2f0', la: '#e8d7b8', meta: '#0a0805' }
 };
 
 /* Effects presets. High adds depth: raised, shimmering buttons, posters that lift and tilt, the 3D logo pulse, and
@@ -106,6 +104,7 @@ const Health = {
         f(() => Music.page && S.view === 'music' ? JSON.stringify(Music.page).slice(0, 40) : ''), f(() => setPhoneHome),
         f(() => (document.querySelector('#setNav .on') || {}).textContent || ''), f(() => X8.top()), f(() => !!ExitAsk.el),
         document.querySelectorAll('.focus-ask, .sup-ask, .x8-layer').length,
+        /* 3.4.4 health nosrc */ shown('#noSrc'),
       ].join(',');
       return { any: open.length > 0 || h.classList.contains('ezb-menu-open') || !!x || !!document.fullscreenElement,
         top: open[0] || (h.classList.contains('ezb-menu-open') ? 'menu' : x ? 'ask' : (window.S && S.view) || 'home'),
@@ -133,6 +132,7 @@ const Health = {
   },
   play: null,
   init() {
+    /* 3.2.6 app exits */setTimeout(() => { try { if (window.MKAndroid && typeof MKAndroid.exits === 'function') JSON.parse(MKAndroid.exits() || '[]').slice(0, 12).forEach((k) => { this.add('err:app_exit'); this.add(`err:app_exit:${String(k).slice(0, 50)}`); }); } catch (e) { /* older app */ } }, 4000);
     addEventListener('error', (e) => { if (e && e.filename !== undefined && !e.target.tagName) { this.add('err:js', 5);
       const t = String((e.error && e.error.name) || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 20), fl = String(e.filename || '').split(/[?#]/)[0].split('/').pop().slice(0, 20) || 'page';
       this.add(`err:js:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5); } }, true);

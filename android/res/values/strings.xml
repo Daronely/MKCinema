@@ -3,4 +3,7 @@
     <!-- 1.17.0: the widget picker's name and description (the widget's own words come from the page, in the person's language) -->
     <string name="widget_cw_name">Continue watching</string>
     <string name="widget_cw_desc">Pick up where you left off, one tap from your home screen.</string>
+    <!-- 1.18.1: the accessibility settings entry for MKCinema channel buttons (KeyService) -->
+    <string name="key_service_name">MKCinema channel buttons</string>
+    <string name="key_service_desc">Lets the remote buttons you gave a Live TV channel in MKCinema open that channel from anywhere on the TV. MKCinema listens only for those buttons. Every other button goes straight through, and nothing is saved or sent anywhere.</string>
 </resources>

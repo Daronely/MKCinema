@@ -200,7 +200,10 @@ function setHeroList(list) {
 // The billboard only advances while it can be seen, so nothing repaints under an open panel or in a background tab
 let TV_KEY_AT = 0; if (IS_TV) addEventListener('keydown', () => { TV_KEY_AT = performance.now(); }, true);
 function nextHero() {
-  if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight || (IS_TV && performance.now() - TV_KEY_AT < 8000)) { S.heroTimer = setTimeout(nextHero, 3000); return; }
+  /* 3.4.4 banner stays */ // coming back to Home: the banner that was left there stays a full turn before it moves on
+  if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight) { S.heroAway = true; S.heroTimer = setTimeout(nextHero, 3000); return; }
+  if (S.heroAway) { S.heroAway = false; S.heroTimer = setTimeout(nextHero, IS_TV ? 14000 : 9000); return; }
+  if (IS_TV && performance.now() - TV_KEY_AT < 8000) { S.heroTimer = setTimeout(nextHero, 3000); return; }
   showHero(S.heroIdx + 1, 1);
 }
 function showHero(i, dir = 1) {
@@ -2315,7 +2318,7 @@ const Nav = {
     if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open')) { const fa = document.getElementsByClassName('focus-ask')[0], sa = document.getElementsByClassName('sup-ask')[0], ask = fa && sa ? (fa.compareDocumentPosition(sa) & 4 ? fa : sa) : fa || sa; if (ask) return ask; }
     if (!$('#player').hidden && !$('#xray').hidden && $('#xray').contains(document.activeElement)) return $('#xray');
     if (!$('#player').hidden) { const d = $('.drawer.open', $('#player')); return d || (!$('#subMenu').hidden ? $('#subMenu') : !$('#optMenu').hidden ? $('#optMenu') : !$('#dspPop').hidden ? $('#dspPop') : (!$('#pMsg').hidden ? $('#pMsg') : $('#hud'))); }
-    for (const id of ['tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', 'epSheet', 'detail', 'askLayer']) if (!$(`#${id}`).hidden) return $(`#${id}`);
+    for (const id of ['tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
     return $('#app');
   },
   // each candidate is measured once per key press (rects), not once to filter and again to score

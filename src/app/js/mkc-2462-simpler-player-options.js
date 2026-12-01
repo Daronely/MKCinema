@@ -66,12 +66,12 @@
     // Audio
     const a = pane('audio');
     if (a) {
-      const fx = Fx.state();
+      const fx = window.MkNative && MkNative.active ? 'yes' : Fx.state();
       const active = (typeof PxBoost !== 'undefined' && PxBoost.g > 1) || (typeof SoundModes !== 'undefined' && SoundModes.live() && SoundModes.cur().k !== 'original');
       if (fx !== 'yes' && !active) {
         const vol = section(a, /^volume/i);
         if (vol) drop(vol); // the Volume steps, its note, and the Sound mode block that sits inside it
-        drop($$('.snd-h, .snd-modes, .snd-st, .px-boost', a));
+        drop($$('.snd-h, .snd-modes, .snd-st, .px-boost, .eq-box', a));
       }
       // one track: nothing to choose
       const lang = section(a, /^audio language/i);

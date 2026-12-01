@@ -9,7 +9,7 @@ const HOME = 'https://mkcinema.pages.dev/';
 const HOST = 'mkcinema.pages.dev';
 const HOSTS = [HOST, 'app.mkcinema.app'];
 const isAppHost = (h) => HOSTS.indexOf(String(h || '').toLowerCase()) >= 0;
-const VERSION = '1.3.2';
+const VERSION = '1.3.4';
 // Each launch writes its steps to ~/Library/Logs/MKCinema/launch.log, so a start that fails leaves something readable.
 const LOG = $.NSHomeDirectory().js + '/Library/Logs/MKCinema/launch.log';
 $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(LOG.replace(/\/[^/]+$/, ''), true, $(), null);
@@ -72,11 +72,23 @@ function engineStop() {
 }
 
 // Starts mkp2p with these arguments and returns [task, input pipe, the address it printed]. With want, the first
-// line must be exactly that instead of an address.
-function spawnHelper(args, want) {
+// line must be exactly that instead of an address. With Private DNS on, every helper gets the choice in MKC_DNS and
+// looks names up over DNS-over-HTTPS too.
+function spawnHelper(args, want, dnsCfg, errLog) {
   const t = $.NSTask.alloc.init;
   t.launchPath = engineBin;
   t.arguments = $(args);
+  const cfg = dnsCfg || (dnsNow.mode !== 'off' ? dnsNow : null);
+  if (cfg) {
+    const env = $.NSMutableDictionary.dictionaryWithDictionary($.NSProcessInfo.processInfo.environment);
+    env.setObjectForKey($(JSON.stringify(cfg)), $('MKC_DNS'));
+    t.environment = env;
+  }
+  if (errLog) {
+    fm.createFileAtPathContentsAttributes(errLog, $(), $());
+    const h = $.NSFileHandle.fileHandleForWritingAtPath(errLog);
+    if (!h.isNil()) t.standardError = h;
+  }
   const pin = $.NSPipe.pipe, pout = $.NSPipe.pipe;
   t.standardInput = pin;
   t.standardOutput = pout;
@@ -123,6 +135,132 @@ function passStart() {
   return pasBase;
 }
 
+// ---- Private DNS (window.MKDesktop.dns, 1.3.3) ----
+// Settings › Streams & addons › Private DNS. When it is on, the same mkp2p program with -dns runs a small proxy on
+// 127.0.0.1 that looks names up over DNS-over-HTTPS (Cloudflare, Quad9, Google or the person's own address) and then
+// connects straight to the site; HTTPS stays encrypted end to end. This window's web views use it through
+// WKWebsiteDataStore.proxyConfigurations (macOS 14 and later), with failover to a direct connection allowed, so a
+// stopped helper never cuts the app off. The choice is read when the app starts; the page offers a restart.
+const DNS_FILE = $.NSHomeDirectory().js + '/Library/Application Support/MKCinema/dns.json';
+const DNS_MODES = ['off', 'cloudflare', 'quad9', 'google', 'custom'];
+function dnsClean(c) {
+  c = c || {};
+  const mode = DNS_MODES.indexOf(c.mode) >= 0 ? c.mode : 'off';
+  const url = String(c.url || '').trim();
+  if (mode === 'custom' && !(/^https:\/\/[^\s/@]+(\/[^\s]*)?$/i.test(url) && url.length <= 300)) return null;
+  return mode === 'custom' ? { mode, url } : { mode };
+}
+function dnsLoad() {
+  try {
+    const t = $.NSString.stringWithContentsOfFileEncodingError(DNS_FILE, $.NSUTF8StringEncoding, null);
+    return (!t.isNil() && dnsClean(JSON.parse(t.js))) || { mode: 'off' };
+  } catch (e) { return { mode: 'off' }; }
+}
+function dnsSave(c) {
+  const ok = dnsClean(c);
+  if (!ok) throw new Error('Type a DNS-over-HTTPS address starting with https://');
+  fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(DNS_FILE.replace(/\/[^/]+$/, ''), true, $(), null);
+  if (!$(JSON.stringify(ok)).writeToFileAtomicallyEncodingError(DNS_FILE, true, $.NSUTF8StringEncoding, null)) throw new Error('could not save');
+  return ok;
+}
+const dnsCan = hasEngine && $.WKWebsiteDataStore.defaultDataStore.respondsToSelector('setProxyConfigurations:');
+let dnsNow = { mode: 'off' }, dnsTask = null, dnsIn = null;
+// The Network framework calls that build the proxy setting. They are plain C functions reached through
+// ObjC.bindFunction, which can take the whole process down if a call doesn't match this macOS, so dnsProbe first runs
+// the same source in a separate osascript (killed after 8 s); the app only makes the calls itself when that worked.
+// v picks how the C values are handed over (JXA's conversions differ between macOS versions); the probe tries each.
+function nwProxy(port, step, ds, v) {
+  step('bind');
+  ObjC.bindFunction('nw_endpoint_create_host', ['id', ['char *', 'char *']]);
+  ObjC.bindFunction('nw_endpoint_create_url', ['id', ['char *']]);
+  ObjC.bindFunction('nw_endpoint_get_hostname', ['char *', ['id']]);
+  ObjC.bindFunction('nw_endpoint_get_port', ['int', ['id']]);
+  if (v === 0) ObjC.bindFunction('nw_proxy_config_create_http_connect', ['id', ['id', 'id']]);
+  else ObjC.bindFunction('nw_proxy_config_create_http_connect', ['id', ['id', 'void *']]);
+  step('endpoint');
+  const ep = v === 2 ? $.nw_endpoint_create_url('http://127.0.0.1:' + port) : $.nw_endpoint_create_host('127.0.0.1', String(port));
+  if (!ep || (ep.isNil && ep.isNil())) throw new Error('no endpoint');
+  try { step('host ' + $.nw_endpoint_get_hostname(ep) + ' port ' + $.nw_endpoint_get_port(ep)); } catch (e) { step('host ?'); }
+  step('config');
+  const pc = v === 0 ? $.nw_proxy_config_create_http_connect(ep, $()) : $.nw_proxy_config_create_http_connect(ep, null);
+  if (!pc || (pc.isNil && pc.isNil())) throw new Error('no proxy configuration');
+  step('failover');
+  try { ObjC.bindFunction('nw_proxy_config_set_failover_allowed', ['void', ['id', 'bool']]); $.nw_proxy_config_set_failover_allowed(pc, true); } catch (e) { /* no failover setting */ }
+  step('store');
+  ds.proxyConfigurations = $([pc]);
+  step('set');
+}
+// Returns the first way (v) that worked in a separate osascript, or -1.
+function dnsProbe() {
+  for (let v = 0; v < 3; v++) {
+    const code = "ObjC.import('Foundation');ObjC.import('WebKit');function step(x){$.NSFileHandle.fileHandleWithStandardOutput.writeData($(x+'\\n').dataUsingEncoding($.NSUTF8StringEncoding))}"
+      + nwProxy.toString() + ";try{nwProxy(9,step,$.WKWebsiteDataStore.nonPersistentDataStore," + v + ");step('ok')}catch(e){step('error '+e)}";
+    const t = $.NSTask.alloc.init;
+    t.launchPath = '/usr/bin/perl';
+    t.arguments = $(['-e', 'alarm 8; exec @ARGV', '/usr/bin/osascript', '-l', 'JavaScript', '-e', code]);
+    const pout = $.NSPipe.pipe;
+    t.standardOutput = pout;
+    t.launch;
+    const d = pout.fileHandleForReading.readDataToEndOfFile;
+    const out = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding).js.trim().split('\n');
+    logLine('private dns: probe ' + v + ': ' + out.join(' > '));
+    if (out[out.length - 1] === 'ok') return v;
+  }
+  return -1;
+}
+// Starts the proxy and points the web views at it. Returns true when it is in use.
+function dnsStart() {
+  const want = dnsLoad();
+  if (want.mode === 'off' || !dnsCan) { if (want.mode !== 'off') logLine('private dns: needs macOS 14 or later'); return false; }
+  try {
+    const v = dnsProbe();
+    if (v < 0) throw new Error('this Mac refused the proxy setting');
+    let url;
+    [dnsTask, dnsIn, url] = spawnHelper(['-dns'], null, want, LOG.replace(/[^/]+$/, 'dns.log'));
+    nwProxy(/:(\d+)$/.exec(url)[1], function () {}, $.WKWebsiteDataStore.defaultDataStore, v);
+    dnsNow = want;
+    logLine('private dns: on (' + want.mode + ')');
+    return true;
+  } catch (e) {
+    logLine('private dns: not started: ' + (e && e.message || e));
+    if (dnsIn) { try { dnsIn.fileHandleForWriting.closeFile; } catch (x) { /* closed */ } }
+    dnsTask = null; dnsIn = null; dnsNow = { mode: 'off' };
+    return false;
+  }
+}
+function dnsStop() { if (dnsIn) { try { dnsIn.fileHandleForWriting.closeFile; } catch (e) { /* closed */ } } dnsTask = null; dnsIn = null; }
+function dnsState() {
+  const saved = dnsLoad();
+  return { mode: saved.mode, url: saved.url || '', active: dnsNow.mode, needs: 'restart', supported: dnsCan,
+    restart: saved.mode !== dnsNow.mode || (saved.mode === 'custom' && saved.url !== dnsNow.url) };
+}
+// Asks the service for one well-known name, through the helper (-dns-test prints one line of JSON).
+function dnsTest(c) {
+  const cfg = dnsClean(c) || dnsLoad();
+  if (cfg.mode === 'off') return { ok: false, why: 'off' };
+  const t = $.NSTask.alloc.init;
+  t.launchPath = engineBin;
+  t.arguments = $(['-dns-test']);
+  const env = $.NSMutableDictionary.dictionaryWithDictionary($.NSProcessInfo.processInfo.environment);
+  env.setObjectForKey($(JSON.stringify(cfg)), $('MKC_DNS'));
+  t.environment = env;
+  const pout = $.NSPipe.pipe;
+  t.standardOutput = pout;
+  t.launch;
+  const d = pout.fileHandleForReading.readDataToEndOfFile;
+  const line = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding).js.split('\n')[0];
+  try { return JSON.parse(line); } catch (e) { return { ok: false, why: line || 'no answer' }; }
+}
+// Closes this window and opens the app again, so the saved choice applies.
+function dnsRestart() {
+  const bundle = (here.isNil() ? res : here.js).replace(/\/Contents\/Resources\/?$/, '');
+  const t = $.NSTask.alloc.init;
+  t.launchPath = '/bin/sh';
+  t.arguments = $(['-c', 'sleep 1; /usr/bin/open -n "$0"', bundle]);
+  t.launch;
+  app.performSelectorWithObjectAfterDelay('terminate:', $(), 0.2);
+}
+
 // ---- Discord status (window.MKDesktop.setPresence) ----
 // The same mkp2p program with -discord: it shows "Watching" and the title on the person's Discord profile through
 // the Discord app's own local socket, nothing else. Started the first time the page sends a status (only after the
@@ -143,6 +281,7 @@ const bridgeJs = "(function(){if(location.protocol!=='https:'||" + JSON.stringif
   + "function call(c,x){return new Promise(function(a,b){var i=++n,m={id:i,cmd:c};for(var k in x)m[k]=String(x[k]);w[i]=[a,b];h.postMessage(m)})}"
   + "var d={platform:'mac',version:'" + VERSION + "'};"
   + "d.savePlaylist=function(name,text){return call('save-m3u',{name:name,text:text})};"
+  + (dnsCan ? "d.dns={get:function(){return call('dns-get').then(JSON.parse)},set:function(c){return call('dns-set',{json:JSON.stringify(c)}).then(JSON.parse)},test:function(c){return call('dns-test',{json:c?JSON.stringify(c):''}).then(JSON.parse)},restart:function(){return call('dns-restart')}};" : '')
   + (hasEngine ? "d.p2p={start:function(){return call('p2p-start')},stop:function(){return call('p2p-stop')}};d.pass={start:function(){return call('pass-start')}};d.setPresence=function(a){return call('presence',{json:a?JSON.stringify(a):''})};" : '')
   + "window.MKDesktop=d;" + (SELFTEST ? "var pg=function(){setTimeout(function(){call('ping')},1500)};if(document.readyState==='complete')pg();else addEventListener('load',pg,{once:true});" : '') + "})();";
 
@@ -198,6 +337,10 @@ function bridge(msg) {
     } else if (cmd === 'p2p-start') val = engineStart();
     else if (cmd === 'p2p-stop') engineStop();
     else if (cmd === 'pass-start') val = passStart();
+    else if (cmd === 'dns-get') val = JSON.stringify(dnsState());
+    else if (cmd === 'dns-set') { const v = body.objectForKey('json'); dnsSave(JSON.parse(v.isNil() ? '{}' : v.js)); val = JSON.stringify(dnsState()); }
+    else if (cmd === 'dns-test') { const v = body.objectForKey('json'); let c = null; try { c = v.isNil() || !v.js ? null : JSON.parse(v.js); } catch (e) { c = null; } val = JSON.stringify(dnsTest(c)); }
+    else if (cmd === 'dns-restart') { dnsRestart(); val = true; }
     else if (cmd === 'presence') { const v = body.objectForKey('json'); discordSend(v.isNil() ? '' : v.js); val = true; }
     else if (cmd === 'save-m3u') {
       const arg = (k) => { const v = body.objectForKey(k); return v.isNil() ? '' : v.js; };
@@ -237,7 +380,7 @@ ObjC.registerSubclass({
     },
     'applicationWillTerminate:': {
       types: ['void', ['id']],
-      implementation: function () { engineStop(); passStop(); discordStop(); }
+      implementation: function () { engineStop(); passStop(); discordStop(); dnsStop(); }
     },
     // Links that open a new window: MKCinema pages load here, everything else opens in the default browser.
     'webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:': {
@@ -302,6 +445,7 @@ win.minSize = $.NSMakeSize(900, 600);
 win.center;
 win.setFrameAutosaveName('MKCinemaMain');
 
+dnsStart(); // before the first web view, so the very first page load goes through it
 const config = $.WKWebViewConfiguration.alloc.init;
 config.mediaTypesRequiringUserActionForPlayback = 0;
 config.applicationNameForUserAgent = 'Version/17.0 Safari/605.1.15 MKCinemaMac/' + VERSION;

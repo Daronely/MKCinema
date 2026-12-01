@@ -69,9 +69,9 @@ public class MainActivity extends Activity {
         page) open in the app on HOST, where the sign-in and settings live. */
     static final String[] APP_HOSTS = { HOST, "app.mkcinema.app" };
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
-    static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8;
+    static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.17.18";
+    static final String VER = "1.18.3";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -149,12 +149,15 @@ public class MainActivity extends Activity {
         e2e = !tv && Build.VERSION.SDK_INT >= 30 && webViewMajor() >= 144;
         if (e2e) edgeToEdge();
         Iptv.load(this); // 1.10.0: the TV servers the person added (Live TV › Add playlist)
+        PrivateDns.boot(getApplicationContext()); // 1.17.20: Private DNS, before the page's first request
         buildWeb();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (tv) TvWake.listen(this); // 1.18.1: Live TV channel when the TV wakes (only when the person turned it on)
 
         if (b != null) web.restoreState(b);
         else if (debugTest() != null) { web.loadUrl("about:blank"); UnderPlayer.selfTest(this, debugTest()); } // emulator test only
         else web.loadUrl(startUrl(getIntent()));
+        if (b == null) channelLink(getIntent()); // 1.18.1: opened by a channel button or shortcut
     }
 
     /** test builds only (debuggable): the emulator test's film for UnderPlayer.selfTest, or null */
@@ -343,6 +346,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         Uri d = i.getData();
+        if (channelLink(i)) return;
         // an addon Install link while MKCinema is open: hand it to the page (it asks first), no reload
         if (d != null && "stremio".equals(d.getScheme())) { web.evaluateJavascript("window.MKInstall?MKInstall(" + JSONObject.quote(d.toString()) + "):location.replace(" + JSONObject.quote(startUrl(i)) + ")", null); return; }
         // 1.12.0: back from Google sign-in (mkcinema://auth?code=...): the page finishes it, no reload
@@ -350,6 +354,13 @@ public class MainActivity extends Activity {
         // 1.17.0: Resume on the home-screen widget while MKCinema is open: the page plays it, no reload
         if (resumeLink(d)) { callPage("MKResumeLink", "MKResumeLink(" + JSONObject.quote(d.getQueryParameter("v")) + ")", "location.replace(" + JSONObject.quote(startUrl(i)) + ")"); return; }
         if (d != null) web.loadUrl(startUrl(i));
+    }
+    /** 1.18.1: mkcinema://channel?k=KEY&n=NAME from a remote button (button-mapping app) or an app shortcut: the page tunes it */
+    boolean channelLink(Intent i) {
+        Uri d = i == null ? null : i.getData();
+        if (!ChannelLinks.isLink(d)) return false;
+        callPage("MkFeeds", "MkFeeds.Keys.open(" + JSONObject.quote(ChannelLinks.key(d)) + "," + JSONObject.quote(ChannelLinks.name(d)) + ")", null);
+        return true;
     }
     /** 1.17.0: the widget's Resume (mkcinema://resume?v=VIDEO_ID). The page only resumes a title that is in its own Continue watching. */
     static boolean resumeLink(Uri d) {
@@ -588,7 +599,13 @@ public class MainActivity extends Activity {
         return WebChromeClient.FileChooserParams.parseResult(res, data);
     }
 
+    boolean lanGranted() {
+        if (Build.VERSION.SDK_INT >= 33) return checkSelfPermission("android.permission.READ_MEDIA_VIDEO") == PackageManager.PERMISSION_GRANTED;
+        return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] g) {
+        if (req == REQ_LAN) { final boolean ok = lanGranted(); web.evaluateJavascript("window.MKLanPerm&&MKLanPerm(" + ok + ")", null); return; }
         if (req == REQ_NOTIFY) {
             boolean ok = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
             EpisodeAlerts.setEnabled(getApplicationContext(), ok);
@@ -652,6 +669,11 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_MEDIA_REWIND: k = "j"; break;
                 case KeyEvent.KEYCODE_MEDIA_NEXT: k = "n"; break;
                 case KeyEvent.KEYCODE_MENU: k = "o"; break;
+                // 1.18.1: the colour buttons open the Live TV channel the person gave them (Settings › Music and Live TV)
+                case KeyEvent.KEYCODE_PROG_RED: case KeyEvent.KEYCODE_PROG_GREEN: case KeyEvent.KEYCODE_PROG_YELLOW: case KeyEvent.KEYCODE_PROG_BLUE: {
+                    String c = e.getKeyCode() == KeyEvent.KEYCODE_PROG_RED ? "red" : e.getKeyCode() == KeyEvent.KEYCODE_PROG_GREEN ? "green" : e.getKeyCode() == KeyEvent.KEYCODE_PROG_YELLOW ? "yellow" : "blue";
+                    web.evaluateJavascript("window.MkFeeds&&MkFeeds.Keys.press('" + c + "')", null); return true;
+                }
                 case KeyEvent.KEYCODE_SEARCH: case KeyEvent.KEYCODE_VOICE_ASSIST:
                     web.evaluateJavascript("window.MKVoiceSearch?MKVoiceSearch():(window.MKTV&&MKTV.key('/'))", null); return true;
             }
@@ -734,6 +756,28 @@ public class MainActivity extends Activity {
             return Downloads.start(getApplicationContext(), json);
         }
         /** 1.8.0: storage for downloads, [{vol, removable, free, total}]; vol 1+ is a USB drive or SD card */
+        /** 1.18.0: the kind of device this copy of the app runs as, so updates can fetch the APK made for it
+         *  (arm64-v8a or armeabi-v7a; anything else gets the APK with both) */
+        @JavascriptInterface public String abi(String k) {
+            if (!ok(k)) return "";
+            String a = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "";
+            if (!android.os.Process.is64Bit()) a = Build.SUPPORTED_32_BIT_ABIS.length > 0 ? Build.SUPPORTED_32_BIT_ABIS[0] : "";
+            return a;
+        }
+        /** 1.18.0 Your own files: SMB and NFS shares and USB drives through the helper (Lan.java) */
+        @JavascriptInterface public String lanStart(String k) { return ok(k) ? Lan.start(getApplicationContext()) : "error: not allowed here"; }
+        @JavascriptInterface public void lanStop(String k) { if (ok(k)) Lan.stop(); }
+        @JavascriptInterface public boolean lanAvailable(String k) { return ok(k) && Lan.available(getApplicationContext()); }
+        @JavascriptInterface public String lanVolumes(String k) { return ok(k) ? Lan.volumes(getApplicationContext()) : "[]"; }
+        @JavascriptInterface public String lanResolve(String k, String host) { return ok(k) ? Lan.resolve(host) : ""; }
+        /** whether the app may read films and music on the device's drives; lanAsk asks once and answers MKLanPerm(ok) */
+        @JavascriptInterface public boolean lanPerm(String k) { return ok(k) && lanGranted(); }
+        @JavascriptInterface public void lanAsk(String k) {
+            if (!ok(k)) return;
+            if (lanGranted()) { runOnUiThread(() -> web.evaluateJavascript("window.MKLanPerm&&MKLanPerm(true)", null)); return; }
+            runOnUiThread(() -> requestPermissions(Build.VERSION.SDK_INT >= 33 ? new String[]{"android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_AUDIO"}
+                : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_LAN));
+        }
         @JavascriptInterface public String dlSpace(String k) { return ok(k) ? Downloads.space(getApplicationContext()) : "[]"; }
         /** 1.8.0: Slow internet mode: the TV player keeps minutes of the film ready instead of seconds */
         @JavascriptInterface public boolean setSlow(String k, boolean on) {
@@ -785,6 +829,8 @@ public class MainActivity extends Activity {
             if (!ok(k) || json == null || json.length() > 20000) return -1;
             return Iptv.set(getApplicationContext(), json);
         }
+        /** 1.17.20: the headers the app sends for the person's TV servers when the page asks (Stalker portals, see Iptv.HDR_OK) */
+        @JavascriptInterface public String iptvHeaders(String k) { return ok(k) ? android.text.TextUtils.join(",", Iptv.HDR_OK) : ""; }
         /** 1.11.0 live TV recording (RecService): {url, headers, name, channel, stopAt, catchup, meta} → id or "error: ..." */
         @JavascriptInterface public String recStart(String k, String json) {
             if (!ok(k) || json == null || json.length() > 20000) return "error: not allowed here";
@@ -795,6 +841,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean recPlan(String k, String json) { return ok(k) && json != null && json.length() < 20000 && RecService.plan(getApplicationContext(), json); }
         @JavascriptInterface public boolean recUnplan(String k, String id) { return ok(k) && id != null && RecService.unplan(getApplicationContext(), id); }
         // 1.17.19: what the HDMI connection says it takes, for Settings > Sound to a receiver
+        // 1.17.20 Private DNS (PrivateDns): the saved choice and what is running, change it (applies at once), check the service
+        @JavascriptInterface public String dnsGet(String k) { return ok(k) ? PrivateDns.state(getApplicationContext()) : "{}"; }
+        @JavascriptInterface public String dnsSet(String k, String json) { return ok(k) && json != null && json.length() < 1000 ? PrivateDns.set(getApplicationContext(), json) : "error: not allowed here"; }
+        @JavascriptInterface public String dnsTest(String k, String json) { return ok(k) && (json == null || json.length() < 1000) ? PrivateDns.test(getApplicationContext(), json) : "{}"; }
+        /** 1.18.1: Live TV channel when the TV wakes (TVs only): {on, name} in, state out */
+        /** 1.18.1: the channels that have buttons, for shortcuts outside the app ([{k, n, b}]) */
+        @JavascriptInterface public void chSync(String k, String json) { if (ok(k) && json != null && json.length() < 30000) { final android.content.Context c = getApplicationContext(); new Thread(() -> ChannelLinks.sync(c, json)).start(); } }
+        /** 1.18.1: channel buttons from anywhere (KeyService): state, Android's accessibility settings, and "press the button now" */
+        @JavascriptInterface public String keySvc(String k) { if (!ok(k)) return "{}"; try { return new JSONObject().put("on", KeyService.enabled(getApplicationContext())).put("live", KeyService.live != null).put("tv", tv).toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public boolean keyPerm(String k) {
+            if (!ok(k)) return false;
+            for (String a : new String[] { android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS, android.provider.Settings.ACTION_SETTINGS }) {
+                try { Intent i = new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); if (i.resolveActivity(getPackageManager()) == null) continue; startActivity(i); return true; } catch (Exception ignored) { }
+            }
+            return false;
+        }
+        @JavascriptInterface public boolean keyLearn(String k) { return ok(k) && KeyService.learn(); }
+        @JavascriptInterface public String wakeGet(String k) { return ok(k) && tv ? TvWake.state(getApplicationContext(), tv) : "{}"; }
+        @JavascriptInterface public String wakeSet(String k, String json) { return ok(k) && tv && json != null && json.length() < 1000 ? TvWake.set(getApplicationContext(), json, tv) : "{}"; }
+        @JavascriptInterface public boolean wakePerm(String k) { return ok(k) && tv && TvWake.askPermission(MainActivity.this); }
         @JavascriptInterface public String audioCaps(String k) { return ok(k) ? AudioOut.caps(getApplicationContext()).toString() : "{}"; }
         /** 1.17.19: how the app closed by itself since the page last asked (see Crashes), as a JSON list of short keys */
         @JavascriptInterface public String exits(String k) { return ok(k) ? Crashes.take(getApplicationContext()) : "[]"; }
@@ -917,9 +983,11 @@ public class MainActivity extends Activity {
     /** Every MKAndroid method, for BRIDGE_JS */
     static final String[] BRIDGE_METHODS = { "voice", "voiceStop", "version", "fps", "watchNext", "watchNextRemove", "p2pStart", "p2pStop",
         "p2pAvailable", "dlStart", "dlSpace", "setSlow", "epEnable", "epOn", "epSync", "dlList", "dlRemove", "dlPlay", "pipState", "pip", "play",
-        "setEngine", "update", "youtube", "exit", "iptvHosts", "recStart", "recStop", "recPlan", "recUnplan",
+        "setEngine", "update", "youtube", "exit", "iptvHosts", "iptvHeaders", "recStart", "recStop", "recPlan", "recUnplan",
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
-        "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps", "exits" };
+        "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
+        "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
+        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);
@@ -1307,6 +1375,8 @@ public class MainActivity extends Activity {
         if (!(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) web.onPause();
         CookieManager.getInstance().flush();
     }
-    @Override protected void onResume() { super.onResume(); resumed = true; later.removeCallbacks(autoInstall); if (UpdateResult.ask) { UpdateResult.ask = false; js("window.MkAutoUpd&&MkAutoUpd.ask()"); } web.onResume(); if (webDead) reloadWeb(); if (wasPip && !(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) wasPip = false; }
-    @Override protected void onDestroy() { if (liveAct == this) liveAct = null; if (isFinishing()) new Thread(() -> P2P.stop(getApplicationContext())).start(); if (recognizer != null) recognizer.destroy(); if (under != null) under.release(); if (web != null) { ((ViewGroup) web.getParent()).removeView(web); web.destroy(); } super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; later.removeCallbacks(autoInstall); if (UpdateResult.ask) { UpdateResult.ask = false; js("window.MkAutoUpd&&MkAutoUpd.ask()"); } web.onResume(); if (webDead) reloadWeb(); if (tv && TvWake.take()) wakeTune(); js("window.MkFeeds&&MkFeeds.Keys.svc&&MkFeeds.Keys.svc()"); if (wasPip && !(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode())) wasPip = false; }
+    /** 1.18.1: the page tunes the person's wake channel (it closes Ambient Mode first and skips kids' seats) */
+    void wakeTune() { callPage("MkFeeds", "MkFeeds.Wake.play('the TV waking up')", null); }
+    @Override protected void onDestroy() { if (liveAct == this) liveAct = null; if (isFinishing()) new Thread(() -> { P2P.stop(getApplicationContext()); Lan.stop(); }).start(); if (recognizer != null) recognizer.destroy(); if (under != null) under.release(); if (web != null) { ((ViewGroup) web.getParent()).removeView(web); web.destroy(); } super.onDestroy(); }
 }

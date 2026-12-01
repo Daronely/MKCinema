@@ -37,11 +37,18 @@ import java.util.Set;
  * served), and scripts from them (the page's Content-Security-Policy only runs MKCinema's own scripts). What the person
  * accepts by adding a plain-http service: someone on the network could change the channel list or guide they see,
  * exactly as in any TV app that talks to that service.
+ *
+ * 1.17.20: Stalker (MAG) portals only answer a set-top box: a MAC address cookie, a box name and a token header, which
+ * no web page may send. The page adds them as one last query parameter (mkc_h, base64url JSON); for the person's own
+ * TV servers only, the app takes it off the address and sends those few headers itself (see HDR_OK).
  */
 final class Iptv {
     private Iptv() { }
 
     static final int MAX_HOSTS = 32, MAX_SEEN = 96;
+    /** the request headers the page may ask for through mkc_h, nothing else */
+    static final String[] HDR_OK = { "User-Agent", "X-User-Agent", "Cookie", "Authorization", "Referer" };
+    static final java.util.regex.Pattern HDR_PARAM = java.util.regex.Pattern.compile("[?&]mkc_h=([A-Za-z0-9_-]{0,8000})$");
     /** hosts the person added (kept across launches) */
     static volatile Set<String> mine = Collections.emptySet();
     /** hosts those servers sent us to during this run (redirects, HLS segment hosts) */
@@ -122,11 +129,31 @@ final class Iptv {
             if (range != null || accept.startsWith("image/") || accept.startsWith("video/") || accept.startsWith("audio/")) return null;
             // only MKCinema's own page gets the answer
             if (from != null && !MainActivity.APP_ORIGINS.contains(from)) return null;
-            return fetch(u.toString(), ua, from != null ? from : origin);
+            String at = u.toString();
+            Map<String, String> extra = null;
+            java.util.regex.Matcher m = HDR_PARAM.matcher(at);
+            if (m.find()) { extra = headers(m.group(1)); at = at.substring(0, m.start()); }
+            return fetch(at, ua, from != null ? from : origin, extra);
         } catch (Exception e) { return null; }
     }
 
-    static WebResourceResponse fetch(String url, String ua, String allowOrigin) throws IOException {
+    /** mkc_h: base64url JSON {"Cookie": "mac=…", …}; only HDR_OK names, single-line values up to 1024 characters */
+    static Map<String, String> headers(String b64) {
+        Map<String, String> out = new HashMap<>();
+        try {
+            String j = new String(android.util.Base64.decode(b64, android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP), StandardCharsets.UTF_8);
+            org.json.JSONObject o = new org.json.JSONObject(j);
+            for (String k : HDR_OK) {
+                String v = o.optString(k, "");
+                if (!v.isEmpty() && v.length() <= 1024 && v.indexOf('\r') < 0 && v.indexOf('\n') < 0 && v.indexOf('\0') < 0) out.put(k, v);
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static WebResourceResponse fetch(String url, String ua, String allowOrigin) throws IOException { return fetch(url, ua, allowOrigin, null); }
+
+    static WebResourceResponse fetch(String url, String ua, String allowOrigin, Map<String, String> extra) throws IOException {
         HttpURLConnection c = null;
         String at = url;
         for (int hop = 0; hop < 6; hop++) {
@@ -136,6 +163,8 @@ final class Iptv {
             c.setUseCaches(false);
             if (ua != null) c.setRequestProperty("User-Agent", ua);
             c.setRequestProperty("Accept", "*/*");
+            // the portal's own host only: a redirect elsewhere does not get its MAC cookie or token
+            if (extra != null && hop == 0) for (Map.Entry<String, String> e : extra.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
             int code = c.getResponseCode();
             if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
                 String next = new URL(new URL(at), c.getHeaderField("Location")).toString();

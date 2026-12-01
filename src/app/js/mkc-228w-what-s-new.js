@@ -8,6 +8,51 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.5.4', date: '2026-11-30', items: [
+    ['better', 'Faster, clearer Settings', 'What’s new opens instantly, more of MKCinema in your language, smarter picture framing on phones, and Screen mirroring from a computer browser. The Home banner also fits short laptop windows.'],
+  ] },
+  { v: '3.5.2', date: '2026-11-30', items: [
+    ['better', 'Cleaner source and addon lists', 'Each source now shows its quality badges on one line, the title on the next and one line of details, in the badge order you chose in Settings › Badges. Hold a source (or press ⋯) for every detail and its actions. Addons show what they give at a glance.'],
+  ] },
+  { v: '3.5.1', date: '2026-11-30', items: [
+    ['better', 'Live TV buttons anywhere on the TV', 'On Android TV, Google TV and Fire TV, turn on Buttons work everywhere on the TV, and your channel buttons open MKCinema on that channel from any screen. Needs Android app 1.18.1.'],
+    ['new', 'FSR upscaling', 'AMD FidelityFX Super Resolution sharpens and upscales live-action films on bigger screens (Picture › Picture upscaling › FSR).'],
+    ['better', 'Steadier remote on Add your streams', 'When a title has nothing to watch yet, the remote now stays on the Add streams button.'],
+  ] },
+  { v: '3.5.0', date: '2026-11-30', items: [
+    ['new', 'Your files', 'Play films and shows from your own NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. MKCinema finds every film and episode, adds posters, puts your copy first in the sources and shows them in two Home rows. 4K and HDR play in MKCinema\'s own player. Needs Android app 1.18.0.'],
+    ['new', 'News and channels on Home', 'Turn on a news ticker with the feeds you choose, a Headlines row, and a row of the newest videos from your YouTube channels (add them by name or bring all your subscriptions).'],
+    ['new', 'More from Ambient Mode', 'Ambient Mode can now show popular films and series with their summary and rating, and play your favorite Live TV channel when you press OK, or when the TV wakes up.'],
+    ['new', 'Live TV buttons', 'Put your Live TV channels on remote buttons: number and color buttons jump straight to a channel.'],
+    ['new', 'Picture and sound, your way', 'An equalizer with six presets and ten bands in the player\'s Sound menu, Anime upscaling for sharper lines on big screens, and smoother gradients and Vibrance for less banding and livelier color. In the Windows and Android apps: Smooth motion and an HDR look for normal screens.'],
+    ['better', 'Addon diagnostics and more source rules', 'See how fast and dependable each addon is for you. Source rules now let you set the addon order, switch off sources from one addon, prefer words, avoid video formats and limit sources per addon.'],
+    ['better', 'Smaller Android updates', 'The app now downloads only the part your device needs, about half the size.'],
+  ] },
+  { v: '3.4.0', date: '2026-11-30', items: [
+    ['new', 'True Minimalist mode', 'A calm Home screen with one big card per group: services, networks, universes, studios, decades and more. Slide left or right, pick a group, then a service or studio. Add a clock in your own style, color and size, and the weather if you like. Turn it on in Settings › Appearance.'],
+    ['new', 'A simpler start', 'New devices now start with three short screens, including a choice between the usual Home screen and True Minimalist mode. Skip now sits next to Next, where you can reach it.'],
+    ['new', 'Badges, your way', 'A new Badges page in Settings lets you choose which labels show on sources, in the player and on posters (4K, Dolby Vision, Atmos, 7.1, Remux, IMAX and more), arrange them, hide single ones, and pick their colors, shape and size. The player now shows what is really playing, including the audio language.'],
+    ['better', 'Trailers start straight away', 'The best official trailer plays at once, in your language when there is one, and if one will not play the next one starts by itself.'],
+    ['new', 'MAC portals in Live TV', 'Add your portal address and MAC address to watch your channels, guide, films and series. In the MKCinema app for Android, Android TV, Fire TV, Windows and Mac (Android 1.17.20, Windows 1.6.5, Mac 1.3.3).'],
+    ['new', 'Private DNS', 'The app can look up addons, services and video hosts over encrypted DNS (Cloudflare, Quad9, Google or your own), so your internet provider can\'t read or change those lookups. Settings › Streams & addons, in the Android, Windows and Mac apps.'],
+  ] },
+  { v: '3.3.3', date: '2026-11-30', items: [
+    ['better', 'Pictures show the people', 'On phones, title and banner pictures now center on the people in the shot instead of the empty side.'],
+    ['better', 'Clock in the TV player', 'The clock on screen now shows in the TV player too, with Android TV app 1.17.19.'],
+    ['better', 'Sound to a receiver on Windows', 'Dolby Atmos, TrueHD and DTS-HD can now go to your receiver untouched in the Windows app too.'],
+  ] },
+  { v: '3.3.2', date: '2026-11-30', items: [
+    ['better', 'Steadier Home banner', 'Titles on the Home banner now change with a soft fade, and new films get a clear New badge.'],
+    ['better', 'Layout Studio banners fit the new look', 'In Layout Studio, the short banner is now truly shorter, and when you turn the banner off, Home starts below the top menu.'],
+    ['better', 'Clearer help when a title has nothing to watch yet', 'Instead of a quick message, a panel now says why and helps you add your streams or try again.'],
+  ] },
+  { v: '3.3.1', date: '2026-11-30', items: [
+    ['better', 'More ratings for every title', 'The TMDB rating now shows next to IMDb and Rotten Tomatoes for everyone, with no account or key needed.'],
+  ] },
+  { v: '3.3.0', date: '2026-11-29', items: [
+    ['new', 'A new look on every screen', 'Full-screen title pages with ratings, photos of the actors and the best stream found, a cleaner top menu, and on TVs one gold highlight that the page follows. The looks have new names: Marquee, Late Show, Front Row, Nitrate, Director\'s Cut and Cel. Your choice carries over.'],
+    ['better', 'Clearer wording in every language', 'Buttons and menus now read the way video apps say them.'],
+  ] },
   { v: '3.2.3', date: '2026-11-29', items: [
     ['better', 'Smoother playback', 'When a source can\'t start, MKCinema now explains why and keeps everything inside the app.'],
   ] },
@@ -1077,11 +1122,13 @@ const WhatsNew = {
   section() {
     return { id: 'whatsnew', icon: 'sparkles', label: 'What’s new', intro: `You’re on MKCinema ${APP_VERSION}. Every update in the last few days, newest first. The full history is in CHANGELOG.md on GitHub.`, rows: () => [
       { key: 'wnCard', label: 'Show what’s new after an update', help: 'One card, once per update, the first time MKCinema opens on the new version.', type: 'toggle', get: () => !Store.raw.get(this.OFF, false), set: (v) => Store.raw.set(this.OFF, !v) },
-      { html: () => `<div class="wn-all">${this.list(RELEASES.filter((r) => !this.newer(r.v, APP_VERSION)))}</div>` },
+      { html: () => { /* 3.5.4 newest first, older on request */ const all = RELEASES.filter((r) => !this.newer(r.v, APP_VERSION)); this.rest = all.slice(12); return `<div class="wn-all">${this.list(all.slice(0, 12))}</div>${this.rest.length ? '<div class="inrow wn-more"><button class="btn btn-ghost btn-sm" type="button" data-nav data-wn-more><i data-lucide="history"></i>Older updates</button></div>' : ''}`; } },
       { html: () => '<p class="tour-note"><a class="u" href="https://github.com/itbelikethatbruh/MKCinema/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full changelog on GitHub</a> · <a class="u" href="https://github.com/itbelikethatbruh/mkcinema/issues/new/choose" target="_blank" rel="noopener">Report a problem</a></p>' },
     ] };
   },
+  more(btn) { const box = btn.closest('.set-body, #setBody, body').querySelector('.wn-all'); const next = (this.rest || []).splice(0, 25); if (box && next.length) { box.insertAdjacentHTML('beforeend', this.list(next)); icons(); } if (!(this.rest || []).length) { const w = btn.closest('.wn-more'); const f = w && w.nextElementSibling && w.nextElementSibling.querySelector('a, button'); if (IS_TV && f && typeof Nav !== 'undefined') Nav.focus(f, true); (w || btn).remove(); } },
   init() {
+    if (!this.moreOn) { this.moreOn = true; document.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('[data-wn-more]'); if (m) { e.preventDefault(); this.more(m); } }); }
     if (!SECTIONS.some((s) => s.id === 'whatsnew')) {
       const at = SECTIONS.findIndex((s) => s.id === 'about');
       SECTIONS.splice(at < 0 ? SECTIONS.length : at, 0, this.section());

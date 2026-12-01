@@ -1,0 +1,2 @@
+/* 3.2.5: the small line under Play (Best stream) ran past the button edge on phones in long languages */
+@media (max-width:600px){html:not(.tv):not(.pv) .cta .sp-l{min-width:0;overflow:hidden}html:not(.tv):not(.pv) .cta .sp-l small{font-size:calc(10px * var(--ts,1));letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html:not(.tv):not(.pv) #heroPlay.cta{padding-right:10px!important}}

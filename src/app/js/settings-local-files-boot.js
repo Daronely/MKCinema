@@ -231,7 +231,7 @@ const SECTIONS = [
     { key: 'tourAgain', label: 'Walkthrough', help: 'The quick tour of what MKCinema offers.', type: 'button', text: 'Replay walkthrough', icon: 'map', run: () => { closeLayer('settings'); openTour(0); } },
     { key: 'clearTaste', label: 'Reset my taste', type: 'button', text: 'Clear favorites', icon: 'trash-2', danger: true, run: () => { Taste.clear(); Recs.cache = null; renderSettings(); toast('Favorites cleared'); } },
   ], bind: () => { const b = $('#set-qp'); if (b) b.onclick = () => { closeLayer('settings'); openQuickPick(); }; } },
-  { id: 'appearance', icon: 'palette', label: 'Appearance', intro: 'Four looks, all dark and quiet so nothing competes with the poster art. Your choice syncs to your account.', bind: () => $$('#setBody [data-look]').forEach((b) => b.addEventListener('click', () => { setCfg('look', b.dataset.look); $$('#setBody [data-look]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); })), rows: () => [
+  { id: 'appearance', icon: 'palette', label: 'Appearance', intro: 'Six looks, all dark so nothing competes with the poster art. Cel is in early access. Your choice syncs to your account.', bind: () => $$('#setBody [data-look]').forEach((b) => b.addEventListener('click', () => { setCfg('look', b.dataset.look); $$('#setBody [data-look]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); })), rows: () => [
     { html: lookHTML },
     { key: 'contrast', label: 'Text contrast', help: 'High makes every label and description brighter and a touch bolder, for bright rooms and small screens.', type: 'seg', options: [['standard', 'Standard'], ['high', 'High']] },
     { group: 'Posters' },
@@ -301,6 +301,7 @@ const SECTIONS = [
     { key: 'timeout', label: 'Addon timeout', help: 'How long to wait for each addon before giving up.', type: 'range', min: 5, max: 40, step: 1, fmt: (v) => `${v}s` },
     { key: 'proxy', label: 'MKCinema proxy URL', help: 'Used for streams that need custom headers, and to relay trailers when MKCinema is opened as a file.', type: 'text', get: () => S.proxy, set: (v) => { S.proxy = v.replace(/\/+$/, ''); Store.set('proxy', S.proxy); proxyCheck.t = 0; toast('Proxy URL saved', 'ok'); } },
     { key: 'alwaysProxy', label: 'Route every stream through the proxy', help: 'Fixes hosts that block browser playback, at the cost of your own bandwidth.', type: 'toggle' },
+    ...(window.MkDns ? MkDns.rows() : []),   // 3.4.2 Private DNS (apps only; SetTidy puts it after Proxy)
     { key: 'manage', label: 'Installed addons', type: 'button', text: 'Manage addons', icon: 'puzzle', run: () => { closeLayer('settings'); $('#openAddons').click(); } },
   ] },
   { id: 'debrid', icon: 'zap', label: 'Debrid', intro: 'Use your own debrid account to play torrent results instantly. Signed in, your keys travel with your account, locked with your password, so they load on every device you sign in on. They are never in setup codes unless you tick that box, never shared, and only ever sent to that service (or through your own MKCinema server if your browser blocks the service).', rows: () => [

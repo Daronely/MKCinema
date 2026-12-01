@@ -144,7 +144,7 @@ func (p *nativePlayer) client() (*mpv.Client, error) {
 		p.loadErr = err
 		return nil, err
 	}
-	cl, err := mpv.New(p.video, [][2]string{
+	opts := [][2]string{
 		// nothing from the PC's own mpv setup, scripts or web-video helpers; keys and mouse belong to the page
 		{"config", "no"}, {"load-scripts", "no"}, {"ytdl", "no"}, {"osc", "no"}, {"osd-level", "0"},
 		{"input-default-bindings", "no"}, {"input-vo-keyboard", "no"}, {"input-cursor", "no"}, {"cursor-autohide", "no"},
@@ -159,7 +159,11 @@ func (p *nativePlayer) client() (*mpv.Client, error) {
 		{"volume-max", "200"}, {"audio-file-auto", "no"}, {"sub-auto", "no"}, {"sub-font-size", "52"},
 		{"sub-border-size", "2.5"}, {"sub-shadow-offset", "1"}, {"sub-ass-override", "scale"},
 		{"screenshot-directory", filepath.Join(dataDir, "stills")},
-	})
+	}
+	if u := dnsPlayerProxy(); u != "" { // 1.6.5 Private DNS: FFmpeg sends http and https (CONNECT) through it
+		opts = append(opts, [2]string{"http-proxy", u})
+	}
+	cl, err := mpv.New(p.video, opts)
 	if err != nil {
 		p.loadErr = err
 		return nil, err
@@ -237,7 +241,7 @@ func mkPlayer(c, arg string) (string, error) {
 	switch c {
 	case "probe": // can this PC play natively? Loads libmpv once.
 		_, err := np.client()
-		b, _ := json.Marshal(map[string]any{"ok": err == nil, "api": mpv.Version(), "err": errString(err), "up": err == nil, "vsr": mpv.VSR})
+		b, _ := json.Marshal(map[string]any{"ok": err == nil, "api": mpv.Version(), "err": errString(err), "up": err == nil, "vsr": mpv.VSR, "spdif": true, "fx": 2})
 		return string(b), nil
 	case "show":
 		np.show(arg != "0")

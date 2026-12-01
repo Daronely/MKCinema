@@ -1,0 +1,83 @@
+
+/* 3.5.3 clean sources and addons */
+/* ---- source rows ---- */
+.stream.mk-cs{grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:13px 14px 13px 16px;align-items:center}
+.stream.mk-cs .s-main{display:flex;flex-direction:column;gap:7px;min-width:0}
+.stream.mk-cs .cs-top{display:flex;align-items:center;gap:8px;min-width:0}
+.stream.mk-cs .cs-pills{display:flex;flex-wrap:nowrap;gap:6px;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+.stream.mk-cs .s-best{flex:none;margin:0;font-size:calc(10.5px * var(--ts,1));letter-spacing:.14em}
+.stream.mk-cs .t1{margin:0;font-size:calc(15px * var(--ts,1));line-height:1.35;font-weight:650;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.stream.mk-cs .s-meta{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:calc(12.5px * var(--ts,1));line-height:1.4}
+.stream.mk-cs .s-meta>span{display:inline}
+.stream.mk-cs .cs-meta{display:flex;align-items:baseline;min-width:0;white-space:nowrap;font-size:calc(12.5px * var(--ts,1));line-height:1.4;color:var(--na9a9b2,#a9a9b2)}
+.stream.mk-cs .cs-meta>.cs-st,.stream.mk-cs .cs-meta>.cs-p2p{flex:none}
+.stream.mk-cs .cs-meta>*+*::before{content:"·";margin:0 7px;color:var(--n5f5f66,#5f5f66)}
+.stream.mk-cs .cs-meta>.s-meta{flex:1 1 auto;min-width:0}
+.stream.mk-cs .s-meta>span+span::before{margin:0 7px}
+.stream.mk-cs .s-why,.stream.mk-cs .s-also,.stream.mk-cs .t2{margin:0;font-size:calc(12px * var(--ts,1));line-height:1.4;color:var(--n8d8d95,#8d8d95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;-webkit-line-clamp:unset}
+.stream.mk-cs .t2.s-full{white-space:pre-line;overflow:visible}
+.stream.mk-cs .cs-st{font:inherit;padding:0;border:0;background:none}
+.stream.mk-cs .cs-st.ok{color:var(--n7fd1a0,#7fd1a0)}
+.stream.mk-cs .cs-st.ok::after{content:none}
+.stream.mk-cs .cs-st.wait{color:var(--nf0c27a,#f0c27a)}
+.stream.mk-cs .cs-p2p{font:inherit;padding:0;border:0;background:none;color:inherit}
+.stream.mk-cs .cs-warn{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:calc(12px * var(--ts,1));color:var(--nf0c27a,#f0c27a)}
+.stream.mk-cs .cs-warn .cs-w{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;font:inherit;color:inherit}
+.stream.mk-cs .cs-warn .cs-w svg{width:13px;height:13px}
+.stream.mk-cs .cs-side{display:flex;align-items:center;gap:8px;flex:none}
+.stream.mk-cs .cs-side .s-more{margin:0;width:34px;height:34px;border-color:transparent}
+.stream.mk-cs .cs-side .s-more svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.stream.mk-cs .go{width:40px;height:40px}
+.stream.mk-cs .go svg{width:17px;height:17px}
+.stream.mk-cs.best{border-color:rgba(var(--ne3dcc9-c,227,220,201),.32)}
+/* the badges: one clean outlined look, like the player (unless a colour set or shape is picked in Settings › Badges) */
+html:not([data-bdg]):not([data-bdgf]) .stream.mk-cs .cs-pills .tb,html[data-bdg="classic"]:not([data-bdgf]) .stream.mk-cs .cs-pills .tb{display:inline-flex;align-items:center;gap:5px;flex:none;height:calc(24px * var(--ts,1));padding:0 9px;border:1.5px solid rgba(var(--kffffff-c,255,255,255),.42);border-radius:7px;background:transparent;color:var(--nf4f4f6,#f4f4f6);font-family:var(--f-body);font-size:calc(12px * var(--ts,1));font-weight:650;letter-spacing:.01em;line-height:1;white-space:nowrap;box-shadow:none;text-shadow:none}
+html:not([data-bdg]):not([data-bdgf]) .stream.mk-cs .cs-pills .tb.bx-hero,html[data-bdg="classic"]:not([data-bdgf]) .stream.mk-cs .cs-pills .tb.bx-hero,html:not([data-bdg]):not([data-bdgf]) .stream.mk-cs .cs-pills .tb.k4,html[data-bdg="classic"]:not([data-bdgf]) .stream.mk-cs .cs-pills .tb.k4{border-color:rgba(var(--kffffff-c,255,255,255),.85)}
+html:not([data-bdg]):not([data-bdgf]) .stream.mk-cs .cs-pills .tb.trl,html:not([data-bdg]):not([data-bdgf]) .stream.mk-cs .cs-pills .tb.mk-tag{color:var(--na9a9b2,#a9a9b2);border-color:rgba(var(--kffffff-c,255,255,255),.22)}
+.stream.mk-cs .cs-pills .tb{flex:none;white-space:nowrap}
+.stream.mk-cs .cs-pills .tb .cs-ic,.stream.mk-cs .cs-pills .tb svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html[data-bdgz="s"] .stream.mk-cs .cs-pills .tb{height:calc(21px * var(--ts,1));font-size:calc(11px * var(--ts,1));padding:0 7px}
+html[data-bdgz="l"] .stream.mk-cs .cs-pills .tb{height:calc(28px * var(--ts,1));font-size:calc(13.5px * var(--ts,1));padding:0 11px}
+html.bdg-bold .stream.mk-cs .cs-pills .tb{font-weight:800}
+body.src-nobadge .stream.mk-cs .cs-pills{display:none}
+body.src-compact .stream.mk-cs .s-meta,body.src-compact .stream.mk-cs .t2{display:none}
+/* TVs keep the filters wrapping (the remote reaches every chip), a little tighter so the sources start higher */
+html.tv #dStreams>.chips{row-gap:8px!important;gap:8px}
+html.tv #dStreams>.chips .chip{padding-top:6px;padding-bottom:6px}
+/* TV: a little more room for the highlight, the same layout */
+html.tv .stream.mk-cs{padding:14px 16px 14px 18px}
+html.tv .stream.mk-cs .go{width:44px;height:44px}
+/* ---- the hold / right-click menu as a sheet ---- */
+.lp-menu.cs-sheet{min-width:300px;max-width:min(440px,calc(100vw - 16px));padding:8px}
+.lp-menu.cs-sheet .cs-head{padding:10px 12px 12px;margin-bottom:4px;border-bottom:1px solid var(--line-soft,rgba(var(--kffffff-c,255,255,255),.08));display:grid;gap:9px}
+.lp-menu.cs-sheet .cs-name{font-size:calc(16px * var(--ts,1));font-weight:650;line-height:1.35;color:var(--ink,#fff);overflow-wrap:anywhere}
+.lp-menu.cs-sheet .cs-pills{display:flex;flex-wrap:wrap;gap:6px}
+.lp-menu.cs-sheet .cs-pills .tb{font-family:var(--f-body);display:inline-flex;align-items:center;gap:5px;height:calc(24px * var(--ts,1));padding:0 9px;border:1.5px solid rgba(var(--kffffff-c,255,255,255),.42);border-radius:7px;background:transparent;color:var(--nf4f4f6,#f4f4f6);font-size:calc(12px * var(--ts,1));font-weight:650;line-height:1;white-space:nowrap}
+.lp-menu.cs-sheet .cs-pills .tb svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lp-menu.cs-sheet .cs-lines{white-space:pre-line;font-size:calc(13px * var(--ts,1));line-height:1.5;color:var(--mute,#9a9aa0);overflow-wrap:anywhere}
+.lp-menu.cs-sheet>button{font-size:calc(15px * var(--ts,1));gap:14px;padding:11px 12px}
+.lp-menu.cs-sheet>button svg{width:18px;height:18px;flex:none;padding:8px;box-sizing:content-box;border-radius:10px;background:rgba(var(--kffffff-c,255,255,255),.07)}
+.lp-menu.cs-sheet.cs-bottom{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;max-width:none;min-width:0;border-radius:22px;padding:6px 10px 10px;transform:translateY(24px);max-height:82vh;overflow:auto;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 -10px 40px rgba(0,0,0,.5)}
+.lp-menu.cs-sheet.cs-bottom.on{transform:none}
+.lp-menu.cs-sheet .cs-grab{width:40px;height:4px;border-radius:2px;margin:6px auto 4px;background:rgba(var(--kffffff-c,255,255,255),.22)}
+/* ---- addons ---- */
+#addonList .addon.mk-ca{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo body sw" "logo tools tools";align-items:start;gap:4px 14px;padding:14px 14px 10px 14px}
+#addonList .addon.mk-ca>.logo,#addonList .addon.mk-ca>[data-logo-alt]{grid-area:logo;width:44px;height:44px;border-radius:12px;font-size:13px;align-self:start}
+#addonList .addon.mk-ca .ca-body{grid-area:body;min-width:0;display:grid;gap:5px}
+#addonList .addon.mk-ca .ca-body h4{margin:0;font-size:calc(15.5px * var(--ts,1));font-weight:650;line-height:1.3;display:flex;align-items:baseline;gap:8px;min-width:0}
+#addonList .addon.mk-ca .ca-ver{font-size:calc(12px * var(--ts,1));font-weight:500;color:var(--mute,#9a9aa0);font-variant-numeric:tabular-nums;white-space:nowrap}
+#addonList .addon.mk-ca .ca-body p{margin:0;font-size:calc(13px * var(--ts,1));line-height:1.45;color:var(--na9a9b2,#a9a9b2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#addonList .addon.mk-ca .ca-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+#addonList .addon.mk-ca .ca-pills>span{display:inline-flex;align-items:center;height:calc(22px * var(--ts,1));padding:0 8px;border:1.5px solid rgba(var(--kffffff-c,255,255,255),.3);border-radius:7px;background:transparent;color:var(--nf4f4f6,#e9e9ec);font-size:calc(11.5px * var(--ts,1));font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.01em;text-transform:none}
+#addonList .addon.mk-ca .ca-pills>.ca-state{color:var(--na9a9b2,#a9a9b2);border-color:rgba(var(--kffffff-c,255,255,255),.16);border-style:dashed}
+#addonList .addon.mk-ca .ca-pills>.ca-state.r{color:var(--nff8a80,#ff8a80);border-color:rgba(255,138,128,.55);border-style:solid}
+#addonList .addon.mk-ca .ca-sw{grid-area:sw;align-self:start;padding-top:2px}
+#addonList .addon.mk-ca .addon-tools{grid-area:tools;display:flex;justify-content:flex-end;gap:2px;margin:0;padding:0;border:0}
+#addonList .addon.mk-ca .addon-tools .ibtn{width:34px;height:34px;border:0;background:none;color:var(--mute,#9a9aa0)}
+#addonList .addon.mk-ca .addon-tools .ibtn:hover,#addonList .addon.mk-ca .addon-tools .ibtn:focus-visible{color:var(--ink,#fff);background:rgba(var(--kffffff-c,255,255,255),.08)}
+#addonList .addon.mk-ca .addon-tools .ibtn svg{width:17px;height:17px}
+#addonList .addon.mk-ca.off .ca-body,#addonList .addon.mk-ca.off>.logo{opacity:.5}
+@media (min-width:900px){#addonList .addon.mk-ca{grid-template-areas:"logo body tools sw";grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;padding:14px 16px}#addonList .addon.mk-ca .ca-sw{align-self:center;padding:0}}
+html.tv #addonList .addon.mk-ca .addon-tools .ibtn{width:40px;height:40px}
+@media (max-width:760px){.stream.mk-cs{gap:10px;padding:12px 10px 12px 14px}.stream.mk-cs .cs-side{flex-direction:column-reverse;gap:4px}.stream.mk-cs .cs-side .s-more{width:32px;height:28px}}
+@media (min-width:900px){#addonList .addon.mk-ca .addon-tools{min-width:112px}}

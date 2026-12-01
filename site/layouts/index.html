@@ -270,18 +270,16 @@ button.btn:disabled{opacity:.5;cursor:default}
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const b64e = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const LOOKS = {
-    noir: { label: 'Noir', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7' },
-    midnight: { label: 'Midnight', l0: '#05070c', lb: '#0f1625', li: '#f0f2f5', la: '#bccde4' },
-    velvet: { label: 'Velvet', l0: '#0a0506', lb: '#221014', li: '#f4f1f2', la: '#e3c8bd' },
-    sepia: { label: 'Sepia', l0: '#0a0805', lb: '#211912', li: '#f5f2f0', la: '#e8d7b8' },
-    daylight: { label: 'Daylight', l0: '#f5f6f7', lb: '#dcdee1', li: '#21242d', la: '#886746', light: true },
-    linen: { label: 'Linen', l0: '#f5f2ec', lb: '#e6decf', li: '#352922', la: '#8f5935', light: true },
+    noir: { label: 'Marquee', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7' },
+    midnight: { label: 'Late Show', l0: '#05070c', lb: '#0f1625', li: '#f0f2f5', la: '#bccde4' },
+    velvet: { label: 'Front Row', l0: '#0a0506', lb: '#221014', li: '#f4f1f2', la: '#e3c8bd' },
+    sepia: { label: 'Nitrate', l0: '#0a0805', lb: '#211912', li: '#f5f2f0', la: '#e8d7b8' },
   };
   const PRESETS = {
     standard: { n: 'Standard', look: 'noir', cards: 'm', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
     cinema: { n: 'Cinema', look: 'noir', cards: 'l', banner: 'full', focus: 'movies-first', menu: { tv: 'side', other: 'top' } },
     binge: { n: 'Binge', look: 'midnight', cards: 'm', banner: 'short', focus: 'series-first', menu: { tv: 'side', other: 'side' } },
-    family: { n: 'Family room', look: 'linen', cards: 'l', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
+    family: { n: 'Family room', look: 'sepia', cards: 'l', banner: 'full', focus: 'both', menu: { tv: 'side', other: 'top' } },
     minimal: { n: 'Minimal', look: 'noir', cards: 's', banner: 'off', focus: 'both', menu: { tv: 'side', other: 'side' } },
   };
   const DEVS = [['computer', 'Computer'], ['tv', 'TV'], ['phone', 'Phone']];

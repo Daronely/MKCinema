@@ -71,7 +71,7 @@ const DSP = {
       n.hp.type = 'highpass'; n.hp.Q.value = 0.707;
       n.eq.type = 'peaking'; n.eq.frequency.value = 2200; n.eq.Q.value = 1.1;
       n.haas.delayTime.value = 0.014; n.an.fftSize = 2048; n.an.smoothingTimeConstant = 0.78;
-      if (window.MkLevel) MkLevel.build(ctx, src, n); else src.connect(n.hp); n.hp.connect(n.eq); n.eq.connect(n.comp); n.comp.connect(n.makeup);
+      if (window.MkLevel) MkLevel.build(ctx, src, n); else src.connect(n.hp); n.hp.connect(n.eq); if (window.MkEnh) MkEnh.wire(ctx, n.eq, n.comp, n); else n.eq.connect(n.comp); n.comp.connect(n.makeup);
       n.makeup.connect(n.dry); n.dry.connect(n.duck);
       // Haas widener: left straight through, right 14 ms late, blended under the dry signal
       n.makeup.connect(n.split); n.split.connect(n.merge, 0, 0); n.split.connect(n.haas, 1); n.haas.connect(n.merge, 0, 1); n.merge.connect(n.wet); n.wet.connect(n.duck);

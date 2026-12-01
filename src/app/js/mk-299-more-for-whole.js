@@ -466,7 +466,7 @@ const AutoSetup = {
       const r = await this.read(), p = this.plan(r), before = {}, changed = [];
       for (const [k, v] of Object.entries(p)) { const cur = k === 'matchRate' ? CFG.matchRate !== false : k === 'srSlow' ? CFG.srSlow === true : CFG[k]; if (cur !== v) { before[k] = k in CFG ? CFG[k] : null; changed.push(k); setCfg(k, v); } }
       Store.raw.set('autoSetup', { at: Date.now(), read: { px: Math.round(r.px), hdr: r.hdr, k4: r.k4, dv: r.dv, fps: r.fps, mem: r.mem, mbps: Math.round(r.mbps) }, before, changed });
-      const what = changed.map((k) => this.label(k, p[k]));
+      const what = changed.map((k) => { const t = this.label(k, p[k]); try { return typeof I18N !== 'undefined' && I18N.t ? I18N.t(t) : t; } catch (e) { return t; } }); /* 3.5.4 each change in the reader's language */
       if (!quiet || changed.length) toast(changed.length ? `Set up for this screen: ${what.join(', ')}. Undo it in Settings › Playback.` : 'This screen was already set up well. Nothing changed.', 'ok', 7000, 'autosetup');
       if (!$('#settings').hidden) renderSettingsBody();
     } catch (e) { if (!quiet) toast(`The setup did not finish (${e.message})`, 'err'); }
@@ -625,7 +625,10 @@ AutoSetup.init(); Backup.init(); OwnFont.init();
 const AudioRx = {
   F: [['ac3', 'Dolby Digital'], ['eac3', 'Dolby Digital Plus and Atmos'], ['dts', 'DTS'], ['dts-hd', 'DTS-HD Master Audio'], ['truehd', 'Dolby TrueHD and Atmos']],
   name(k) { const f = this.F.find((x) => x[0] === k); return f ? f[1] : k; },
-  can() { try { return !!(window.MKAndroid && typeof MKAndroid.audioCaps === 'function'); } catch (e) { return false; } },
+  can() { return this.droid() || this.pc(); },
+  droid() { try { return !!(window.MKAndroid && typeof MKAndroid.audioCaps === 'function'); } catch (e) { return false; } },
+  /* Windows app 1.6.4+: its player says it can send sound untouched (it can't read the receiver's list) */
+  pc() { try { return !window.MKAndroid && !!(window.MkNative && MkNative.spdif && MkNative.bridge() && !MkNative.bridge().droid); } catch (e) { return false; } },
   on() { return Array.isArray(CFG.audioRx) ? CFG.audioRx.filter((k) => this.F.some((f) => f[0] === k)) : null; },
   /* what goes with a film to the app: nothing until the viewer has chosen */
   open() { const l = this.can() ? this.on() : null; return l ? { spdif: l.join(',') } : {}; },
@@ -634,7 +637,7 @@ const AudioRx = {
     const l = new Set(this.on() || []); if (v) l.add(k); else l.delete(k);
     if (k === 'dts-hd' && v) l.add('dts');
     setCfg('audioRx', this.F.map((f) => f[0]).filter((x) => l.has(x)));
-    if (MkNative.active && MkNative.bridge() && MkNative.bridge().droid) MkNative.cmd('spdif', this.on().join(',')).catch(() => {});
+    if (MkNative.active && MkNative.bridge()) MkNative.cmd('spdif', this.on().join(',')).catch(() => {});
     toast('Applies from the next film', 'info', 2400);
   },
   async check() {
@@ -657,7 +660,7 @@ const AudioRx = {
     if (!this.can()) return [];
     const l = this.on() || [];
     return [{ group: 'Sound to a receiver' },
-      { key: 'audioRxCheck', label: 'Check my receiver', help: 'Reads what your receiver or soundbar says it takes over HDMI, and offers to send just those untouched.', type: 'button', text: 'Check', icon: 'speaker', run: () => this.check() },
+      ...(this.droid() ? [{ key: 'audioRxCheck', label: 'Check my receiver', help: 'Reads what your receiver or soundbar says it takes over HDMI, and offers to send just those untouched.', type: 'button', text: 'Check', icon: 'speaker', run: () => this.check() }] : []),
       ...this.F.map(([k, n]) => ({ key: `audioRx_${k}`, label: n, help: 'Sent untouched, so your receiver decodes it. Off: decoded here and sent as plain sound.', type: 'toggle', get: () => l.includes(k), set: (v) => this.set(k, v) }))];
   },
   init() {

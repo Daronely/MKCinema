@@ -1,0 +1,31 @@
+
+/* 3.4.1 Simple start */
+#tour .tour-nav{display:flex;align-items:center;gap:10px}
+#tour .tour-nav #tourBack{margin-inline-end:auto}
+#tour .tour-nav #tourNext{flex:none;white-space:nowrap}
+#tour .tour-nav .ss-skip{min-height:44px;padding:0 18px;border-radius:999px;font-size:clamp(15px,1.05vw,19px);font-weight:500;white-space:nowrap;flex:none;opacity:.82;text-transform:none!important;letter-spacing:0!important}
+#tour .tour-nav .ss-skip:hover,#tour .tour-nav .ss-skip:focus-visible,#tour .tour-nav .ss-skip.nav-focus{opacity:1}
+#tour .tour-nav .ss-skip.nav-focus{outline:2px solid var(--brand,#d8c29a);outline-offset:3px}
+.ss-mode{text-align:center}
+.ss-opts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,24px);margin:clamp(16px,3vh,30px) auto 0;max-width:820px}
+.ss-opt{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:clamp(10px,1vw,16px);border-radius:clamp(14px,1.2vw,20px);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);color:inherit;text-align:start;cursor:pointer;transition:transform .2s ease,border-color .2s ease,background-color .2s ease}
+.ss-opt[aria-checked="true"]{border-color:rgba(245,243,239,.85);background:rgba(255,255,255,.08)}
+.ss-opt.nav-focus,.ss-opt:focus-visible{outline:2px solid var(--brand,#d8c29a);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.ss-opt:hover{transform:translateY(-2px)}}
+.ss-txt b{display:block;font-weight:600;font-size:clamp(16px,1.25vw,22px)}
+.ss-txt small{display:block;margin-top:4px;opacity:.7;font-size:clamp(13px,.95vw,17px);line-height:1.4}
+.ss-note{margin:clamp(14px,2.4vh,24px) 0 0;opacity:.6;font-size:clamp(13px,.95vw,16px)}
+/* little drawings of each Home */
+.ss-pic{position:relative;display:block;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:#0d0d10;border:1px solid rgba(255,255,255,.08)}
+.ss-pic-full i{position:absolute;left:6%;right:6%;top:7%;height:38%;border-radius:6px;background:linear-gradient(120deg,#3a2f28,#1a1d2a)}
+.ss-pic-full b{position:absolute;width:19%;height:18%;border-radius:4px;background:rgba(255,255,255,.14)}
+.ss-pic-full b:nth-of-type(1){left:6%;top:52%}.ss-pic-full b:nth-of-type(2){left:28%;top:52%}.ss-pic-full b:nth-of-type(3){left:50%;top:52%}.ss-pic-full b:nth-of-type(4){left:72%;top:52%}
+.ss-pic-full b:nth-of-type(5){left:6%;top:75%}.ss-pic-full b:nth-of-type(6){left:28%;top:75%}.ss-pic-full b:nth-of-type(7){left:50%;top:75%}.ss-pic-full b:nth-of-type(8){left:72%;top:75%}
+.ss-pic-tm i{position:absolute;left:22%;right:22%;top:18%;bottom:24%;border-radius:8px;background:linear-gradient(140deg,#5a3442,#1b2440);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.ss-pic-tm em{position:absolute;top:26%;bottom:32%;width:12%;border-radius:6px;background:rgba(255,255,255,.12)}
+.ss-pic-tm em:nth-of-type(1){left:6%}.ss-pic-tm em:nth-of-type(2){right:6%}
+.ss-pic-tm u{position:absolute;left:50%;bottom:10%;width:24%;height:4px;transform:translateX(-50%);background:radial-gradient(circle,rgba(255,255,255,.8) 1.5px,transparent 2px) 0 0/12.5% 100% repeat-x}
+@media (max-width:520px){.ss-opts{grid-template-columns:1fr;max-width:340px}.ss-pic{aspect-ratio:16/7}}
+html.tm-still .ss-opt,html.lite .ss-opt{transition:none}
+/* phones: Back shrinks to its arrow so Skip and Next keep their words in every language */
+@media (max-width:520px){#tour .tour-nav #tourBack{font-size:0;gap:0;min-width:48px;padding-inline:12px;flex:none}#tour .tour-nav #tourBack svg{width:22px;height:22px;margin:0}#tour .tour-nav .ss-skip{padding:0 10px}}

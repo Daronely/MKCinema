@@ -84,6 +84,7 @@ public class EpisodeAlerts extends JobService {
     @Override public boolean onStopJob(JobParameters p) { return true; }
 
     static void check(Context c) throws Exception {
+        PrivateDns.boot(c.getApplicationContext());
         SharedPreferences sp = prefs(c);
         JSONArray shows = new JSONArray(sp.getString("shows", "[]"));
         JSONArray seenArr = new JSONArray(sp.getString("seen", "[]"));

@@ -99,10 +99,10 @@ ExitAsk.init();
     text: (el.textContent || '').trim().slice(0, 40),
   });
   const ctxOf = (root) => `${(root && root.id) || ''}|${root && root.id === 'detail' && typeof D === 'object' && D && D.meta ? D.meta.id : ''}`;
-  let last = null, q = 0;
+  let last = null, q = 0, fiT = 0;
   document.addEventListener('focusin', (e) => {
     const el = e.target; if (!el || el === document.body || !el.matches) return;
-    try { const root = Nav.root(); if (!root || root.id === 'hud' || !root.contains(el)) { last = null; return; } last = { el, root, ctx: ctxOf(root), sig: sigOf(el), idx: Nav.items(root).indexOf(el) }; } catch (err) { last = null; }
+    try { const root = Nav.root(); if (!root || root.id === 'hud' || !root.contains(el)) { last = null; return; } let idx = -1, i = 0; for (const e of root.querySelectorAll('[data-nav], button, a[href], input, select, textarea, [tabindex="0"]')) { if (e === el) { idx = i; break; } if (!(e.disabled || e.tabIndex < 0 || e.style.visibility === 'hidden')) i++; } last = { el, root, ctx: ctxOf(root), sig: sigOf(el), idx }; } catch (err) { last = null; }
   }, true);
   const restore = () => {
     const a = document.activeElement; if (a && a !== document.body) return;

@@ -36,6 +36,25 @@ type OpenReq struct {
 	ALang   string            `json:"alang"` // preferred audio languages, "en,eng"
 	SLang   string            `json:"slang"` // preferred subtitle languages ("" = subtitles off until the page picks)
 	Title   string            `json:"title"`
+	Spdif   string            `json:"spdif"` // 1.6.4 sound to a receiver: formats sent untouched ("ac3,eac3,dts,dts-hd,truehd")
+}
+
+// spdifNames are the surround formats mpv can send untouched over HDMI or optical (audio-spdif), in a fixed order.
+var spdifNames = []string{"ac3", "eac3", "dts", "dts-hd", "truehd"}
+
+// Spdif keeps a page list to the known names; "" = everything decoded on the PC, as before.
+func Spdif(list string) string {
+	want := map[string]bool{}
+	for _, p := range strings.FieldsFunc(strings.ToLower(list), func(r rune) bool { return r == ',' || r == ' ' }) {
+		want[p] = true
+	}
+	var out []string
+	for _, n := range spdifNames {
+		if want[n] {
+			out = append(out, n)
+		}
+	}
+	return strings.Join(out, ",")
 }
 
 // SubReq adds a subtitle file: from an address, or its text (downloaded, converted or translated by the page).
@@ -101,6 +120,7 @@ func Open(raw string) ([]Op, error) {
 		set("alang", langs(r.ALang)),
 		set("slang", langs(r.SLang)),
 		set("force-media-title", clean(r.Title, 300)),
+		set("audio-spdif", Spdif(r.Spdif)),
 	}
 	if r.SLang == "" {
 		ops = append(ops, set("sid", "no"))
@@ -179,6 +199,44 @@ var soundModes = map[string]string{
 	"night": "lavfi=[acompressor=threshold=-28dB:ratio=6:attack=5:release=250:makeup=6dB,alimiter=limit=0.9]",
 	// Headphones: surround folded to two channels, then each ear hears a little of the other side, like speakers in a room
 	"headphones": "lavfi=[aformat=channel_layouts=stereo,crossfeed=strength=0.4:range=0.5]",
+}
+
+// EqBands are the Equalizer's ten bands (Hz), the same as the web player's.
+var EqBands = []int{31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000}
+
+// Equalizer returns the steps for {"g":[...]}: one equalizer per band that isn't flat, a little head-room first so
+// boosts don't clip, and a limiter last. All flat removes it.
+func Equalizer(raw string) ([]Op, error) {
+	var r struct {
+		G []float64 `json:"g"`
+	}
+	if json.Unmarshal([]byte(raw), &r) != nil || len(r.G) != len(EqBands) {
+		return nil, ErrBad
+	}
+	ops := []Op{cmd("af", "remove", "@mkeq")}
+	var parts []string
+	top := 0.0
+	for i, g := range r.G {
+		if math.IsNaN(g) {
+			return nil, ErrBad
+		}
+		g = math.Round(clamp(g, -12, 12)*10) / 10
+		if g == 0 {
+			continue
+		}
+		if g > top {
+			top = g
+		}
+		parts = append(parts, fmt.Sprintf("equalizer=f=%d:t=o:w=1:g=%s", EqBands[i], num(g)))
+	}
+	if len(parts) == 0 {
+		return ops, nil
+	}
+	if top > 0 {
+		parts = append([]string{"volume=-" + num(math.Round(top*0.6*10)/10) + "dB"}, parts...)
+		parts = append(parts, "alimiter=limit=0.97")
+	}
+	return append(ops, cmd("af", "append", "@mkeq:lavfi=["+strings.Join(parts, ",")+"]")), nil
 }
 
 // SubReqStyle is the page's subtitle look (Settings › Subtitles): colours as #rrggbb, bga = box opacity 0..100.
@@ -352,12 +410,34 @@ func Translate(c, arg string) ([]Op, error) {
 			}
 		}
 		return ops, nil
-	case "sound":
+	case "sound": // 1.6.6: a labelled filter, so the equalizer and speech detection stay in place
 		af, ok := soundModes[arg]
 		if !ok {
 			return nil, ErrBad
 		}
-		return []Op{set("af", af)}, nil
+		ops := []Op{cmd("af", "remove", "@mksnd")}
+		if af != "" {
+			ops = append(ops, cmd("af", "append", "@mksnd:"+af))
+		}
+		return ops, nil
+	case "aeq": // 1.6.6 Equalizer: {"g":[10 gains in dB]} for 31 Hz to 16 kHz
+		return Equalizer(arg)
+	case "picfx": // 1.6.6 Picture › Enhance (upscale.go)
+		return PicFx(arg)
+	case "motion": // 1.6.6 Smooth motion: frames are blended to the screen's refresh rate, so pans don't judder
+		if arg == "1" {
+			return []Op{set("video-sync", "display-resample"), set("interpolation", "yes"), set("tscale", "oversample")}, nil
+		}
+		return []Op{set("interpolation", "no"), set("video-sync", "audio")}, nil
+	case "tmstyle": // 1.6.6 how HDR films look when they are converted for a normal screen (HDR screens get them untouched)
+		switch arg {
+		case "natural":
+			return []Op{set("tone-mapping", "bt.2390"), set("hdr-contrast-recovery", "0"), set("hdr-compute-peak", "yes")}, nil
+		case "bright":
+			return []Op{set("tone-mapping", "spline"), set("hdr-contrast-recovery", "0.3"), set("hdr-compute-peak", "yes")}, nil
+		case "film":
+			return []Op{set("tone-mapping", "hable"), set("hdr-contrast-recovery", "0"), set("hdr-compute-peak", "yes")}, nil
+		}
 	case "frame":
 		if arg == "prev" {
 			return []Op{cmd("frame-back-step")}, nil
@@ -377,6 +457,8 @@ func Translate(c, arg string) ([]Op, error) {
 		}
 	case "upscale": // 1.6.3: Sharp upscaling (upscale.go)
 		return Upscale(arg)
+	case "spdif": // 1.6.4 sound to a receiver; applies when the next sound track starts
+		return []Op{set("audio-spdif", Spdif(arg))}, nil
 	case "deband":
 		return []Op{set("deband", map[bool]string{true: "yes", false: "no"}[arg == "1"])}, nil
 	default:

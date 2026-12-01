@@ -1128,7 +1128,7 @@ const MkvSubs = {
    - Trailers: Apple TV first or YouTube first, each falling back to the other.
    ===================================================================== */
 
-LOOKS.anime = { label: 'Anime', blurb: 'Early access. Crimson and violet night, sakura and Miko, our mascot.', l0: '#0e0616', lb: '#2a0d2c', li: '#fff0f6', la: '#ff2d55', meta: '#0e0616', early: true };
+LOOKS.anime = { label: 'Cel', blurb: 'Early access. Crimson and violet night, sakura and Miko, our mascot.', l0: '#0e0616', lb: '#2a0d2c', li: '#fff0f6', la: '#ff2d55', meta: '#0e0616', early: true };
 
 const AnimeLook = {
   on: () => document.documentElement.getAttribute('data-look') === 'anime',
@@ -1160,16 +1160,16 @@ const AnimeLook = {
     if (CFG.look === 'anime') applyAll();
     sync();
     // the Appearance grid has five looks now
-    const ap = secById('appearance'); if (ap) ap.intro = 'Five looks, all dark so nothing competes with the poster art. Anime is in early access. Your choice syncs to your account.';
+    const ap = secById('appearance'); if (ap) ap.intro = 'Six looks, all dark so nothing competes with the poster art. Cel is in early access. Your choice syncs to your account.';
     const lh = lookHTML; lookHTML = function () { return lh.apply(this, arguments).replace(/(<button[^>]*data-look="anime"[^>]*>[\s\S]*?<b>[\s\S]*?Anime)/, '$1<span class="lk-early">Early access</span>'); };
   },
   early(back) {
-    X8.layer('anEarly', { label: 'Anime look', icon: 'sparkles', eyebrow: 'Early access' });
+    X8.layer('anEarly', { label: 'Cel look', icon: 'sparkles', eyebrow: 'Early access' });
     const b = X8.body('anEarly');
     b.innerHTML = `<div class="an-early"><img src="anime/miko.svg" alt="Miko, the MKCinema mascot" width="120" height="142"><div>
-      <h3 class="x8-h">The Anime look is in early access</h3>
+      <h3 class="x8-h">The Cel look is in early access</h3>
       <p class="sub">It is new and may still have bugs${IS_TV ? ', especially on older TVs' : ''}. If anything looks wrong or feels slow, switch back here or any time in Settings › Appearance. Your other settings stay as they are.</p></div></div>
-      <div class="actions"><button class="btn btn-prime" type="button" data-nav id="anKeep"><i data-lucide="check"></i>Keep Anime</button><button class="btn btn-ghost" type="button" data-nav id="anBack"><i data-lucide="undo-2"></i>Switch back to ${esc((LOOKS[back] || LOOKS.noir).label)}</button></div>`;
+      <div class="actions"><button class="btn btn-prime" type="button" data-nav id="anKeep"><i data-lucide="check"></i>Keep Cel</button><button class="btn btn-ghost" type="button" data-nav id="anBack"><i data-lucide="undo-2"></i>Switch back to ${esc((LOOKS[back] || LOOKS.noir).label)}</button></div>`;
     icons(); X8.open('anEarly');
     $('#anKeep').onclick = () => X8.close('anEarly');
     $('#anBack').onclick = () => { X8.close('anEarly'); this.prev = back; setCfg('look', back); applyAll(); if (!$('#settings').hidden) renderSettingsBody(); toast(`${(LOOKS[back] || LOOKS.noir).label} is back`, 'ok'); };

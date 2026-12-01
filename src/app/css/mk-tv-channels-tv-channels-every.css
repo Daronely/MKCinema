@@ -4,8 +4,6 @@
 .net-rail .net-tile.net-ch .net-logo{height:44%;left:19%;right:19%;width:62%}
 #netBody .net-title img.net-logo.net-ch-logo{filter:brightness(0) invert(1);object-fit:contain;height:clamp(64px,8vw,112px);max-width:min(300px,62vw)}
 #netBody .net-title .net-ch-logo.net-ch-inv{filter:invert(1) grayscale(1) brightness(1.6)}
-html[data-look="daylight"] #netBody .net-title .net-ch-logo,html[data-look="linen"] #netBody .net-title .net-ch-logo{filter:brightness(0)}
-html[data-look="daylight"] #netBody .net-title .net-ch-logo.net-ch-inv,html[data-look="linen"] #netBody .net-title .net-ch-logo.net-ch-inv{filter:grayscale(1) brightness(.5)}
 /* 2.90.3 update progress */
 #updBar .upd-prog{display:block;position:relative;height:4px;margin-top:8px;border-radius:2px;overflow:hidden;background:rgba(var(--kffffff-c,255,255,255),.12);min-width:180px}
 #updBar .upd-prog i{position:absolute;inset:0;display:block;border-radius:2px;background:var(--accent,#d9d4c7);transform-origin:0 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.7,.2,1)}

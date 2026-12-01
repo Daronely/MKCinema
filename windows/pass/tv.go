@@ -25,8 +25,10 @@ import (
 	"strings"
 )
 
-// the request headers a playlist may set; anything else in h is ignored
-var tvHeaders = []string{"User-Agent", "Referer", "Origin"}
+// the request headers a playlist may set; anything else in h is ignored. X-User-Agent, Cookie and Authorization are
+// what a Stalker (MAG) portal wants from a set-top box: its MAC address cookie, box name and token. Go's client drops
+// Cookie and Authorization by itself when a redirect leads to another host.
+var tvHeaders = []string{"User-Agent", "Referer", "Origin", "X-User-Agent", "Cookie", "Authorization"}
 
 // HLS playlists are small; anything larger is a channel list or a video and is passed through untouched
 const maxPlaylist = 4 << 20

@@ -2,6 +2,83 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Android 1.18.3 (2026-12-01)
+
+- Clock on screen in the TV player: the Clock on screen setting (always, or with the controls) now shows in the Android TV and Fire TV player too.
+
+## Web app 3.5.4 (2026-12-01)
+
+- Faster, clearer Settings: What's new opens instantly, more of MKCinema reads in your language, picture framing on phones is smarter, and Screen mirroring works from a computer browser.
+- The Home banner fits short laptop windows: its title stays clear of the top bar.
+
+## Web app 3.5.2 (2026-11-30)
+
+- Cleaner source and addon lists: each source shows its quality badges on one line, the title on the next and one line of details, in the badge order you chose in Settings › Badges. Hold a source (or press ⋯) for every detail and its actions. Addons show what they give at a glance.
+- Smoother Home banner swipes on phones, tablets and computers: each picture lands in place without a jump or re-crop.
+
+## Android 1.18.2, Windows 1.6.7 (2026-11-30)
+
+- FSR upscaling in the MKCinema player on Windows and Android phones: Player › Picture › Picture upscaling › FSR.
+
+## Web app 3.5.1 (2026-11-30)
+
+- FSR upscaling: AMD FidelityFX Super Resolution sharpens and upscales live-action films on bigger screens (Picture › Picture upscaling › FSR). In the Windows and Android apps it needs the next app update.
+- Live TV buttons anywhere on the TV: on Android TV, Google TV and Fire TV, turn on Buttons work everywhere on the TV and your channel buttons open MKCinema on that channel from any screen. Needs Android 1.18.1.
+- Steadier remote on Add your streams: when a title has nothing to watch yet, the remote stays on the Add streams button.
+- Faster remote on TVs: moving the highlight no longer measures the whole page.
+
+## Android 1.18.1 (2026-11-30)
+
+- Live TV channels on remote buttons: number and colour buttons open a channel, and Android TV, Google TV and Fire TV can open your Live TV channel when the TV wakes up.
+
+## Web app 3.5.0, Android 1.18.0, Windows 1.6.6, Mac 1.3.4 (2026-11-30)
+
+- Your files: play films and shows from your own NAS (SMB or NFS) or a USB drive on Android, Android TV and Fire TV. MKCinema finds every film and episode, adds posters, puts your copy first in the sources and shows them in two Home rows. Needs Android 1.18.0.
+- News and channels on Home: a news ticker with the feeds you choose, a Headlines row, and the newest videos from your YouTube channels.
+- More from Ambient Mode: popular films and series with their summary and rating, and your favourite Live TV channel at the press of OK or when the TV wakes up.
+- Live TV buttons: number and colour buttons on the remote jump straight to a channel.
+- Picture and sound, your way: a ten-band equalizer with six presets, Anime upscaling, smoother gradients and Vibrance. In the Windows and Android apps: Smooth motion and an HDR look for normal screens.
+- Addon diagnostics and more source rules: see how fast and dependable each addon is, set the addon order, switch off one addon's sources, prefer words, avoid video formats and limit sources per addon.
+- Smaller Android updates: the app downloads only the part your device needs (MKCinema-arm64.apk or MKCinema-armv7.apk), about half the size. MKCinema.apk still works on every device.
+
+## Web app 3.4.0, Android 1.17.20, Windows 1.6.5, Mac 1.3.3 (2026-11-30)
+
+- True Minimalist mode: a calm Home screen with one big card per group (services, networks, universes, studios, decades and more), glass tiles, and an optional clock and weather. Settings › Appearance.
+- A simpler start: new devices get three short screens, including a choice between the usual Home screen and True Minimalist mode.
+- Badges, your way: a Badges page in Settings to choose, arrange and style the quality labels on sources, in the player and on posters. The player shows what is really playing, including the audio language.
+- Trailers start straight away: the best official trailer plays at once, in your language when there is one, and the next one starts by itself if one will not play.
+- MAC portals in Live TV: channels, guide, films and series from your portal, in the Android, Android TV, Fire TV, Windows and Mac apps.
+- Private DNS: addons, services and video hosts looked up over encrypted DNS (Cloudflare, Quad9, Google or your own), in the Android, Windows and Mac apps.
+- Smoother Home on TVs scrolled with a mouse or air remote, and a steadier Home banner when you come back to Home.
+
+## Web app 3.3.3 (2026-11-30)
+
+- Pictures show the people: on phones and tablets held upright, Home banner pictures keep faces in frame.
+- Steadier watchlist button on title pages, and the phone picture sits clear of the status bar.
+- Clock in the TV player: the clock on screen now shows in the TV player too, with Android TV app 1.17.19.
+- Sound to a receiver on Windows.
+
+## Web app 3.3.2, Android 1.17.19, Windows 1.6.4 (2026-11-30)
+
+- Steadier Home banner: titles change with a soft fade, the banner sits lower on phones, and new films get a clear New badge.
+- Layout Studio banners fit the new look: the short banner is truly shorter, and with the banner off, Home starts below the top menu.
+- Clearer help when a title has nothing to watch yet: a panel says why and helps you add your streams or try again.
+- Android 1.17.19: the clock on screen in the TV player, sound to a receiver (Dolby and DTS sent untouched), and steadier 4K remuxes.
+- Windows 1.6.4: sound to a receiver in the MKCinema player, and steadier 4K remuxes.
+
+## Web app 3.3.1 (2026-11-30)
+
+- More ratings for every title: the TMDB rating now shows next to IMDb and Rotten Tomatoes for everyone, with no account or key needed.
+- Smoother on phones: steadier Home banner, title page and Settings close buttons placed clear of the status bar, the More menu and the long-press source menu fully usable.
+- Smoother playback on phones and a smoother first start on TVs.
+
+## Web app 3.3.0 (2026-11-30)
+
+- A new look on every screen: full-screen title pages with ratings, photos of the actors and the best stream found, a cleaner top menu, and on TVs one gold highlight that the page follows.
+- The looks have new names: Marquee, Late Show, Front Row, Nitrate, Director's Cut and Cel. Your choice carries over.
+- Clearer wording in every language: buttons and menus now read the way video apps say them.
+- Website: 327 features listed, new screenshots.
+
 ## Web app 3.2.4 (2026-11-30)
 
 - Steadier remote highlight on TVs: the highlight stays put when a title page updates.

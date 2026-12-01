@@ -221,3 +221,19 @@ RateBadges.init();
     return out;
   };
 }
+/* 3.3.1 free ratings */
+// The TMDB user rating for everyone: viewers without their own TMDB key get it from MKCinema's lookup (tmdb-person
+// `rate`, which shows it only once at least 5 people rated the title). Brand-new titles often have no IMDb rating yet,
+// so this keeps a second rating beside Rotten Tomatoes.
+{
+  const load = RateBadges.load;
+  RateBadges.load = async function (m, id) {
+    let out = null, err = null;
+    try { out = await load.call(this, m, id); } catch (e) { err = e; }
+    if (!(out && out.tmdb) && /^tt\d{5,10}$/.test(id) && typeof People === 'object' && People.relay) {
+      try { const j = await People.relay('rate', { tt: id }); const v = j && Number(j.tmdb); if (v > 0 && v <= 100) { out = out || {}; out.tmdb = Math.round(v); } } catch (e) { if (!out) throw err || e; }
+    }
+    if (!out) { if (err) throw err; out = {}; }
+    return out;
+  };
+}

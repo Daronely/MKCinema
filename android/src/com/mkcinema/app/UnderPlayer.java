@@ -61,7 +61,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
         switch (c) {
             case "probe": {
                 JSONObject o = new JSONObject();
-                boolean ok = client() != null; o.put("ok", ok); o.put("api", "android"); o.put("err", ok ? "" : initErr); o.put("tv", a.tv); o.put("embed", a.tv); o.put("up", ok && !a.tv && shaderDir != null); o.put("vsr", ""); return o.toString();
+                boolean ok = client() != null; o.put("ok", ok); o.put("api", "android"); o.put("err", ok ? "" : initErr); o.put("tv", a.tv); o.put("embed", a.tv); o.put("up", ok && !a.tv && shaderDir != null); o.put("vsr", ""); o.put("fx", 2); return o.toString();
             }
             // 1.17.19: what the HDMI connection says it takes (Sound to a receiver)
             case "audiocaps": return AudioOut.caps(a.getApplicationContext()).toString();
@@ -185,10 +185,43 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
     /** 1.17.18: where Sharp upscaling's shaders were copied (mpv reads shaders from files); null on TVs, whose decoder
         draws straight onto the screen with no shader stage */
     static volatile String shaderDir;
+    /** 1.17.21: Vibrance and Anime upscaling (MIT-licensed Anime4K, small model for phones) join the sharpening shaders */
+    static final String[] SHADERS = { "mk-sharpen-soft.glsl", "mk-sharpen-crisp.glsl", "mk-vibrance-light.glsl", "mk-vibrance-strong.glsl",
+        "Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_S.glsl", "Anime4K_Upscale_CNN_x2_S.glsl", "FSR.glsl" };
+    static final String[] ANIME = { "Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_S.glsl", "Anime4K_Upscale_CNN_x2_S.glsl" };
+    static final int[] EQ_BANDS = { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
+    /** mpv has one shader list, shared by Sharp upscaling and Vibrance: every change rebuilds it (Vibrance first) */
+    static volatile String upMode = "off"; static volatile int vibe = 0;
+    static List<Op> shaderOps() throws Exception {
+        List<Op> ops = new ArrayList<>(); ops.add(run("change-list", "glsl-shaders", "clr", "")); ops.add(set("scale", "lanczos"));
+        if (shaderDir == null) { if (vibe > 0 || !"off".equals(upMode)) throw new IllegalArgumentException("no upscaling shaders"); return ops; }
+        List<String> l = new ArrayList<>();
+        if (vibe > 0) l.add(vibe == 1 ? "mk-vibrance-light.glsl" : "mk-vibrance-strong.glsl");
+        if ("soft".equals(upMode) || "crisp".equals(upMode)) l.add("mk-sharpen-" + upMode + ".glsl");
+        if ("anime".equals(upMode)) java.util.Collections.addAll(l, ANIME);
+        if ("fsr".equals(upMode)) l.add("FSR.glsl"); // AMD FidelityFX Super Resolution 1 on the luma plane
+        for (String n : l) { String f = shaderDir + "/" + n; if (!new java.io.File(f).isFile()) throw new IllegalArgumentException("no upscaling shaders"); ops.add(run("change-list", "glsl-shaders", "append", f)); }
+        return ops;
+    }
+    /** 1.17.21 Equalizer: ten bands, a little head-room so boosts don't clip, a limiter last; all flat removes it */
+    static List<Op> equalizer(String arg) throws Exception {
+        JSONArray g = new JSONObject(arg).getJSONArray("g"); if (g.length() != EQ_BANDS.length) throw new IllegalArgumentException("not allowed");
+        List<Op> ops = new ArrayList<>(); ops.add(run("af", "remove", "@mkeq"));
+        StringBuilder b = new StringBuilder(); double top = 0;
+        for (int i = 0; i < EQ_BANDS.length; i++) {
+            double x = g.getDouble(i); if (Double.isNaN(x)) throw new IllegalArgumentException("not allowed");
+            x = Math.round(Math.max(-12, Math.min(12, x)) * 10) / 10.0; if (x == 0) continue; top = Math.max(top, x);
+            if (b.length() > 0) b.append(','); b.append("equalizer=f=").append(EQ_BANDS[i]).append(":t=o:w=1:g=").append(fmt(x));
+        }
+        if (b.length() == 0) return ops;
+        String chain = top > 0 ? "volume=-" + fmt(Math.round(top * 0.6 * 10) / 10.0) + "dB," + b + ",alimiter=limit=0.97" : b.toString();
+        ops.add(run("af", "append", "@mkeq:lavfi=[" + chain + "]")); return ops;
+    }
+    static String fmt(double x) { return x == Math.rint(x) ? String.valueOf((long) x) : String.valueOf(x); }
     static String copyShaders(android.content.Context c) {
         try {
             java.io.File d = new java.io.File(c.getFilesDir(), "shaders"); if (!d.isDirectory() && !d.mkdirs()) return null;
-            for (String n : new String[] { "mk-sharpen-soft.glsl", "mk-sharpen-crisp.glsl" }) {
+            for (String n : SHADERS) {
                 java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
                 try (java.io.InputStream in = c.getAssets().open("shaders/" + n)) { byte[] buf = new byte[8192]; int k; while ((k = in.read(buf)) > 0) b.write(buf, 0, k); }
                 java.io.File f = new java.io.File(d, n); byte[] want = b.toByteArray();
@@ -235,6 +268,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
                 ops.add(set("slang", sl)); ops.add(set("force-media-title", clean(r.optString("title"), 300)));
                 if (r.has("spdif")) ops.add(set("audio-spdif", AudioOut.clean(r.optString("spdif"))));
                 ops.add(set("sid", sl.isEmpty() ? "no" : "auto")); ops.add(set("aid", "auto")); ops.add(set("pause", "no"));
+                ops.add(set("http-proxy", PrivateDns.proxyUrl() == null ? "" : PrivateDns.proxyUrl())); // 1.17.20 Private DNS
                 ops.add(run("loadfile", url, "replace")); return ops;
             }
             case "subadd": {
@@ -269,21 +303,31 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
             case "eq": { JSONObject o = new JSONObject(arg);
                 for (String k : new String[] { "brightness", "contrast", "saturation", "gamma", "hue" }) if (o.has(k)) { double x = o.optDouble(k); if (!Double.isNaN(x)) ops.add(set(k, String.valueOf((int) Math.max(-100, Math.min(100, x))))); }
                 return ops; }
-            case "sound": { String af = SOUND.get(arg); if (af == null) throw new IllegalArgumentException("not allowed"); ops.add(set("af", af)); return ops; }
+            // 1.17.21: a labelled filter, so the equalizer and speech detection stay in place
+            case "sound": { String af = SOUND.get(arg); if (af == null) throw new IllegalArgumentException("not allowed"); ops.add(run("af", "remove", "@mksnd")); if (!af.isEmpty()) ops.add(run("af", "append", "@mksnd:" + af)); return ops; }
+            case "aeq": return equalizer(arg);
+            // 1.17.21 Picture › Enhance: smoother gradients (mpv's deband) and Vibrance (a shader); phones only, the page never sends it on TVs
+            case "picfx": { JSONObject o = new JSONObject(arg); int v = o.optInt("vibe", 0); if (v < 0 || v > 2) throw new IllegalArgumentException("not allowed");
+                boolean db = o.optBoolean("deband", false); vibe = v; ops.add(set("deband", db ? "yes" : "no"));
+                if (db) { ops.add(set("deband-iterations", "2")); ops.add(set("deband-threshold", "40")); ops.add(set("deband-range", "16")); ops.add(set("deband-grain", "24")); }
+                ops.addAll(shaderOps()); return ops; }
+            // 1.17.21 Smooth motion: frames blended to the screen's refresh rate, so pans don't judder
+            case "motion": if ("1".equals(arg)) { ops.add(set("video-sync", "display-resample")); ops.add(set("interpolation", "yes")); ops.add(set("tscale", "oversample")); } else { ops.add(set("interpolation", "no")); ops.add(set("video-sync", "audio")); } return ops;
+            // 1.17.21 how HDR films look on a phone screen (phones convert them; TVs get them untouched)
+            case "tmstyle": { String tm = "natural".equals(arg) ? "bt.2390" : "bright".equals(arg) ? "mobius" : "film".equals(arg) ? "hable" : null;
+                if (tm == null) throw new IllegalArgumentException("not allowed"); ops.add(set("tone-mapping", tm)); ops.add(set("hdr-compute-peak", "yes")); return ops; }
             case "frame": ops.add(run("prev".equals(arg) ? "frame-back-step" : "frame-step")); return ops;
             case "chapter": { int n = Integer.parseInt(arg.trim()); if (n < 0 || n >= 1000) throw new IllegalArgumentException("not allowed"); ops.add(set("chapter", String.valueOf(n))); return ops; }
             case "deband": ops.add(set("deband", "1".equals(arg) ? "yes" : "no")); return ops;
-            // 1.17.18: Sharp upscaling, the same modes as the Windows app's mpv.Upscale (minus the PC graphics card's own
+            // 1.17.21: plus Anime (Anime4K, small model). 1.17.18: Sharp upscaling, the same modes as the Windows app's mpv.Upscale (minus the PC graphics card's own
             // super resolution). Phones keep mpv's lanczos scaler for both, because a polar scaler costs battery and heat;
             // the sharpening runs at the film's own size and only when the picture is shown clearly bigger than the file.
             case "upscale": {
                 String m = arg; try { m = new JSONObject(arg).optString("mode", arg); } catch (Exception ignored) { }
-                ops.add(run("change-list", "glsl-shaders", "clr", "")); ops.add(set("scale", "lanczos"));
-                if ("off".equals(m)) return ops;
-                if (!"soft".equals(m) && !"crisp".equals(m)) throw new IllegalArgumentException("not allowed");
-                String f = shaderDir == null ? null : shaderDir + "/mk-sharpen-" + m + ".glsl";
-                if (f == null || !new java.io.File(f).isFile()) throw new IllegalArgumentException("no upscaling shaders");
-                ops.add(run("change-list", "glsl-shaders", "append", f)); return ops;
+                if (!"off".equals(m) && !"soft".equals(m) && !"crisp".equals(m) && !"anime".equals(m) && !"fsr".equals(m)) throw new IllegalArgumentException("not allowed");
+                String was = upMode; upMode = m;
+                try { ops.addAll(shaderOps()); } catch (Exception e) { upMode = was; throw e; }
+                return ops;
             }
         }
         throw new IllegalArgumentException("unknown command " + c);
@@ -336,7 +380,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
                 { "input-default-bindings", "no" }, { "terminal", "no" }, { "idle", "yes" }, { "keep-open", "no" },
                 { "vo", a.tv ? "mediacodec_embed" : "gpu" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", a.tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
                 { "ao", "audiotrack,opensles" }, { "audio-channels", "auto-safe" }, { "force-window", "no" },
-                { "cache", "yes" }, { "demuxer-max-bytes", "150MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
+                { "cache", "yes" }, { "demuxer-max-bytes", MpvEngine.readAheadMb(a) + "MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
                 { "cache-pause-wait", "2" }, { "network-timeout", "30" },
                 { "stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=8" },
                 { "sub-font-size", "46" }, { "sub-border-size", "2.6" }, { "sub-shadow-offset", "1" }, { "sub-ass-override", "scale" },

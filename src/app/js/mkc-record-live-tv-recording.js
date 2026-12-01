@@ -14,7 +14,7 @@
 (() => {
   if (typeof Channels === 'undefined' || typeof playStream !== 'function') return;
   const C = Channels;
-  const MAX_H = 8, PART = 64 << 20, PRE = 60e3, POST = 120e3;
+  const MAX_H = 8, PART = 64 << 20, PRE = 60e3, POST = 120e3, pre = () => (window.MkRecPad ? MkRecPad.pre() : PRE), post = () => (window.MkRecPad ? MkRecPad.post() : POST);
   const now = () => Date.now();
   const hm = (t) => new Date(t).toLocaleTimeString(appLocale(), { hour: '2-digit', minute: '2-digit' });
   const day = (t) => { const d = new Date(t), t0 = new Date(); t0.setHours(0, 0, 0, 0); const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 864e5); return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' }); };
@@ -410,7 +410,7 @@
       if (!this.nat() && X8.mixedBlocked(c.url) && !window.MKDesktop && !S.proxy) return quiet ? 0 : this.cant({ channel: c.name, name: p.title }, this.blockedWhy(c.url));
       const x = { id: `p${now().toString(36)}`, url: c.url, headers: h && Object.keys(h).length ? h : null, name: p.title, channel: c.name, logo: c.logo || '', start: p.start, end: p.end };
       // the Android app starts it from an alarm, so it records with the app closed too
-      if (this.nat() && typeof MKAndroid.recPlan === 'function') { let okN = false; try { okN = !!MKAndroid.recPlan(JSON.stringify(x)); } catch (e) { okN = false; } if (!okN) return quiet ? 0 : toast('The app couldn’t set that recording. Try again.', 'err', 5000, 'rec'); x.nat = true; }
+      if (this.nat() && typeof MKAndroid.recPlan === 'function') { let okN = false; try { okN = !!MKAndroid.recPlan(JSON.stringify(window.MkRecPad ? MkRecPad.nat(x) : x)); } catch (e) { okN = false; } if (!okN) return quiet ? 0 : toast('The app couldn’t set that recording. Try again.', 'err', 5000, 'rec'); x.nat = true; }
       l.push(x);
       this.savePlans(l);
       if (!quiet) toast(`${p.title} will record ${day(p.start).toLowerCase() === 'today' ? 'at' : `${day(p.start)} at`} ${hm(p.start)}.${x.nat ? ' The app starts it even if it’s closed.' : ' Keep MKCinema open in a tab.'}`, 'ok', 6500, 'rec');
@@ -427,10 +427,10 @@
         for (;;) {
           const l = ls.get(this.KP, []), t = now(); let changed = false;
           for (const p of l.slice()) {
-            if (p.end + POST <= t) { l.splice(l.indexOf(p), 1); changed = true; if (!p.began && !p.nat) toast(`${p.name} on ${p.channel} wasn’t recorded: MKCinema was closed when it was on.`, 'info', 8000, `recm${p.id}`); continue; }
-            if (!p.began && p.start - PRE <= t) { p.began = true; if (p.nat) { changed = true; continue; } changed = true; this.start({ url: p.url, headers: p.headers, name: p.name, channel: p.channel, logo: p.logo, kind: 'live', stopAt: p.end + POST }); }
+            if (p.end + post() <= t) { l.splice(l.indexOf(p), 1); changed = true; if (!p.began && !p.nat) toast(`${p.name} on ${p.channel} wasn’t recorded: MKCinema was closed when it was on.`, 'info', 8000, `recm${p.id}`); continue; }
+            if (!p.began && p.start - pre() <= t) { p.began = true; if (p.nat) { changed = true; continue; } changed = true; this.start({ url: p.url, headers: p.headers, name: p.name, channel: p.channel, logo: p.logo, kind: 'live', stopAt: p.end + post() }); }
           }
-          const keep = l.filter((p) => !(p.began && p.end + POST <= t));
+          const keep = l.filter((p) => !(p.began && p.end + post() <= t));
           if (changed || keep.length !== l.length) ls.set(this.KP, keep);
           if (!keep.some((p) => !p.began)) break;
           await Tick.sleep(15000);
@@ -448,7 +448,7 @@
       const b = X8.body('recNew');
       if (prog && prog.start > t) {
         b.innerHTML = `<h3 class="x8-h">${esc(prog.title)}</h3><p class="rec-when">${esc(c.name)} · ${esc(day(prog.start))} ${esc(hm(prog.start))}–${esc(hm(prog.end))}</p>${prog.desc ? `<p class="sub">${esc(prog.desc)}</p>` : ''}
-          <p class="tour-note">${this.nat() ? 'The app starts a minute early and stops two minutes late, even if it’s closed then.' :'MKCinema starts a minute early and stops two minutes late. Keep it open in a tab at that time.'}</p>
+          <p class="tour-note">${this.nat() ? (window.MkRecPad ? MkRecPad.say(true) : 'The app starts a minute early and stops two minutes late, even if it’s closed then.') :(window.MkRecPad ? MkRecPad.say(false) : 'MKCinema starts a minute early and stops two minutes late. Keep it open in a tab at that time.')}</p>
           <div class="actions"><button class="btn btn-prime" type="button" data-nav id="recPlan"><span class="rec-dot"></span>Record when it starts</button><button class="btn btn-ghost" type="button" data-nav id="recWatch"><i data-lucide="play"></i>Watch ${esc(c.name)} now</button>${window.MkRecSeries ? `<button class="btn btn-ghost" type="button" data-nav id="recSeries"><i data-lucide="repeat"></i>${MkRecSeries.has(c, prog) ? 'Stop recording every episode' : 'Record every episode'}</button>` : ''}</div>`;
         icons(); X8.open('recNew');
         $('#recPlan').onclick = () => { X8.close('recNew'); this.plan(c, prog); };
@@ -468,7 +468,7 @@
         icons();
         $$('[data-rl]', b).forEach((x) => x.addEventListener('click', () => { pick = x.dataset.rl; paint(); }));
         $('#recGo').onclick = () => {
-          const stopAt = pick[0] === 'p' ? Number(pick.slice(1)) + POST : Number(pick) > 0 ? t + Number(pick) * 60e3 : 0;
+          const stopAt = pick[0] === 'p' ? Number(pick.slice(1)) + post() : Number(pick) > 0 ? t + Number(pick) * 60e3 : 0;
           const st = C.stream(c), h = st.behaviorHints && st.behaviorHints.proxyHeaders && st.behaviorHints.proxyHeaders.request;
           X8.close('recNew');
           this.start({ url: c.url, headers: h && Object.keys(h).length ? h : null, name: pick[0] === 'p' && cur ? cur.title : `${c.name} ${day(t)} ${hm(t)}`, channel: c.name, logo: c.logo, kind: 'live', stopAt });
@@ -581,7 +581,7 @@
       Disk.probe();
       if (Disk.ok()) this.list().filter((x) => x.disk && x.parts.length).forEach(async (x) => { try { let n = 0; for (const p of x.parts) n += (await Disk.file(p)).size; if (n !== x.bytes) { const all = this.list(); const y = all.find((z) => z.id === x.id); if (y) { y.bytes = n; if (!n) { y.state = 'failed'; y.why = y.why || 'nothing was saved'; } ls.set(this.K, all); this.paint(); } } } catch (e) { /* a part is gone */ } });
       // a planned recording that was under way when the tab closed starts again (the Android app keeps its own going)
-      if (!this.nat()) { const pl = ls.get(this.KP, []); pl.forEach((p) => { if (p.began && p.end + POST > now()) p.began = false; }); ls.set(this.KP, pl); }
+      if (!this.nat()) { const pl = ls.get(this.KP, []); pl.forEach((p) => { if (p.began && p.end + post() > now()) p.began = false; }); ls.set(this.KP, pl); }
       if (this.plans().length) this.loop();
       this.clock();
       addEventListener('beforeunload', (e) => { if (this.jobs.size) { e.preventDefault(); e.returnValue = ''; } });

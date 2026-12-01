@@ -28,7 +28,7 @@ Coming from Stremio? **Settings › Account › Import from Stremio** (also in t
 
 <table>
 <tr>
-<td width="40%" align="center"><img src="screenshots/app-detail.webp" alt="A film page with Smart Play and its streams"><br><sub>Every pick says why</sub></td>
+<td width="40%" align="center"><img src="screenshots/app-film.webp" alt="A film page with Play and Choose a source"><br><sub>Every pick says why</sub></td>
 <td width="40%" align="center"><img src="../site/shots/party.webp" alt="Watch party"><br><sub>Watch party with synced playback and voice</sub></td>
 <td width="20%" align="center" rowspan="2"><img src="../site/shots/listen.webp" alt="Listen on this phone, on the phone remote"><br><sub>Listen on phone</sub></td>
 </tr>

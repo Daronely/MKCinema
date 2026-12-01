@@ -2352,6 +2352,7 @@ const Nav = {
   focus(el, fast) {
     for (const x of [...document.getElementsByClassName('nav-focus')]) x.classList.remove('nav-focus');
     el.classList.add('nav-focus'); el.focus({ preventScroll: true });
+    if (IS_TV && document.getElementById('toasts').children.length) setTimeout(tvToastClear, 260); /* 3.5.9 */
     this.mem.set(this.root(), el); const rail = el.closest('.rail'); if (rail) { rail._navLast = el; if (rail._inf) Endless.near(rail, el); }
     if (!IS_TV) { if (this.kb) this.kbShow(el, rail, fast ? 'auto' : 'smooth'); else el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; }
     // TV: holding a direction scrolls instantly (smooth scrolls would queue up), the focused row sits mid-screen,

@@ -83,7 +83,7 @@ const ExitAsk = {
       back();
     }, true);
     // the prompt never sits over a film the phone remote started
-    setInterval(() => { if (ExitAsk.el && ExitAsk.busy()) ExitAsk.close(); }, 1000);
+    setInterval(() => { if (ExitAsk.el && ExitAsk.busy() && !(typeof X8 !== 'undefined' && X8.top() === 'seatPick')) ExitAsk.close(); }, 1000);
   },
 };
 ExitAsk.init();

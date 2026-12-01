@@ -210,6 +210,7 @@ body.tvc-on #video{opacity:.18}
 .d-honours b{color:var(--ink);font-weight:600}
 .wtw{margin:18px 0 18px}
 .wtw-d{border:1px solid var(--line);border-radius:calc(var(--r-l) * 0.7778);overflow:hidden}
+html.tv #dWtw details.wtw-d .wtw-sum.nav-focus,html.tv #dWtw details.wtw-d .wtw-p.nav-focus{outline-offset:-3px!important;border-radius:inherit}
 .wtw-sum{list-style:none;display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;min-height:48px}
 .wtw-sum::-webkit-details-marker{display:none}
 .wtw-sum:hover,.wtw-sum.nav-focus{background:rgba(var(--kffffff-c,255,255,255),.04)}

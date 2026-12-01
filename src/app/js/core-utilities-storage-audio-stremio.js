@@ -103,8 +103,15 @@ function toast(msg, kind = 'info', ms = 3600, key = '') {
   const el = document.createElement('div'); el.dataset.msg = String(msg); if (key) el.dataset.key = key;
   el.className = `toast glass-solid ${kind === 'info' ? 't-info' : kind}`;
   el.innerHTML = `<i data-lucide="${kind === 'err' ? 'alert-triangle' : kind === 'ok' ? 'check-circle-2' : 'info'}"></i><span>${esc(msg)}</span>`;
-  $('#toasts').appendChild(el); icons();
+  $('#toasts').appendChild(el); icons(); if (IS_TV) tvToastClear(); /* 3.5.9 tv steady */
   setTimeout(() => { el.style.transition = 'opacity .4s, transform .4s'; el.style.opacity = '0'; el.style.transform = 'translateY(10px)'; setTimeout(() => el.remove(), 420); }, ms);
+}
+/* 3.5.9 tv steady: messages never sit over the remote's highlight */
+function tvToastClear() {
+  try { const b = $('#toasts'), a = document.activeElement; if (!b || !b.children.length || !a || a === document.body) return;
+    const r = a.getBoundingClientRect(), t = b.getBoundingClientRect();
+    if (r.bottom > t.top - 8 && r.top < t.bottom + 8) b.classList.toggle('up'); // over the highlight: to the other end
+  } catch (e) { /* leave it */ }
 }
 async function copyText(text, msg = 'Copied to clipboard', ms) {
   try { await navigator.clipboard.writeText(text); toast(msg, 'ok', ms); return true; }

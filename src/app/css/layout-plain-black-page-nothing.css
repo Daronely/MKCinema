@@ -126,6 +126,7 @@ a.btn{color:var(--ink);text-decoration:none}
 /* 2.64.1: a Home row far off screen is not styled, laid out or painted until it comes near; the clip margin keeps
    focus rings and hover lifts that reach past the row visible, and auto keeps each row's drawn height */
 @supports (overflow-clip-margin:1px) and (content-visibility:auto){#homeRows>section.row{content-visibility:auto;contain-intrinsic-size:auto 320px;overflow-clip-margin:32px}}
+@supports (overflow-clip-margin:1px) and (content-visibility:auto){html.tv #discGrid,html.tv #mvhRows>.row{content-visibility:auto;contain-intrinsic-size:auto 320px;overflow-clip-margin:32px}} /* 3.5.9 tv steady */
 .row-head{display:flex;justify-content:space-between;gap:12px;}
 .row-title{font-size:calc(clamp(16px,1.7vw,21px) * var(--ts,1));margin:0;display:flex;min-width:0}
 .row-title small{font-family:var(--f-mono);font-weight:400;text-transform:uppercase}
@@ -439,6 +440,7 @@ textarea.inp{height:auto;padding-block:10px;resize:vertical;font-family:var(--f-
 .empty .linkish{margin-left:4px}
 @media (max-width:560px){.ts-body{padding-left:4px}}
 .tmdb-att{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0}.tmdb-att img{flex:none;height:16px;width:auto}.tmdb-att p{margin:0;flex:1;min-width:220px;color:var(--mute);font-size:calc(13px * var(--ts,1));line-height:1.5}
+html.tv body:not(.mk-player-on) #toasts.up{top:calc(var(--dock-h,78px) + 18px);bottom:auto}
 #toasts{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:95;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(560px,calc(100% - 32px))}
 .toast{display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:calc(14px * var(--ts,1));pointer-events:auto;}
 .toast.err .lucide{color:var(--bad)}

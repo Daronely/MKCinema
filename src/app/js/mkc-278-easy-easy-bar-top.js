@@ -369,6 +369,7 @@
       const g = this.games[this.pick];
       el.innerHTML = `${this.feature(g)}<div class="lh-list"><div class="lh-lh"><b>Up next</b><span>${this.games.length}</span></div><div class="lh-scroll">${this.games.map((x, i) => this.row(x, i)).join('')}</div></div>`;
       paint();
+      /* 3.5.9 tv steady */ if (tv()) { const a = document.activeElement; if (a && a !== document.body && !el.contains(a)) { const r = a.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) try { Nav.focus(a, true); } catch (e) { /* leave it */ } } }
       qa('[data-lhg]', el).forEach((b) => b.addEventListener('click', () => { this.pick = +b.dataset.lhg; this.draw(); }));
       const w = q('[data-lhwatch]', el); if (w) w.addEventListener('click', () => { const hit = this.channelFor(g); if (hit) try { Channels.tune(hit.ch); } catch (e) { toast('That channel did not start', 'err'); } });
     },

@@ -280,7 +280,7 @@ const Guide240 = {
       <div class="g4-track" role="tablist" aria-label="Guide"><button type="button" role="tab" data-g4t="new" aria-selected="${!pro}" data-nav>New here</button><button type="button" role="tab" data-g4t="pro" aria-selected="${pro}" data-nav>Used Stremio before</button></div>
       ${pro ? this.proHTML() : `
       <div class="gs-prog" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${done}"><i style="transform:scaleX(${done / 4})"></i></div>
-      <p class="gs-count">${done === 4 ? 'All set. Enjoy the show.' : `${done} of 4 done`}</p>
+      <p class="gs-count">${done === 4 ? 'All set. Enjoy the show.' : typeof I18N !== 'undefined' && I18N.code && I18N.code !== 'en' ? `${done} / 4` : `${done} of 4 done`}</p>
       ${step(1, 'player', this.native() ? 'Choose your player' : 'Your player', this.playerStep())}
       ${step(2, 'addons', 'Add your addons', this.addonStep())}
       ${step(3, 'debrid', 'Connect a debrid service', this.debridStep(), true)}

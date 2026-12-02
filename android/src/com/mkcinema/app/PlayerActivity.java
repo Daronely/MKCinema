@@ -61,6 +61,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     /** 1.9.0: skip times in ms: recap, intro, ending ({start, end}), and where the credits start (-1 unknown) */
     final String[] SEG = { "recap", "intro", "ed" }; final long[][] segs = new long[3][]; final boolean[] segUsed = new boolean[3];
     long creditsMs = -1; boolean hasNext, autoSkip, zap, zapFlip; int segCur = -1; long segShown; TextView skipBtn;
+    /** 1.19.0: Next episode shows in the last upNextAt seconds too (not only when the credits time is known), and with
+        autoplay on it counts down 10 s while the film plays, then starts the next episode. OK plays it at once, Up cancels. */
+    boolean autoNext, nextOff; int upNextAt = 45; long cdLeft = -1, cdTick;
     /** 1.17.17: the start gate. The film opens paused and plays only once the TV has switched to the film's frame rate
         and had time to bring the picture back (see gateCheck), so the sound never runs ahead of the picture */
     boolean gate, fpsWaiting, fpsWaited, fg = true, firstShown; float fps; long openedAt, waitedClose;
@@ -93,6 +96,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         }
         assOk = i.getBooleanExtra("ass", true) && !MainActivity.VER.equals(sp.getString("assOff", ""));
         readSkips(i.getStringExtra("skips")); hasNext = i.getBooleanExtra("hasNext", false); autoSkip = i.getBooleanExtra("autoSkip", false);
+        autoNext = i.getBooleanExtra("autoNext", false); upNextAt = Math.max(10, Math.min(90, i.getIntExtra("upNextAt", 45)));
         zap = i.getBooleanExtra("zap", false); zapFlip = i.getBooleanExtra("zapFlip", false);
         float d = getResources().getDisplayMetrics().density;
 
@@ -336,16 +340,26 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
                     if (pos >= g[0] && pos < g[1] - 1000) { k = j; break; }
                 }
                 boolean credits = k < 0 && hasNext && creditsMs > 0 && pos >= creditsMs && (dur <= 0 || pos < dur - 2000);
-                int now = credits ? 3 : k;
+                boolean nearEnd = k < 0 && hasNext && !zap && dur > 120000 && dur - pos < upNextAt * 1000L && pos < dur - 1500;
+                int now = (credits || nearEnd) && !nextOff ? 3 : k;
                 if (now != segCur) { segCur = now; segShown = System.currentTimeMillis();
+                    if (now != 3) cdLeft = -1;
                     if (k >= 0 && autoSkip && k != 2 && !segUsed[k]) { segUsed[k] = true; doSkipSeg(); }
-                    else if (now >= 0) { skipBtn.setText(new String[] { "Skip recap", "Skip intro", "Skip ending", "Next episode  ▶" }[now]); skipBtn.setVisibility(View.VISIBLE); }
+                    else if (now == 3) { if (autoNext && cdLeft < 0) { cdLeft = 10000; cdTick = android.os.SystemClock.uptimeMillis(); } paintNext(); skipBtn.setVisibility(View.VISIBLE); }
+                    else if (now >= 0) { skipBtn.setText(new String[] { "Skip recap", "Skip intro", "Skip ending" }[now]); skipBtn.setVisibility(View.VISIBLE); }
                     else skipBtn.setVisibility(View.GONE);
                 } else if (now >= 0 && now < 3 && System.currentTimeMillis() - segShown > 8000) skipBtn.setVisibility(View.GONE);
+                // the countdown only runs while the film plays; at 0 the next episode starts
+                if (now == 3 && cdLeft >= 0) {
+                    long t = android.os.SystemClock.uptimeMillis(); if (eng.playing()) cdLeft -= t - cdTick; cdTick = t;
+                    if (cdLeft <= 0) { cdLeft = -1; wantNext = true; android.util.Log.i("MKCPlayer", "next episode: countdown ended"); finishWithResult(); return; }
+                    paintNext();
+                }
             } catch (Exception ignored) { }
         }
         if (!isFinishing()) h.postDelayed(this, 400);
     } };
+    void paintNext() { skipBtn.setText(cdLeft >= 0 ? "Next episode in " + Math.max(1, (cdLeft + 999) / 1000) + "  ▶" : "Next episode  ▶"); }
     boolean skipShown() { return skipBtn != null && skipBtn.getVisibility() == View.VISIBLE; }
     void doSkipSeg() {
         int k = segCur; skipBtn.setVisibility(View.GONE); if (k < 0 || eng == null) return;
@@ -358,7 +372,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     // ---- Engine.Listener ----
     @Override public void ready() {
         prepared = true; fit(); addOverlay();
-        h.removeCallbacks(marks); if (segs[0] != null || segs[1] != null || segs[2] != null || creditsMs > 0) h.post(marks);
+        h.removeCallbacks(marks); if (segs[0] != null || segs[1] != null || segs[2] != null || creditsMs > 0 || hasNext) h.post(marks);
         note.setText(touch || hinted ? "" : "Press ▼ for audio, subtitles and sources"); hinted = true; show(touch ? 4000 : 6000);
         if (fellBack) { note.setText("Playing with the basic player"); h.postDelayed(() -> { if (note.getText().toString().startsWith("Playing with")) note.setText(""); }, 4000); }
         else if (DvFallback.used) { note.setText("HDR10 (this TV can’t show this Dolby Vision)"); h.postDelayed(() -> { if (note.getText().toString().startsWith("HDR10")) note.setText(""); }, 5000); }
@@ -676,6 +690,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         }
         // 1.9.0: while Skip intro (or Next episode) shows, OK presses it
         if ((k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) && skipShown()) { doSkipSeg(); return true; }
+        // 1.19.0: Up while Next episode shows hides it (and stops its countdown) for the rest of this episode
+        if (k == KeyEvent.KEYCODE_DPAD_UP && skipShown() && segCur == 3) { nextOff = true; cdLeft = -1; segCur = -1; skipBtn.setVisibility(View.GONE); note.setText("Next episode hidden. Press Next on the remote to play it"); show(3000); return true; }
         if (k == KeyEvent.KEYCODE_DPAD_DOWN && prepared) { sel = 0; paintOpts(); show(8000); if (note.getText().toString().startsWith("Press")) note.setText(""); return true; }
         switch (k) {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_SPACE:

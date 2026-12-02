@@ -2,6 +2,10 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.7.4 (2026-12-02)
+
+- Phones: the full-width Home banner check now measures against the page's real width, so it works with any browser zoom.
+
 ## Web app 3.7.3 (2026-12-02)
 
 - Phones: the Home banner fills the full screen width when the browser's page zoom is turned up.

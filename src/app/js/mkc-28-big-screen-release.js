@@ -3673,6 +3673,7 @@ const Library = {
       // the watchlist and Continue watching move into the tabs; bookmarks and the calendar stay below
       $$('#libRows > section.row').forEach((sec) => { if (/^(My watchlist|Continue watching)/.test(window.i18nEn ? i18nEn(sec.querySelector('.row-title')) : ((sec.querySelector('.row-title') || {}).textContent || ''))) sec.remove(); });
       Library.render();
+      if (window.MkRead) MkRead.libRow();
     };
     const rd = renderDetail;
     renderDetail = function () {

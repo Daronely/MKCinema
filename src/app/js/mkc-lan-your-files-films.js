@@ -12,9 +12,9 @@
 (() => {
   const A = () => window.MKAndroid;
   const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
-  const can = () => safe(() => !!(A() && typeof A().lanAvailable === 'function' && A().lanAvailable()), false);
+  const can = () => safe(() => !!(A() && typeof A().lanAvailable === 'function' && A().lanAvailable()), false) || safe(() => !!(window.MKDesktop && MKDesktop.lan && MKDesktop.lan.start), false);
   const VIDEO = /\.(mkv|mp4|m4v|avi|mov|wmv|ts|m2ts|mts|webm|mpe?g|flv|ogv|3gp|divx)$/i;
-  const KIND = { smb: 'Network share (SMB)', nfs: 'Network share (NFS)', dir: 'Drive on this device' };
+  const KIND = { smb: 'Network share (SMB)', nfs: 'Network share (NFS)', dav: 'Cloud or WebDAV folder', dir: 'Drive on this device' };
   // on a TV the remote starts on the first folder, not on the close button
   const first = (b) => { safe(() => Nav.settle()); if (!IS_TV) return; const f = b.querySelector('.lan-item:not([disabled]), #lanUse, #lanFind, #lanPerm'); if (f) safe(() => (window.Nav && Nav.focus ? Nav.focus(f, true) : f.focus())); };
   const IDB = 'mkc-lan', ADDON = 'mkc-virtual://mkc.yourfiles', AID = 'mkc.yourfiles';
@@ -65,18 +65,18 @@
     can,
     list() { return Store.raw.get('lanSrc', []) || []; },
     save(l) { Store.raw.set('lanSrc', l); },
-    label(s) { return s.name || (s.kind === 'dir' ? String(s.share || '').split('/').pop() : `${s.host}${s.share ? ` › ${String(s.share).replace(/^\//, '')}` : ''}`); },
+    label(s) { return s.name || (s.kind === 'dav' && window.MkLib ? MkLib.davLabel(s) : s.kind === 'dir' ? String(s.share || '').split('/').pop() : `${s.host}${s.share ? ` › ${String(s.share).replace(/^\//, '')}` : ''}`); },
 
     /* ---- the helper ---- */
     async start() {
       if (this.base) return this.base;
-      if (!can()) throw new Error('This needs the MKCinema app for Android, Android TV or Fire TV');
-      const b = String(safe(() => A().lanStart(), 'error: no helper') || '');
+      if (!can()) throw new Error('This needs the MKCinema app for Android, Android TV, Fire TV, Windows or Mac');
+      const b = String((!safe(() => A().lanStart, null) && window.MKDesktop && MKDesktop.lan ? await MKDesktop.lan.start().catch((e) => `error: ${(e && e.message) || e}`) : safe(() => A().lanStart(), 'error: no helper')) || '');
       if (!/^http:\/\/127\.0\.0\.1:\d+\//.test(b)) throw new Error(b.replace(/^error:\s*/, '') === 'update the app' ? 'Update the MKCinema app to use your own files' : 'The app could not open its file helper. Try again');
       this.base = b; this.ready = null; return b;
     },
     host(h) { const x = String(h || '').trim().replace(/^(smb|nfs):\/\//i, '').replace(/^\\\\/, '').split(/[\\/]/)[0]; return safe(() => A().lanResolve(x), x) || x; },
-    wire(s) { return { id: s.id, kind: s.kind, host: s.kind === 'dir' ? '' : this.host(s.host), share: s.share || '', user: s.user || '', pass: s.pass || '', domain: s.domain || '' }; },
+    wire(s) { return { id: s.id, kind: s.kind, host: s.kind === 'dir' ? '' : s.kind === 'dav' ? String(s.host || '').trim() : this.host(s.host), share: s.share || '', user: s.user || '', pass: s.pass || '', domain: s.domain || '' }; },
     async call(ep, body, ms = 30000) {
       for (let i = 0; i < 2; i++) {
         const base = await this.start(), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
@@ -120,7 +120,8 @@
       if (this.busy.has(s.id)) return;
       this.busy.add(s.id); this.prog[s.id] = { found: 0, done: 0, total: 0 }; this.paint();
       try {
-        const r = await this.call('walk', { src: this.wire(s), path: s.path || '', media: 'video', max: 60000 }, 10 * 60e3);
+        const r = await this.call('walk', { src: this.wire(s), path: s.path || '', media: window.MkLib ? 'all' : 'video', max: 60000 }, 10 * 60e3);
+        const pre = s.path ? `${s.path}/` : ''; (r.files || []).forEach((f) => { if (pre && f.p.startsWith(pre)) f.p = f.p.slice(pre.length); });
         const files = (r.files || []).filter((f) => VIDEO.test(f.p) && !/(^|\/)(sample|trailers?|extras?|featurettes?)(\/|$)|[\s._-]sample\.[^.]+$/i.test(f.p) && !(f.size > 0 && f.size < 30e6 && !/\.(m2ts|ts)$/i.test(f.p)));
         // a disc copy keeps only its biggest stream (the film), not menus and extras
         const disc = new Map(); files.forEach((f) => { const m = f.p.match(/^(.*)\/BDMV\/STREAM\//i); if (m) { const o = disc.get(m[1]); if (!o || f.size > o.size) disc.set(m[1], f); } });
@@ -133,10 +134,11 @@
         await Promise.all([0, 1, 2, 3].map(async () => { for (let k; (k = keys[at++]) !== undefined;) { res.set(k, await this.match(todo.get(k))); this.prog[s.id].done++; if (this.prog[s.id].done % 10 === 0) this.paint(); } }));
         out.forEach((f) => { if (f.m !== undefined || !f.q) return; const v = res.get(`${f.q.type}|${normTitle(f.q.name)}|${f.q.year || ''}`); if (v !== null && v !== undefined) f.m = v; });
         const d = { at: Date.now(), files: out, more: !!r.more };
+        if (window.MkLib) MkLib.extra(s, r.files || [], d);
         this.idx.set(s.id, d); await DB.put(`idx-${s.id}`, d);
         if (this.memoDirty) { this.memoDirty = false; await DB.put('match', this.memo); }
         const n = this.counts(s.id);
-        if (!quiet) toast(`${this.label(s)}: ${n.films} films and ${n.eps} episodes${n.other ? `, ${n.other} not matched (see Browse)` : ''}`, 'ok', 6000, 'lan');
+        if (!quiet) toast(`${this.label(s)}: ${n.films} films and ${n.eps} episodes${n.other ? `, ${n.other} not matched (see Browse)` : ''}${window.MkLib && (MkLib.counts(s.id).songs || MkLib.counts(s.id).books) ? `. ${MkLib.counts(s.id).songs} songs and ${MkLib.counts(s.id).books} books` : ''}`, 'ok', 6000, 'lan');
         this.mount(true);
       } catch (e) {
         if (!quiet) toast(`${this.label(s)}: ${e.message}`, 'err', 7000, 'lan');
@@ -152,6 +154,7 @@
     stream(base, s, f) {
       const file = f.p.split('/').pop(), t = Telemetry.parse({ name: '', title: file, behaviorHints: { filename: file, videoSize: f.size } });
       const st = { name: `Your files\n${this.label(s)}`, title: `${file}\n${[fmtBytes(f.size), t.res, t.hdr || ''].filter(Boolean).join(' · ')}`, url: this.fileUrl(base, s, f.p), behaviorHints: { filename: file, videoSize: f.size, bingeGroup: `mkc-lan-${s.id}` }, _lan: true };
+      if (window.MkLib) MkLib.subsFor(st, base, s, f);
       t.webReady = true; t.cached = true; t.source = 'Your files'; t.headline = 'Your files'; t.score += 2800;
       return { ...st, _addon: 'Your files', _addonId: AID, _tel: t };
     },
@@ -215,18 +218,18 @@
 
     /* ---- Settings › Your files ---- */
     section() {
-      return { id: 'yourfiles', icon: 'hard-drive', label: 'Your files', intro: 'Play films and shows from your own NAS or a USB drive, in MKCinema’s own player. Each one shows up as the first source on its title, and in two Home rows.', bind: () => this.bind(), rows: () => [
+      return { id: 'yourfiles', icon: 'hard-drive', label: 'Your files', intro: 'Play films, shows, music, audiobooks and books from your own NAS, cloud folders, a USB drive or this computer, in MKCinema’s own player. Films show up as the first source on their title and in two Home rows; music and audiobooks in Music; books in Library.', bind: () => this.bind(), rows: () => [
         { html: () => {
-          if (!can()) return '<p class="tour-note">Network shares (SMB and NFS) and USB drives work in the MKCinema app for Android, Android TV and Fire TV. Browsers can’t open network shares, so this isn’t available here. A Plex, Jellyfin or Emby server works everywhere (Settings › Media servers).</p>';
+          if (!can()) return '<p class="tour-note">Network shares (SMB and NFS), cloud and WebDAV folders, and drives work in the MKCinema apps for Android, Android TV, Fire TV, Windows and Mac. Browsers can’t open network shares, so this isn’t available here. Books and comics on this device still open from Library › Books and comics. A Plex, Jellyfin or Emby server works everywhere (Settings › Media servers).</p>';
           const l = this.list();
           return `<div class="lan-srcs" id="lanRows">${l.map((s) => { const n = this.counts(s.id), p = this.prog[s.id];
-            const sub = p ? (p.total ? `Matching titles · ${p.done} of ${p.total}` : 'Finding films in the folders…') : this.idx.has(s.id) ? `${n.films} films · ${n.eps} episodes${n.other ? ` · ${n.other} not matched` : ''}` : 'Not checked yet';
+            const sub = p ? (p.total ? `Matching titles · ${p.done} of ${p.total}` : 'Finding films in the folders…') : this.idx.has(s.id) ? `${n.films} films · ${n.eps} episodes${n.other ? ` · ${n.other} not matched` : ''}${window.MkLib && MkLib.counts(s.id).songs ? ` · ${MkLib.counts(s.id).songs} songs` : ''}${window.MkLib && MkLib.counts(s.id).books ? ` · ${MkLib.counts(s.id).books} books` : ''}` : 'Not checked yet';
             return `<div class="lan-src"><span class="seat-av srv-av"><i data-lucide="${s.kind === 'dir' ? 'usb' : 'hard-drive'}"></i></span><div class="lan-src-t"><b>${esc(this.label(s))}</b><small><span>${esc(KIND[s.kind])}</span> · <span>${esc(sub)}</span></small></div><div class="inrow lan-src-a">
               <button class="btn btn-ghost btn-sm" type="button" data-nav data-lanbrowse="${esc(s.id)}"><i data-lucide="folder-open"></i>Browse</button>
               <button class="btn btn-ghost btn-sm" type="button" data-nav data-lanscan="${esc(s.id)}" ${p ? 'disabled' : ''}><i data-lucide="refresh-cw"></i>Check again</button>
               <button class="btn btn-ghost btn-sm" type="button" data-nav data-landel="${esc(s.id)}"><i data-lucide="trash-2"></i>Remove</button></div></div>`; }).join('')}</div>
-            <div class="inrow"><button class="btn btn-prime btn-sm" type="button" data-nav id="lanAddBtn"><i data-lucide="folder-plus"></i>Add a folder</button></div>
-            <p class="tour-note">Works with Synology, QNAP, TrueNAS, Unraid, Windows and Mac sharing, and USB drives. For NFS, the NAS has to allow connections from non-privileged ports (Synology: NFS rule › “Allow connections from non-privileged ports”).</p>`;
+            <div class="inrow"><button class="btn btn-prime btn-sm" type="button" data-nav id="lanAddBtn"><i data-lucide="folder-plus"></i>Add a folder</button>${window.MkLib ? MkLib.sectionBtns() : ''}</div>
+            <p class="tour-note">Works with Synology, QNAP, TrueNAS, Unraid, Windows and Mac sharing, Nextcloud and other WebDAV folders, and USB drives. For NFS, the NAS has to allow connections from non-privileged ports (Synology: NFS rule › “Allow connections from non-privileged ports”).</p>`;
         } },
       ] };
     },
@@ -237,6 +240,7 @@
     bind() {
       const b = $('#setBody'); if (!b) return;
       const add = $("#lanAddBtn", b); if (add) add.onclick = () => this.openAdd();
+      if (window.MkLib) MkLib.bindSection(b);
       $$('[data-lanscan]', b).forEach((x) => x.addEventListener('click', () => { const s = this.list().find((y) => y.id === x.dataset.lanscan); if (s) this.scan(s); }));
       $$('[data-lanbrowse]', b).forEach((x) => x.addEventListener('click', () => { const s = this.list().find((y) => y.id === x.dataset.lanbrowse); if (s) this.openBrowse(s, 'play'); }));
       $$('[data-landel]', b).forEach((x) => x.addEventListener('click', () => confirmTwice(x, async () => {
@@ -250,23 +254,23 @@
       const b = X8.body('lanAdd'), st = { kind: 'smb', host: '', user: '', pass: '' };
       const paint = (msg = '') => {
         b.innerHTML = `<h3 class="x8-h">Where are your films?</h3>
-          <div class="segc" role="radiogroup" aria-label="Where">${[['smb', 'NAS (SMB)'], ['nfs', 'NAS (NFS)'], ['dir', 'USB drive']].map(([v, t]) => `<button type="button" data-nav data-lk="${v}" class="${st.kind === v ? 'on' : ''}" role="radio" aria-checked="${st.kind === v}">${esc(t)}</button>`).join('')}</div>
+          <div class="segc" role="radiogroup" aria-label="Where">${[['smb', 'NAS (SMB)'], ['nfs', 'NAS (NFS)'], ...(window.MkLib ? [['dav', 'Cloud (WebDAV)']] : []), ['dir', window.MkLib && MkLib.desk() ? 'This computer' : 'USB drive']].map(([v, t]) => `<button type="button" data-nav data-lk="${v}" class="${st.kind === v ? 'on' : ''}" role="radio" aria-checked="${st.kind === v}">${esc(t)}</button>`).join('')}</div>
           ${st.kind === 'dir' ? '<p class="sub">Pick the drive, then the folder with your films or shows.</p><div id="lanVols"></div>' : `<div class="x8-form">
-            <label>Address of your NAS or computer<input class="inp mono" id="lanHost" value="${esc(st.host)}" placeholder="192.168.1.20" spellcheck="false" autocomplete="off" inputmode="url"></label>
-            ${st.kind === 'smb' ? `<div class="x8-2"><label>User name (optional)<input class="inp mono" id="lanUser" value="${esc(st.user)}" autocomplete="off" spellcheck="false"></label><label>Password (optional)<input class="inp mono" id="lanPass" type="password" value="${esc(st.pass)}" autocomplete="off"></label></div>` : ''}
+            <label>${st.kind === 'dav' ? 'WebDAV address' : 'Address of your NAS or computer'}<input class="inp mono" id="lanHost" value="${esc(st.host)}" placeholder="${st.kind === 'dav' ? 'https://' : '192.168.1.20'}" spellcheck="false" autocomplete="off" inputmode="url"></label>
+            ${st.kind === 'smb' || st.kind === 'dav' ? `<div class="x8-2"><label>User name (optional)<input class="inp mono" id="lanUser" value="${esc(st.user)}" autocomplete="off" spellcheck="false"></label><label>Password (optional)<input class="inp mono" id="lanPass" type="password" value="${esc(st.pass)}" autocomplete="off"></label></div>` : ''}
           </div>
-          <p class="tour-note">${st.kind === 'smb' ? 'SMB works with any NAS and with folders shared from a Windows PC or a Mac. Use the same sign-in as there, or leave the user name empty for guest access.' : 'NFS needs no password. Allow this device’s address in the NAS’s NFS settings, with connections from non-privileged ports allowed.'}</p>
-          <div class="actions"><button class="btn btn-prime" type="button" data-nav id="lanFind"><i data-lucide="search"></i>${st.kind === 'smb' ? 'Find shared folders' : 'Find shared folders'}</button></div>`}
+          <p class="tour-note">${st.kind === 'dav' ? 'Works with a NAS’s WebDAV service, Nextcloud and cloud drives that offer WebDAV. For Google Drive, OneDrive, Dropbox and 40 other cloud drives, run “rclone serve webdav” on a computer at home and type its address here.' : st.kind === 'smb' ? 'SMB works with any NAS and with folders shared from a Windows PC or a Mac. Use the same sign-in as there, or leave the user name empty for guest access.' : 'NFS needs no password. Allow this device’s address in the NAS’s NFS settings, with connections from non-privileged ports allowed.'}</p>
+          <div class="actions"><button class="btn btn-prime" type="button" data-nav id="lanFind"><i data-lucide="search"></i>${st.kind === 'dav' ? 'Open' : 'Find shared folders'}</button></div>`}
           <p class="tour-note" id="lanMsg">${esc(msg)}</p>`;
         icons();
         $$('[data-lk]', b).forEach((x) => x.addEventListener('click', () => { read(); st.kind = x.dataset.lk; paint(); }));
         $$('.inp', b).forEach((el) => el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const f = $('#lanFind', b); if (f) f.click(); } }));
         const find = $('#lanFind', b);
         if (find) find.onclick = async () => {
-          read(); if (!st.host) { $('#lanMsg', b).textContent = 'Type the address first, like 192.168.1.20'; return; }
+          read(); if (!st.host) { $('#lanMsg', b).textContent = st.kind === 'dav' ? 'Type the address first, like https://cloud.example.com/remote.php/dav/files/you' : 'Type the address first, like 192.168.1.20'; return; }
           find.disabled = true; $('#lanMsg', b).textContent = 'Asking your NAS…';
           const s = { id: '', kind: st.kind, host: st.host, share: '', user: st.user, pass: st.pass };
-          try { const r = await this.ls(s, ''); this.pick(b, s, r.items || []); }
+          try { const r = await this.ls(s, ''); if (s.kind === 'dav') this.walkPick(b, { ...s, id: `lan${Date.now().toString(36)}` }, ''); else this.pick(b, s, r.items || []); }
           catch (e) { paint(this.why(e)); }
         };
         if (st.kind === 'dir') this.vols(b);
@@ -275,6 +279,7 @@
       paint(); X8.open('lanAdd');
     },
     why(e) {
+      if (/unknown kind/i.test(String((e && e.message) || ''))) return 'Update the MKCinema app to add cloud and WebDAV folders.';
       return { login: 'Your NAS didn’t accept that user name and password.', denied: 'Your NAS refused access. Check that this user (or guests) may read that folder.', missing: 'That shared folder wasn’t found.',
         refused: 'Your NAS answered, but not over this kind of connection. Turn it on in the NAS’s file services, or try the other kind.', unreachable: 'Nothing answered at that address. Check that the NAS is on and on the same network as this device.' }[e.why] || e.message || 'That didn’t work. Try again';
     },
@@ -290,14 +295,14 @@
     },
     vols(b) {
       const box = $('#lanVols', b); if (!box) return;
-      const show = () => {
-        const vols = safe(() => JSON.parse(A().lanVolumes() || '[]'), []).filter((v) => v.path);
+      const show = async () => {
+        const vols = (!safe(() => A().lanVolumes, null) && window.MKDesktop && MKDesktop.lan && MKDesktop.lan.volumes ? await MKDesktop.lan.volumes().catch(() => []) : safe(() => JSON.parse(A().lanVolumes() || '[]'), [])).filter((v) => v.path);
         box.innerHTML = `<div class="lan-list">${vols.map((v, i) => `<button class="lan-item" type="button" data-nav data-vi="${i}"><i data-lucide="${v.removable ? 'usb' : 'hard-drive'}"></i><span>${esc(v.name || (v.removable ? 'USB drive' : IS_TV ? 'This TV' : 'This phone'))}<small>${v.total > 0 ? esc(`${fmtBytes(v.total - v.free)} of ${fmtBytes(v.total)} used`) : esc(v.path)}</small></span></button>`).join('')}</div>${vols.some((v) => v.removable) ? '' : '<p class="tour-note">No USB drive found. Plug it in, wait a moment, then open this again.</p>'}`;
         icons();
         $$('[data-vi]', box).forEach((x) => x.addEventListener('click', () => { const v = vols[Number(x.dataset.vi)]; this.walkPick(b, { id: `lan${Date.now().toString(36)}`, kind: 'dir', host: '', share: v.path, name: v.name || (v.removable ? 'USB drive' : '') }, ''); }));
         first(box);
       };
-      if (safe(() => A().lanPerm(), false)) { show(); return; }
+      if ((!safe(() => A().lanPerm, null) && safe(() => !!(window.MKDesktop && MKDesktop.lan), false)) || safe(() => A().lanPerm(), false)) { show(); return; }
       box.innerHTML = '<p class="sub">MKCinema needs your OK to read films and music on this device’s drives. It only reads them, and only the folder you pick.</p><div class="actions"><button class="btn btn-prime" type="button" data-nav id="lanPerm"><i data-lucide="check"></i>Allow</button></div>';
       icons();
       $('#lanPerm', box).onclick = () => { window.MKLanPerm = (ok) => { window.MKLanPerm = null; if (ok) show(); else box.innerHTML = '<p class="tour-note">Without that OK the app can’t see the drive. You can allow it later in Android’s settings › Apps › MKCinema › Permissions.</p>'; }; safe(() => A().lanAsk()); };
@@ -307,8 +312,8 @@
       b.innerHTML = '<div class="loading-row"><div class="spinner"></div></div>';
       let items; try { items = (await this.ls(s, (mode === 'play' && s.path ? `${s.path}/` : '') + path)).items || []; }
       catch (e) { b.innerHTML = `<p class="tour-note">${esc(this.why(e))}</p><div class="actions"><button class="btn btn-ghost" type="button" data-nav id="lanBack"><i data-lucide="arrow-left"></i>Back</button></div>`; icons(); $('#lanBack', b).onclick = () => (mode === 'play' ? X8.close('lanBrowse') : (X8.close('lanAdd'), this.openAdd())); return; }
-      const dirs = items.filter((x) => x.dir && !/^[.@#$]/.test(x.name)), vids = items.filter((x) => !x.dir && VIDEO.test(x.name));
-      const crumbs = [mode === 'play' ? this.label(s) : s.kind === 'dir' ? (s.name || 'Drive') : String(s.share).replace(/^\//, ''), ...(path ? path.split('/') : [])];
+      const dirs = items.filter((x) => x.dir && !/^[.@#$]/.test(x.name)), vids = items.filter((x) => !x.dir && (VIDEO.test(x.name) || (window.MkLib && MkLib.OTHER.test(x.name))));
+      const crumbs = [mode === 'play' ? this.label(s) : s.kind === 'dav' && window.MkLib ? MkLib.davLabel(s) : s.kind === 'dir' ? (s.name || 'Drive') : String(s.share).replace(/^\//, ''), ...(path ? path.split('/') : [])];
       b.innerHTML = `<h3 class="x8-h">${mode === 'play' ? 'Browse' : 'Pick the folder with your films or shows'}</h3><p class="sub lan-crumbs">${crumbs.map(esc).join(' › ')}</p>
         <div class="lan-list">${path ? '<button class="lan-item" type="button" data-nav data-up><i data-lucide="corner-left-up"></i><span>Up one folder</span></button>' : ''}${dirs.map((d, i) => `<button class="lan-item" type="button" data-nav data-di="${i}"><i data-lucide="folder"></i><span>${esc(d.name)}</span></button>`).join('')}
         ${vids.map((v, i) => `<button class="lan-item lan-vid" type="button" data-nav ${mode === 'play' ? `data-vp="${i}"` : 'disabled'}><i data-lucide="${mode === 'play' ? 'play' : 'film'}"></i><span>${esc(v.name)}<small>${esc(fmtBytes(v.size))}</small></span></button>`).join('')}
@@ -321,7 +326,7 @@
       $('#lanBack', b).onclick = () => { if (path) this.walkPick(b, s, path.split('/').slice(0, -1).join('/'), mode); else if (mode === 'play') X8.close('lanBrowse'); else { X8.close('lanAdd'); this.openAdd(); } };
       const use = $('#lanUse', b);
       if (use) use.onclick = () => {
-        const l = this.list(), src = { id: s.id, kind: s.kind, host: s.host, share: s.share, path, user: s.user || '', pass: s.pass || '', name: s.kind === 'dir' ? [s.name, path.split('/').pop()].filter(Boolean).join(' › ') || 'Drive' : `${s.host} › ${[String(s.share).replace(/^\//, ''), path].filter(Boolean).join('/')}` };
+        const l = this.list(), src = { id: s.id, kind: s.kind, host: s.host, share: s.share, path, user: s.user || '', pass: s.pass || '', name: s.kind === 'dav' && window.MkLib ? MkLib.davName(s, path) : s.kind === 'dir' ? [s.name, path.split('/').pop()].filter(Boolean).join(' › ') || 'Drive' : `${s.host} › ${[String(s.share).replace(/^\//, ''), path].filter(Boolean).join('/')}` };
         if (l.some((x) => x.kind === src.kind && x.host === src.host && x.share === src.share && (x.path || '') === path)) { toast('That folder is already in Your files', 'info'); return; }
         this.save([...l, src]); this.ready = null; X8.close('lanAdd'); renderSettingsBody();
         toast(`Finding films in ${src.name}…`, 'info', 4000, 'lan'); this.scan(src);
@@ -333,10 +338,12 @@
       X8.open('lanBrowse'); this.walkPick(X8.body('lanBrowse'), s, '', mode);
     },
     async playFile(s, p, size) {
+      if (window.MkLib && MkLib.openFile(s, p, size)) return;
       try {
         const base = await this.ensure(), name = parse(p) || { name: p.split('/').pop() };
         const f = { p: s.path ? p.slice(s.path.length + 1) : p, size }, st = this.stream(base, s, f);
         st.url = this.fileUrl(base, { ...s, path: '' }, p);
+        if (window.MkLib) await MkLib.subsNear(st, base, s, p);
         X8.close('lanBrowse'); safe(() => closeLayer('settings'));
         playStream({ type: 'movie', meta: { id: `mklan:file:${s.id}:${p}`, type: 'movie', name: name.name || p.split('/').pop(), poster: '' } }, st);
       } catch (e) { toast(e.message, 'err'); }

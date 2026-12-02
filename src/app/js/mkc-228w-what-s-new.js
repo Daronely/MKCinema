@@ -8,6 +8,19 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.10.1', date: '2026-12-02', items: [
+    ['better', 'Split Screen and Preview wall, one press away', 'While a channel plays, both now sit on the player bar.'],
+  ] },
+  { v: '3.10.0', date: '2026-12-02', items: [
+    ['new', 'Books and comics', 'Read EPUB, PDF and CBZ comics in Library, from your own folders or this device. Picks up where you stopped.'],
+    ['new', 'Podcasts', 'Find and follow podcasts in Music. Every episode remembers where you stopped.'],
+    ['new', 'Your music and audiobooks', 'Albums and audiobooks from your own folders now show up in Music, with speed and 15/30 second skips.'],
+    ['new', 'Cloud folders', 'Add a WebDAV folder, Nextcloud or any cloud drive to Your files. Now in the Windows and Mac apps too.'],
+    ['better', 'Your files', 'Subtitles beside a film play with it, and Fix a wrong title sets the right film or show.'],
+  ] },
+  { v: '3.9.0', date: '2026-12-02', items: [
+    ['better', 'Find your language at a glance', 'Audio and subtitle lists show each language’s flag, with your language first and the rest A to Z.'],
+  ] },
   { v: '3.8.0', date: '2026-12-02', items: [
     ['new', 'Preview wall', 'Nine channels on screen, even on a TV plan with one connection. One plays live; pick another and it goes live while the rest keep their last picture.'],
     ['new', 'Split Screen up to nine', 'On a computer or tablet, watch 6 or 9 at once. Fill with channels puts your guide in every screen.'],

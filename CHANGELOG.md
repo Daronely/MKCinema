@@ -2,6 +2,28 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.10.1 (2026-12-02)
+
+- Live TV: Split Screen and Preview wall sit on the player bar while a channel plays.
+- Music: the More button only shows when there's more to show.
+
+## Web app 3.10.0 (2026-12-02)
+
+- Books and comics: read EPUB, PDF and CBZ in Library, picking up where you stopped.
+- Podcasts in Music: search, follow, and every episode remembers where you stopped.
+- Your albums and audiobooks from your own folders show up in Music, with speed and 15/30 second skips, and Up next can be edited.
+- Your files: cloud and WebDAV folders, computer folders in the Windows and Mac apps, subtitles beside a film, and Fix a wrong title.
+
+## Web app 3.9.0 (2026-12-02)
+
+- Audio and subtitle lists show each language's flag, with your language first and the rest A to Z.
+- Player settings keep their place when you pick an option.
+- MKCinema player: when a film's sound doesn't start, it switches to stereo and tries again, and remembers what worked for that audio format.
+
+## Android app 1.18.4
+
+- MKCinema player: phones and tablets play stereo by default, a sound output that fails to open is retried automatically, and sound warnings show in the play log.
+
 ## Web app 3.8.2 (2026-12-02)
 
 - Live TV: Preview wall, nine channels on screen even on a plan with one connection.

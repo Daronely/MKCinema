@@ -1,7 +1,7 @@
 
 html:not(.tv) .mk-rf-on{overflow:hidden!important;flex-wrap:nowrap!important}
 html:not(.tv) .mk-rf-on .mk-rf-out{display:none!important}
-.mk-rf-btn{display:none}
+.mk-rf-btn{display:none}/* 3.8.5 more only when needed */.mk-rf-btn:not(.mk-rf-show),html.tv .mk-rf-btn{display:none!important}
 html:not(.tv) .mk-rf-on>.mk-rf-btn.mk-rf-show{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;white-space:nowrap;cursor:pointer;font-family:inherit;margin:0}
 .mk-rf-btn svg{width:16px;height:16px;opacity:.75;transition:transform .2s ease}
 .mk-rf-btn[aria-expanded="true"] svg{transform:rotate(180deg)}

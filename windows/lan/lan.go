@@ -4,11 +4,11 @@
 //
 // Endpoints (all under the random token in Base, so other apps on the device can't use them):
 //
-//	POST /add   {"id":"…","kind":"smb|nfs|dir","host":"…","share":"…","user":"…","pass":"…","domain":"…"}
+//	POST /add   {"id":"…","kind":"smb|nfs|dav|dir","host":"…","share":"…","user":"…","pass":"…","domain":"…"}
 //	            remembers a source for /f. The page sends every source again after the helper restarts.
 //	POST /ls    {"src":{…},"path":"Films"}       → {"items":[{"name":"…","dir":true,"size":0,"mtime":0}]}
 //	            With smb and no share it lists the shares; with nfs and no share it lists the exports.
-//	POST /walk  {"src":{…},"path":"","media":"video|audio","max":50000}  → {"files":[{"p":"Films/x.mkv","size":1,"mtime":1}],"more":false}
+//	POST /walk  {"src":{…},"path":"","media":"video|audio|books|all","max":50000}  → {"files":[{"p":"Films/x.mkv","size":1,"mtime":1}],"more":false}
 //	GET  /f/<id>/<path>                          → the file, with Range support, read ahead in 1 MB steps
 //
 // Passwords live only in this process's memory and in the page's own device storage; they never go anywhere but the
@@ -39,8 +39,8 @@ import (
 // Source is one place the person added: an SMB share, an NFS export or a folder on a drive.
 type Source struct {
 	ID     string `json:"id"`
-	Kind   string `json:"kind"` // smb, nfs, dir
-	Host   string `json:"host"` // smb/nfs: name or address, optionally with :port
+	Kind   string `json:"kind"` // smb, nfs, dav, dir
+	Host   string `json:"host"` // smb/nfs: name or address, optionally with :port; dav: the WebDAV address
 	Share  string `json:"share"`
 	User   string `json:"user,omitempty"`
 	Pass   string `json:"pass,omitempty"`
@@ -212,6 +212,8 @@ func (s *Server) connect(src Source) (fsys, error) {
 		return dialSMB(src)
 	case "nfs":
 		return dialNFS(src)
+	case "dav":
+		return dialDAV(src)
 	case "dir":
 		root := filepath.Clean(src.Share)
 		if !s.allowed(root) {
@@ -228,7 +230,11 @@ func (s *Server) allowed(p string) bool {
 	}
 	for _, r := range s.roots {
 		r = filepath.Clean(r)
-		if p == r || strings.HasPrefix(p, r+string(filepath.Separator)) {
+		pre := r
+		if !strings.HasSuffix(pre, string(filepath.Separator)) { // a drive root (C:\ or /) already ends in one
+			pre += string(filepath.Separator)
+		}
+		if p == r || strings.HasPrefix(p, pre) {
 			return true
 		}
 	}
@@ -360,8 +366,25 @@ func sortEntries(items []Entry) {
 var (
 	videoExt = set("mkv", "mp4", "m4v", "avi", "mov", "wmv", "ts", "m2ts", "mts", "webm", "mpg", "mpeg", "vob", "flv", "ogv", "3gp", "divx", "iso")
 	subExt   = set("srt", "ass", "ssa", "vtt", "sub", "sup")
-	audioExt = set("mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav", "wma", "alac", "aiff", "aif", "ape", "wv", "dsf", "dff")
+	audioExt = set("mp3", "flac", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wav", "wma", "alac", "aiff", "aif", "ape", "wv", "dsf", "dff")
+	bookExt  = set("epub", "pdf", "cbz", "cbr")
+	// album and book covers next to the music: cover.jpg, folder.jpg, front.png
+	coverName = set("cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "front.jpg", "front.jpeg", "front.png", "albumart.jpg")
 )
+
+// wanted says whether a file belongs in a walk for media (video also brings subtitles, audio brings covers)
+func wanted(media, name string) bool {
+	e := ext(name)
+	switch media {
+	case "audio":
+		return audioExt[e] || coverName[strings.ToLower(name)]
+	case "books":
+		return bookExt[e]
+	case "all":
+		return videoExt[e] || subExt[e] || audioExt[e] || bookExt[e] || coverName[strings.ToLower(name)]
+	}
+	return videoExt[e] || subExt[e]
+}
 
 func set(xs ...string) map[string]bool {
 	m := map[string]bool{}
@@ -405,10 +428,6 @@ func (s *Server) walk(w http.ResponseWriter, r *http.Request) {
 	if q.Max <= 0 || q.Max > 200000 {
 		q.Max = 50000
 	}
-	want := videoExt
-	if q.Media == "audio" {
-		want = audioExt
-	}
 	var files []found
 	more := false
 	start := time.Now()
@@ -439,8 +458,7 @@ func (s *Server) walk(w http.ResponseWriter, r *http.Request) {
 					}
 					continue
 				}
-				e := ext(it.Name)
-				if want[e] || (q.Media != "audio" && subExt[e]) {
+				if wanted(q.Media, it.Name) {
 					if len(files) >= q.Max {
 						more = true
 						return nil
@@ -540,6 +558,18 @@ func mimeOf(p string) string {
 		return "application/x-subrip"
 	case "vtt":
 		return "text/vtt"
+	case "epub":
+		return "application/epub+zip"
+	case "pdf":
+		return "application/pdf"
+	case "cbz":
+		return "application/vnd.comicbook+zip"
+	case "jpg", "jpeg":
+		return "image/jpeg"
+	case "png":
+		return "image/png"
+	case "m4b":
+		return "audio/mp4"
 	case "mp3":
 		return "audio/mpeg"
 	case "flac":

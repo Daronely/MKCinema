@@ -2,6 +2,11 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.7.1 (2026-12-01)
+
+- Android phone and tablet app: sound plays through the device itself whenever no HDMI receiver is connected, even with Sound to a receiver turned on.
+- TV remote: the trailer's Pause, seek bar and close buttons can be reached while a trailer plays.
+
 ## Web app 3.7.0 (2026-12-01)
 
 - Your TV service in every title: films and episodes from your Xtream login show in each title's sources.

@@ -8,6 +8,11 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.8.0', date: '2026-12-02', items: [
+    ['new', 'Preview wall', 'Nine channels on screen, even on a TV plan with one connection. One plays live; pick another and it goes live while the rest keep their last picture.'],
+    ['new', 'Split Screen up to nine', 'On a computer or tablet, watch 6 or 9 at once. Fill with channels puts your guide in every screen.'],
+    ['better', 'Your TV plan’s limit', 'Split Screen says how many channels your TV service plays at once, and explains a screen the service refused.'],
+  ] },
   { v: '3.7.0', date: '2026-12-01', items: [
     ['new', 'Your TV service in every title', 'Films and episodes from your Xtream login now show in each title’s sources.'],
     ['new', 'Find a show in the guide', 'Type a name to see when it was on, is on or will be on. Watch, record or get a reminder.'],

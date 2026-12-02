@@ -449,10 +449,11 @@ const Channels = {
   chips() {
     const box = $('#tvSources'); if (!box || $('#chAddChip')) return;
     const mine = (this.lists().length > 1 ? [this.listOf('all')] : []).concat(this.lists()).map((l) => `<button class="chip ${S.tvFilter === `iptv:${l.id}` ? 'on' : ''}" type="button" data-nav data-iptv="${esc(l.id)}"><i data-lucide="${l.kind === 'all' ? 'layers' : 'list-video'}"></i>${esc(l.name)}</button>`).join('');
-    box.insertAdjacentHTML('beforeend', `${mine}<button class="chip" type="button" data-nav id="chAddChip"><i data-lucide="plus"></i>Add playlist</button><button class="chip" type="button" data-nav id="chSplitChip"><i data-lucide="layout-grid"></i>Split Screen</button>${window.MkRec ? '<button class="chip" type="button" data-nav id="chRecChip"><span class="rec-dot"></span>Recordings</button>' : ''}`);
+    box.insertAdjacentHTML('beforeend', `${mine}<button class="chip" type="button" data-nav id="chAddChip"><i data-lucide="plus"></i>Add playlist</button><button class="chip" type="button" data-nav id="chSplitChip"><i data-lucide="layout-grid"></i>Split Screen</button><button class="chip" type="button" data-nav id="chWallChip"><i data-lucide="grid"></i>Preview wall</button>${window.MkRec ? '<button class="chip" type="button" data-nav id="chRecChip"><span class="rec-dot"></span>Recordings</button>' : ''}`);
     $$('[data-iptv]', box).forEach((b) => b.addEventListener('click', () => { S.tvFilter = `iptv:${b.dataset.iptv}`; this.st = { group: '', q: '', page: 1 }; renderTV(); }));
     $('#chAddChip').onclick = () => this.openAdd();
     $('#chSplitChip').onclick = () => Split.open();
+    $('#chWallChip').onclick = () => { Split.open(); if (Split.openWall) Split.openWall(); };
     const rc = $('#chRecChip'); if (rc) rc.onclick = () => MkRec.openList();
     icons();
   },
@@ -569,7 +570,7 @@ const Channels = {
         else Channels.save({ lists: d.channels.lists.map(fill), favs: Array.isArray(d.channels.favs) ? d.channels.favs : [] });
       }
     };
-    COMMANDS.push({ label: 'Add a TV playlist (M3U, Xtream)', icon: 'list-video', run: () => { go('tv'); Channels.openAdd(); } }, { label: 'Split Screen: up to four at once', icon: 'layout-grid', run: () => Split.open() });
+    COMMANDS.push({ label: 'Add a TV playlist (M3U, Xtream)', icon: 'list-video', run: () => { go('tv'); Channels.openAdd(); } }, { label: 'Split Screen: up to nine at once', icon: 'layout-grid', run: () => Split.open() }, { label: 'Preview wall: nine channels on one connection', icon: 'grid', run: () => { go('tv'); Split.open(); if (Split.openWall) Split.openWall(); } });
   },
 };
 
@@ -676,21 +677,23 @@ const Split = {
       const heavy = this.heavy();
       stage.innerHTML = `<div class="sp-count"><h2 class="sp-h">How many screens?</h2>
         <p class="sp-lede">Pick a layout, then place a title in each screen. Each one starts loading as soon as it is placed, so they all start together.</p>
-        <div class="sp-opts">${[[2, 'stack'], [2, 'side'], [3], [4]].map(([k, two]) => `<button class="sp-opt" type="button" data-nav data-cnt="${k}"${two ? ` data-two="${two}"` : ''}><span class="sp-mini m${k}${two === 'stack' ? ' st' : ''}">${'<i></i>'.repeat(k)}</span><b>${k} screens</b>${two ? `<small>${two === 'stack' ? 'Top and bottom' : 'Left and right'}</small>` : ''}${heavy && k > 2 ? '<small>May run slowly on this device</small>' : ''}</button>`).join('')}</div></div>`;
+        <div class="sp-opts">${(this.opts ? this.opts() : [[2, 'stack'], [2, 'side'], [3], [4]]).map(([k, two]) => `<button class="sp-opt" type="button" data-nav data-cnt="${k}"${two ? ` data-two="${two}"` : ''}><span class="sp-mini m${k}${two === 'stack' ? ' st' : ''}">${'<i></i>'.repeat(k)}</span><b>${k} screens</b>${two ? `<small>${two === 'stack' ? 'Top and bottom' : 'Left and right'}</small>` : ''}${heavy && k > 2 ? '<small>May run slowly on this device</small>' : ''}</button>`).join('')}${this.wallOpt ? this.wallOpt() : ''}</div>${this.capNote ? this.capNote() : ''}</div>`;
       icons(); this.settle(back || `[data-two="${this.two()}"]`); return;
     }
+    if (this.wall && this.paintWall) return this.paintWall(top, stage, back, close);
     const filled = this.slots.filter((t) => t.state !== 'empty'), ready = filled.filter((t) => t.state === 'ready' || t.state === 'on').length;
     const hint = this.moving >= 0 ? 'Choose where it goes' : !filled.length ? 'Place a title in each screen' : this.started ? 'Select a screen to give it the sound' : `${ready} of ${filled.length} ready`;
     const go = !filled.length ? '' : !this.started ? '<button class="btn btn-prime btn-sm" type="button" data-nav id="spStart" aria-label="Start all"><i data-lucide="play"></i><span class="sp-bl">Start all</span></button>'
       : `<button class="btn btn-ghost btn-sm" type="button" data-nav id="spPause" aria-label="${this.paused ? 'Play all' : 'Pause all'}"><i data-lucide="${this.paused ? 'play' : 'pause'}"></i><span class="sp-bl">${this.paused ? 'Play all' : 'Pause all'}</span></button>`;
     top.innerHTML = `<span class="pk-mark">Split Screen</span><span class="sp-hint">${esc(hint)}</span><span class="sp-sp"></span>
-      <button class="btn btn-ghost btn-sm" type="button" data-nav id="spLayout" aria-label="Layout"><i data-lucide="layout-grid"></i><span class="sp-bl">Layout</span></button>${go}${close}`;
+      ${this.fillBtn ? this.fillBtn() : ''}<button class="btn btn-ghost btn-sm" type="button" data-nav id="spLayout" aria-label="Layout"><i data-lucide="layout-grid"></i><span class="sp-bl">Layout</span></button>${go}${close}`;
     const grid = document.createElement('div'); grid.className = `sp-grid n${this.n}${this.n === 2 && this.two() !== 'side' ? ' st' : ''}`; /* mkc-2712-split-stack */ grid.id = 'spGrid';
     this.slots.forEach((t, i) => grid.appendChild(this.cell(t, i)));
     stage.replaceChildren(grid);
     this.sound(); icons(); this.settle(back);
   },
   cell(t, i) {
+    if (this.wall && this.wallCell) return this.wallCell(t, i);
     const c = document.createElement('div'), mv = this.moving >= 0;
     c.className = `sp-tile s-${t.state}${t.state !== 'empty' && i === this.focus ? ' on' : ''}${this.moving === i ? ' mv' : ''}`; c.dataset.slot = i;
     if (t.state === 'empty') {
@@ -781,7 +784,7 @@ const Split = {
     // 2.98: a TV service plays only so many channels at once (its Xtream account says how many). Past that, the same
     // channel from another of your playlists plays here, or the screen says why
     if (!keep && src.list && typeof Channels === 'object' && Channels.room) {
-      const r = Channels.room(src, this.slots.filter((x) => x !== t && x.list && x.state !== 'empty' && x.state !== 'err'));
+      const r = Channels.room(src, this.slots.filter((x) => x !== t && x.list && x.state !== 'empty' && x.state !== 'err' && x.state !== 'still'));
       if (r && r.full) { t.state = 'err'; t.err = r.full; this.paint(); return; }
       if (r) { toast(r.msg, 'info', 4200, 'sproom'); src = { ...src, ...r.src }; }
     }
@@ -804,11 +807,11 @@ const Split = {
       t.load = null; t.state = 'loading';
       // a source that never gets going in 30 s counts as failed, so the next one can be tried
       t.wd = setTimeout(() => { if (mine() && t.state === 'loading') this.fail(t, ''); }, 30000);
-      if (/\.m3u8(\?|$)/i.test(url) && !v.canPlayType('application/vnd.apple.mpegurl')) {
+      if (/\.m3u8(\?|$)/i.test(url) && (t.live || !v.canPlayType('application/vnd.apple.mpegurl'))) {
         HlsLoad.get().then((Hls) => {
-          if (!mine()) return; if (!Hls.isSupported()) return this.fail(t, '');
-          t.hls = new Hls({ maxBufferLength: this.heavy() ? 8 : 20, backBufferLength: 10, capLevelToPlayerSize: true, startPosition: t.startAt || -1 });
-          t.hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal && mine()) this.fail(t, ''); });
+          if (!mine()) return; if (!Hls.isSupported()) { if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = url; v.load(); return; } return this.fail(t, ''); }
+          t.hls = new Hls({ maxBufferLength: this.heavy() || this.n > 4 ? 8 : 20, backBufferLength: 10, capLevelToPlayerSize: true, startPosition: t.startAt || -1 });
+          t.hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal && mine()) this.fail(t, (this.refused && this.refused(t, d)) || ''); });
           t.hls.loadSource(url); t.hls.attachMedia(v);
         }).catch(() => { if (mine()) this.fail(t, ''); });
       } else { v.src = url; v.load(); }
@@ -825,7 +828,7 @@ const Split = {
     clearTimeout(t.wd); this.stopVideo(t);
     if (t.cands && t.ci + 1 < t.cands.length) { t.ci++; this.useCand(t); return; }
     t.state = 'err';
-    t.err = why === 'decode' && this.n > 2 && this.heavy() ? 'This device could not play another picture. Try fewer screens.' : 'This video did not load here.';
+    t.err = (this.failMsg && this.failMsg(t, why)) || (why === 'decode' && this.n > 2 && this.heavy() ? 'This device could not play another picture. Try fewer screens.' : 'This video did not load here.');
     this.paint(); this.kick();
   },
   async findFor(i, it) {

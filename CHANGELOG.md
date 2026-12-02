@@ -2,6 +2,14 @@
 
 All notable changes to MKCinema. The web app version and the native app versions are listed separately, because the native apps load the latest web app.
 
+## Web app 3.8.2 (2026-12-02)
+
+- Live TV: Preview wall, nine channels on screen even on a plan with one connection.
+- Split Screen up to nine screens on computers and tablets, with Fill with channels.
+- Split Screen says how many channels your TV plan plays at once and explains a refused screen.
+- Android app: films start with their sound on, and phones and tablets always play normal sound through their own speaker.
+- Tablets: no line under the top menu while scrolling Home.
+
 ## Web app 3.7.4 (2026-12-02)
 
 - Phones: the full-width Home banner check now measures against the page's real width, so it works with any browser zoom.

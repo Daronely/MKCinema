@@ -967,7 +967,7 @@ html.mk-nozoom,html.mk-nozoom body{touch-action:pan-x pan-y}
 <style id="mk-range-focus">
 html.tv input[type=range].nav-focus,html.kbnav input[type=range].nav-focus,html.tv input[type=range]:focus,html.kbnav input[type=range]:focus-visible{outline:2px solid var(--kffffff,#fff);outline-offset:6px;border-radius:999px}
 </style>
-<style id="mk-rows-fit">@@src:css/mk-rows-fit-tvs-rows-wrap.css@@</style>
+<style id="mk-rows-fit">@@src:css/mk-rows-fit-more-only-when.css@@</style>
 <script id="mk-rows-fit-js">@@src:js/mk-rows-fit-js-tab-chip-rows.js@@</script>
 <script id="mk-286a">@@src:js/mk-286a-are-you-still.js@@</script>
 <style id="mk-286a-css">@@src:css/mk-286a-css-trp-grid-display.css@@</style>
@@ -1118,6 +1118,13 @@ html.mk-pill .dock-wrap:before{height:100%!important;background:var(--void,#000)
 <script id="mk-37">@@src:js/mk-37-live-plus.js@@</script>
 <style id="mk-38-css">@@src:css/mk-38-css-multiview-screens-preview.css@@</style>
 <script id="mk-38">@@src:js/mk-38-multiview.js@@</script>
+<style id="mk-39-css">@@src:css/mk-39-css-your-library.css@@</style>
+<script id="mk-39">@@src:js/mk-39-your-library.js@@</script>
+<style id="mk-385-css">/* 3.8.5: the channel banner (number, now and next) shows for a few seconds after a channel starts; the title block under
+   it steps out meanwhile, so the two names don't print over each other */
+html.mk-rx #player #rxInfo{transition:opacity .25s ease}
+html.mk-rx #player:has(#ltBanner.on) #rxInfo{opacity:0}</style>
+<script id="mk-385">@@src:js/mk-385-live-bar.js@@</script>
 <script id="mk-2952-smooth">@@src:js/mk-2952-smooth-smooth-sources-title.js@@</script>
 <script id="mk-2953-quick-back">@@src:js/mk-2953-quick-back-quick-back-leaving.js@@</script>
 <style id="mk-330-premiere-css">@@src:css/mk-330-premiere-css-tokens-only-premiere.css@@</style>
@@ -1174,5 +1181,14 @@ html.mk-vwfix.pv-web.pv-home #hero{width:var(--mk-vw)!important;margin-left:calc
 <script id="mk-373-hero-full-js">@@src:js/mk-373-hero-full-js-browser-page-zoom.js@@</script>
 <script id="mk-381-sound-heal">@@src:js/mk-381-sound-heal-android-app-film.js@@</script>
 <style id="mk-382-no-dock-line">html.pv-home.pv-scrolled .dock-wrap{box-shadow:none!important}</style>
+<script id="mk-383-native-sound">@@src:js/mk-383-native-sound-player-mpv-android.js@@</script>
+<style id="mk-384-steady-settings-css">
+/* 3.8.4: messages sit in the free space left of the open Settings panel, not over its tabs */
+html.mk-tst-left body.mk-player-on #toasts{left:var(--mk-tst-cx,50%)!important;width:min(440px,calc(var(--mk-tst-cx,50%) * 2 - 24px))!important}
+</style>
+<script id="mk-384-steady-settings">@@src:js/mk-384-steady-settings-player-s-settings.js@@</script>
+<style id="mk-39-flags">@@src:css/mk-39-flags-track-flags-round.css@@</style>
+<script id="mk-39-flags-js">@@src:js/mk-39-flags-js-track-flags-every.js@@</script>
+<script id="mk-392-silent">@@src:js/mk-392-silent-count-films-whose.js@@</script>
 </body>
 </html>

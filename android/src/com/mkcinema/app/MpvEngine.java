@@ -97,7 +97,7 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
             if (embed) { opt("vo", "mediacodec_embed"); opt("hwdec", "mediacodec"); }
             else { opt("vo", "gpu"); opt("gpu-context", "android"); opt("opengl-es", "yes"); opt("hwdec", "mediacodec-copy"); }
             opt("hwdec-codecs", "all");
-            opt("ao", "audiotrack,opensles"); opt("audio-channels", "auto-safe");
+            opt("ao", "audiotrack,opensles"); opt("audio-channels", embed || !spdif.isEmpty() ? "auto-safe" : "stereo"); // 1.19.0: phones and tablets in stereo
             if (!spdif.isEmpty()) opt("audio-spdif", spdif); // 1.17.19: Sound to a receiver (AudioOut)
             // a large read-ahead so debrid links ride out slow patches; Slow internet mode keeps more
             opt("cache", "yes"); opt("demuxer-max-bytes", bufferMb() + "MiB"); opt("demuxer-max-back-bytes", "32MiB");

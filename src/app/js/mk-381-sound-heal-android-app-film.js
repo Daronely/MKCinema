@@ -48,7 +48,7 @@
       const g = typeof DSP !== 'undefined' && DSP.attached && DSP.ctx ? DSP.ctx.state : 'direct';
       const out = typeof PxBoost !== 'undefined' && PxBoost.out ? (PxBoost.out.gain.value < 0.01 ? '0' : '1') : '-';
       const ns = nat ? (MkNative.st || {}) : {}, tg = (x) => String(x == null ? '-' : x).replace(/[^a-z0-9.-]/gi, '').slice(0, 14) || '-';
-      Health.add(`diag:snd:${nat ? 'native' : 'web'}:ao-${tg(ns.aout)}:ch-${tg(ns.channels)}:m${video.muted ? 1 : 0}:v${video.volume > 0 ? 1 : 0}:dec${dec}:g-${g}:out${out}:l${listening() ? 1 : 0}:fix-${fixed || 'none'}`);
+      Health.add(`diag:snd:${nat ? 'n' : 'w'}:${tg(nat ? ns['audio-codec-name'] : '').toLowerCase()}:ao-${tg(ns.aout)}:ch-${tg(ns.channels)}:m${video.muted ? 1 : 0}:v${video.volume > 0 ? 1 : 0}:d${dec}:o${out}:l${listening() ? 1 : 0}:${fixed || '-'}`); // 3.9.2: codec, shorter
       fixed = '';
     } catch (e) {}
   }, 5000);

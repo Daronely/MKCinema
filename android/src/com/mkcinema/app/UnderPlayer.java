@@ -28,7 +28,7 @@ import org.json.JSONObject;
     here: the page never passes raw mpv options, local paths or scripts, and films and subtitles come over http(s).
     1.17.7: TVs too. There the decoder draws straight onto the surface (mediacodec_embed, like PlayerActivity), so 4K and
     HDR go to the screen untouched, and the page draws the subtitle text it hears as "stext" (embed has no OSD). */
-final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback {
+final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, SurfaceHolder.Callback {
     final MainActivity a; final Handler h = new Handler(Looper.getMainLooper());
     SurfaceView sv; MPVLib m; String initErr; boolean shown; volatile boolean hasSurface;
     final Object lock = new Object();
@@ -41,13 +41,13 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
     static final String[] WATCHED = { "time-pos", "duration", "pause", "paused-for-cache", "seeking", "eof-reached", "idle-active",
         "volume", "mute", "speed", "aid", "sid", "secondary-sid", "track-list", "chapter-list", "demuxer-cache-time",
         "video-params/w", "video-params/h", "video-params/gamma", "video-params/primaries", "hwdec-current", "video-codec",
-        "audio-codec-name", "audio-params/channel-count", "container-fps", "sub-delay", "audio-delay", "sub-text", "video-params/aspect", "af-metadata/mkvad", "frame-drop-count", "audio-out-params/format" };
+        "audio-codec-name", "audio-params/channel-count", "container-fps", "sub-delay", "audio-delay", "sub-text", "video-params/aspect", "af-metadata/mkvad", "frame-drop-count", "audio-out-params/format", "current-ao" };
     static final Map<String, String> KEYS = new HashMap<>();
     static {
         String[] k = { "time-pos", "t", "duration", "dur", "pause", "paused", "paused-for-cache", "buffering", "eof-reached", "ended",
             "idle-active", "idle", "demuxer-cache-time", "cached", "video-params/w", "w", "video-params/h", "h", "video-params/gamma", "gamma",
             "video-params/primaries", "prim", "track-list", "tracks", "chapter-list", "chapters", "hwdec-current", "hwdec",
-            "audio-params/channel-count", "channels", "container-fps", "fps", "sub-text", "stext", "video-params/aspect", "dar", "af-metadata/mkvad", "vad", "frame-drop-count", "drops", "audio-out-params/format", "aout" };
+            "audio-params/channel-count", "channels", "container-fps", "fps", "sub-text", "stext", "video-params/aspect", "dar", "af-metadata/mkvad", "vad", "frame-drop-count", "drops", "audio-out-params/format", "aout", "current-ao", "aodrv" };
         for (int i = 0; i < k.length; i += 2) KEYS.put(k[i], k[i + 1]);
     }
 
@@ -279,6 +279,14 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
             }
             // 1.17.19: surround formats sent to the receiver untouched; "" decodes everything here (the default)
             case "spdif": ops.add(set("audio-spdif", AudioOut.clean(arg))); return ops;
+            // 1.19.0: the page restarts a sound output that never started: "stereo" folds to two channels, "sles" tries
+            // Android's other output, "reset" goes back to the defaults; each reopens the output
+            case "aofix": {
+                if ("stereo".equals(arg)) ops.add(set("audio-channels", "stereo"));
+                else if ("sles".equals(arg)) { ops.add(set("audio-channels", "stereo")); ops.add(set("ao", "opensles,audiotrack")); }
+                else if ("reset".equals(arg)) ops.add(set("ao", "audiotrack,opensles"));
+                else throw new IllegalArgumentException("not allowed");
+                ops.add(run("ao-reload")); return ops; }
             case "play": ops.add(set("pause", "no")); return ops;
             case "pause": ops.add(set("pause", "yes")); return ops;
             case "stop": ops.add(run("stop")); return ops;
@@ -379,7 +387,9 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
             String[][] o = { { "config", "no" }, { "load-scripts", "no" }, { "ytdl", "no" }, { "osc", "no" }, { "osd-level", "0" },
                 { "input-default-bindings", "no" }, { "terminal", "no" }, { "idle", "yes" }, { "keep-open", "no" },
                 { "vo", a.tv ? "mediacodec_embed" : "gpu" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", a.tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
-                { "ao", "audiotrack,opensles" }, { "audio-channels", "auto-safe" }, { "force-window", "no" },
+                // 1.19.0: phones and tablets get stereo, like the web player: a surround track opened as surround on a tablet's
+                // speaker output could fail to start and the film played silent. TVs keep surround for receivers.
+                { "ao", "audiotrack,opensles" }, { "audio-channels", a.tv ? "auto-safe" : "stereo" }, { "force-window", "no" },
                 { "cache", "yes" }, { "demuxer-max-bytes", MpvEngine.readAheadMb(a) + "MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
                 { "cache-pause-wait", "2" }, { "network-timeout", "30" },
                 { "stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=8" },
@@ -391,6 +401,7 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
             x.init();
             if (!a.tv) shaderDir = copyShaders(a.getApplicationContext());
             x.addObserver(this);
+            try { x.addLogObserver(this); x.requestLogMessages("warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
             for (String w : WATCHED) x.observeProperty(w, 1);
             m = x;
             if (hasSurface && sv != null) surfaceCreated(sv.getHolder()); // the picture surface came up before the player did
@@ -478,6 +489,21 @@ final class UnderPlayer implements MPVLib.EventObserver, SurfaceHolder.Callback 
         h.postDelayed(this, 125);
     } };
 
+    /** 1.19.0: mpv's own warnings about sound (output, filters, decoder) go to the page's play log; an output that can't
+        open is retried once per film in stereo, then with Android's other output */
+    int aoTries, aoGen = -1;
+    @Override public void logMessage(String prefix, int level, String text) {
+        if (prefix == null || text == null || level > 30) return;
+        boolean snd = prefix.startsWith("ao") || prefix.startsWith("af") || prefix.startsWith("ad") || prefix.startsWith("lavfi") || ("cplayer".equals(prefix) && text.toLowerCase(Locale.US).contains("audio"));
+        if (!snd) return;
+        String t = text.trim(); if (t.length() > 140) t = t.substring(0, 140);
+        note("mpv " + prefix + ": " + t);
+        if (!(text.contains("Could not open/initialize audio device") || text.contains("Failed to initialize audio"))) return;
+        final int g; final boolean first; synchronized (lock) { g = gen; if (aoGen != g) { aoGen = g; aoTries = 0; } if (aoTries >= 2) return; first = ++aoTries == 1; }
+        work.execute(() -> { MPVLib x = m; if (x == null) return; synchronized (lock) { if (g != gen) return; }
+            try { x.setPropertyString("audio-channels", "stereo"); if (!first) x.setPropertyString("ao", "opensles,audiotrack"); x.command(new String[] { "ao-reload" }); note("sound output retried (" + (first ? "stereo" : "other output") + ")"); }
+            catch (Throwable e) { note("sound retry failed: " + e.getMessage()); } });
+    }
     @Override public void eventProperty(String p) { put(p, JSONObject.NULL); }
     @Override public void eventProperty(String p, long v) { put(p, (double) v); }
     @Override public void eventProperty(String p, double v) { put(p, v); }

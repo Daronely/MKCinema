@@ -134,6 +134,8 @@ const Music = {
     return null;
   },
   async resolve(t) {
+    if (t.kind === 'lan' && window.MkLib) return MkLib.resolve(t);
+    if (t.kind === 'pod') return { url: t.src, from: t.fromName || t.a || 'Podcast' };
     if (t.kind === 'radio' || t.kind === 'file' || t.kind === 'own') return { url: t.src, from: t.fromName || '' };
     const own = await this.fromServers(t).catch(() => null); if (own) return own;
     const ad = await this.fromAddons(t).catch(() => null); if (ad) return ad;
@@ -162,7 +164,7 @@ const Music = {
     this.cur.res = null; this.lrc = null; this.heard = 0; this.lastT = 0; this.paintAll();
     const r = await this.resolve(t); if (tok !== this.tok) return;
     if (!r || !r.url) { toast(`No source for ${t.t}. Add your music server in Music › Sources.`, 'err', 4200, 'mus'); return; }
-    t.res = r; a.src = r.url; a.play().catch(() => this.paintState());
+    t.res = r; a.src = r.url; if (window.MkListen) MkListen.onStart(t, a); a.play().catch(() => this.paintState());
     this.remember(t); this.session(); this.paintAll(); this.lyrics(t); this.nowPlaying(t);
   },
   toggle() { const a = this.el(); if (!this.cur) return; if (a.paused) a.play().catch(() => {}); else a.pause(); },
@@ -175,7 +177,7 @@ const Music = {
   prev() { const a = this.el(); if (a.currentTime > 4 || this.qi === 0) { a.currentTime = 0; return; } this.qi--; this.start(); },
   shuffleRest() { const head = this.q.slice(0, this.qi + 1), rest = this.q.slice(this.qi + 1); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } this.q = head.concat(rest); },
   stop() { this.tok++; if (this.audio) { this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); } this.cur = null; this.q = []; this.qi = -1; this.paintAll(); X8.close('musicNow'); try { navigator.mediaSession.metadata = null; } catch (e) { /* no media session */ } },
-  remember(t) { if (t.kind === 'file') return; const l = this.lib(); l.hist = [{ ...this.slim(t), at: Date.now() }, ...l.hist.filter((x) => x.id !== t.id)]; this.saveLib(l); },
+  remember(t) { if (t.kind === 'file' || t.kind === 'lan' || t.kind === 'pod') return; const l = this.lib(); l.hist = [{ ...this.slim(t), at: Date.now() }, ...l.hist.filter((x) => x.id !== t.id)]; this.saveLib(l); },
   like(t) {
     t = t || this.cur; if (!t || t.kind === 'file') return; const l = this.lib(), on = l.likes.some((x) => x.id === t.id);
     l.likes = on ? l.likes.filter((x) => x.id !== t.id) : [this.slim(t), ...l.likes]; this.saveLib(l);
@@ -201,6 +203,7 @@ const Music = {
     if (a.currentTime > this.lastT && a.currentTime - this.lastT < 2) this.heard += a.currentTime - this.lastT; this.lastT = a.currentTime;
     this.scrobble(d);
     this.lyricTick(a.currentTime);
+    if (window.MkListen) MkListen.tick(this.cur, a);
     try { if (d && navigator.mediaSession && navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: d, position: Math.min(d, a.currentTime), playbackRate: 1 }); } catch (e) { /* not supported */ }
   },
   /* ---------------- ListenBrainz (the user's own token, from listenbrainz.org/settings) ---------------- */
@@ -217,7 +220,7 @@ const Music = {
   /* ---------------- lyrics (LRCLIB) ---------------- */
   async lyrics(t) {
     const key = t.id; this.lrcFor = key; this.lrc = null; this.paintLyrics();
-    if (t.kind === 'radio') return;
+    if (t.kind === 'radio' || t.kind === 'pod' || t.book) { this.lrc = { none: true }; this.paintLyrics(); return; }
     try {
       const qs = `artist_name=${encodeURIComponent(t.a || '')}&track_name=${encodeURIComponent(t.t)}${t.al ? `&album_name=${encodeURIComponent(t.al)}` : ''}${t.dur ? `&duration=${Math.round(t.dur)}` : ''}`;
       let r = await this.j(`https://lrclib.net/api/get?${qs}`, 8000).catch(() => null);
@@ -339,10 +342,12 @@ const Music = {
       <div class="mu-grid">${list.map((t, i) => this.tile(t, i, s)).join('')}</div>`;
   },
   async tab_library() {
+    if (window.MkListen) await MkListen.ready();
     const l = this.lib(), lk = this.put(l.likes), hi = this.put(l.hist), fs = this.put(this.files);
     const lists = l.lists.map((p, i) => `<button class="mu-tile" type="button" data-nav data-mlist="${i}"><span class="mu-art mu-stack">${p.items.slice(0, 4).map((t) => (t.art ? `<img src="${esc(this.big(t.art, 200))}" alt="" loading="lazy">` : '<i data-lucide="music-2"></i>')).join('') || '<i data-lucide="list-music"></i>'}</span><b>${esc(p.name)}</b><small>${p.items.length} song${p.items.length === 1 ? '' : 's'}</small></button>`).join('');
     return `<div class="mu-libtop"><button class="mu-big" type="button" data-nav data-mmore="likes"><i data-lucide="heart"></i><b>Liked songs</b><small>${l.likes.length} song${l.likes.length === 1 ? '' : 's'}</small></button><button class="mu-big" type="button" data-nav data-mnewlist><i data-lucide="list-plus"></i><b>New playlist</b><small>Save songs together</small></button><button class="mu-big" type="button" data-nav data-mfiles><i data-lucide="folder-open"></i><b>Music on this device</b><small>${this.files.length ? `${this.files.length} file${this.files.length === 1 ? '' : 's'} open` : 'Play your own files'}</small></button></div>
       ${lists ? `<section class="row mu-row"><div class="row-head"><h2 class="row-title">Your playlists</h2></div><div class="rail mu-rail">${lists}</div></section>` : ''}
+      ${window.MkListen ? MkListen.libHTML() : ''}
       ${this.files.length ? `<section class="mu-sec"><h2 class="row-title">On this device</h2>${this.list(this.files, fs)}</section>` : ''}
       ${l.hist.length ? `<section class="mu-sec"><h2 class="row-title">History</h2>${this.list(l.hist.slice(0, 50), hi)}</section>` : '<p class="tour-note mu-note">Songs you play will show up here.</p>'}`;
   },
@@ -457,6 +462,7 @@ const Music = {
       try { const r = await fetch('https://api.listenbrainz.org/1/validate-token', { headers: { Authorization: `Token ${v}` } }).then((x) => x.json()); if (!r.valid) throw new Error('ListenBrainz did not accept that token'); const l = this.lib(); l.lb = v; this.saveLib(l); toast(`ListenBrainz connected as ${r.user_name}`, 'ok', 3200); this.render(); }
       catch (err) { toast(err.message || 'ListenBrainz did not answer', 'err', 4200); }
     }));
+    if (window.MkListen) MkListen.bind(box, on);
     $$('input[type=search], .mu-form input', box).forEach((i) => { try { if (typeof X8 !== 'undefined' && X8.inputKeys) X8.inputKeys(i); } catch (e) { /* plain input */ } });
   },
   newList(addT) {
@@ -497,7 +503,7 @@ const Music = {
           <span class="mu-eye mu-from">Playing from ${esc(from)}${pv ? ' · <b class="mu-pv">30-second preview</b>' : ''}</span>
           <h1 class="mu-now-t">${esc(t.t)}</h1>
           <p class="mu-now-a">${t.aid ? `<button class="linkbtn" type="button" data-nav data-mnart="${t.aid}">${esc(t.a || '')}</button>` : esc(t.a || '')}${t.al ? `<small>${t.cid ? `<button class="linkbtn" type="button" data-nav data-mnalb="${t.cid}">${esc(t.al)}</button>` : esc(t.al)}</small>` : ''}</p>
-          <div class="mu-chips mu-now-chips">${radio || t.kind === 'file' ? '' : chip('data-mnlike', 'heart', this.liked(t) ? 'Liked' : 'Like', this.liked(t)) + chip('data-mnadd', 'list-plus', 'Playlist') + chip('data-mnradio', 'radio', 'Radio')}${radio ? '' : chip('data-mnshuf', 'shuffle', 'Shuffle', this.shuffle) + chip('data-mnrep', this.repeat === 'one' ? 'repeat-1' : 'repeat', this.repeat === 'one' ? 'Repeat one' : this.repeat === 'all' ? 'Repeat all' : 'Repeat', this.repeat !== 'off')}</div>
+          <div class="mu-chips mu-now-chips">${radio || t.kind === 'file' || t.kind === 'lan' || t.kind === 'pod' ? '' : chip('data-mnlike', 'heart', this.liked(t) ? 'Liked' : 'Like', this.liked(t)) + chip('data-mnadd', 'list-plus', 'Playlist') + chip('data-mnradio', 'radio', 'Radio')}${radio ? '' : chip('data-mnshuf', 'shuffle', 'Shuffle', this.shuffle) + chip('data-mnrep', this.repeat === 'one' ? 'repeat-1' : 'repeat', this.repeat === 'one' ? 'Repeat one' : this.repeat === 'all' ? 'Repeat all' : 'Repeat', this.repeat !== 'off')}</div>
           <div class="mu-add" id="muAdd" hidden></div>
           ${radio ? '<div class="mu-live"><span class="mu-dot"></span>Live</div>' : `<div class="mu-bar" data-mnseek role="slider" aria-label="Seek" tabindex="0" data-nav><span class="mu-track"><span class="mu-fill"></span></span><span class="mu-knob"></span></div><div class="mu-times"><span id="muCur">0:00</span><span id="muEnd">${this.dur(t.dur)}</span></div>`}
           <div class="mu-ctl">${radio ? '' : '<button class="ibtn" type="button" data-nav data-mnprev aria-label="Previous"><i data-lucide="skip-back"></i></button>'}<button class="mu-pp" type="button" data-nav data-mnpp aria-label="Play or pause"><i data-lucide="${this.audio && !this.audio.paused ? 'pause' : 'play'}"></i></button>${radio ? '' : '<button class="ibtn" type="button" data-nav data-mnnext aria-label="Next"><i data-lucide="skip-forward"></i></button>'}</div>
@@ -511,7 +517,7 @@ const Music = {
   nowPlaying() { const box = X8.body('musicNow'); if (box && !$('#musicNow').hidden) this.paintNow(); },
   openNow() { if (!this.cur) return; X8.layer('musicNow', { label: 'Now playing', full: true }); $('#musicNow').classList.add('mu-now'); this.paintNow(); X8.open('musicNow'); if (IS_TV) setTimeout(() => { const b = $('[data-mnpp]'); if (b) Nav.focus(b, true); }, 320); },
   paintNow() {
-    const box = X8.body('musicNow'); if (!box) return; box.innerHTML = this.nowHTML(); icons(); this.paintLyrics(); this.tick();
+    const box = X8.body('musicNow'); if (!box) return; box.innerHTML = this.nowHTML(); if (window.MkListen) MkListen.now(box, this); icons(); this.paintLyrics(); this.tick();
     const on = (sel, fn) => $$(sel, box).forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); fn(b, e); }));
     on('[data-mnclose]', () => X8.close('musicNow'));
     on('[data-mnstop]', () => this.stop());
@@ -523,6 +529,7 @@ const Music = {
     on('[data-mnart]', (b) => { X8.close('musicNow'); go('music'); this.open({ k: 'artist', id: Number(b.dataset.mnart) }); });
     on('[data-mnalb]', (b) => { X8.close('musicNow'); go('music'); this.open({ k: 'album', id: Number(b.dataset.mnalb) }); });
     on('[data-mnsleep]', () => this.sleepCycle());
+    if (window.MkListen) MkListen.bindNow(box, this);
     on('[data-mset="q"]', (b) => { this.qi = this.qi + 1 + Number(b.dataset.mi); this.start(); });
     const bar = $('[data-mnseek]', box);
     if (bar) {

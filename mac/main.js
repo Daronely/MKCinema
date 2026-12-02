@@ -9,7 +9,7 @@ const HOME = 'https://mkcinema.pages.dev/';
 const HOST = 'mkcinema.pages.dev';
 const HOSTS = [HOST, 'app.mkcinema.app'];
 const isAppHost = (h) => HOSTS.indexOf(String(h || '').toLowerCase()) >= 0;
-const VERSION = '1.3.4';
+const VERSION = '1.4.0';
 // Each launch writes its steps to ~/Library/Logs/MKCinema/launch.log, so a start that fails leaves something readable.
 const LOG = $.NSHomeDirectory().js + '/Library/Logs/MKCinema/launch.log';
 $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(LOG.replace(/\/[^/]+$/, ''), true, $(), null);
@@ -74,14 +74,15 @@ function engineStop() {
 // Starts mkp2p with these arguments and returns [task, input pipe, the address it printed]. With want, the first
 // line must be exactly that instead of an address. With Private DNS on, every helper gets the choice in MKC_DNS and
 // looks names up over DNS-over-HTTPS too.
-function spawnHelper(args, want, dnsCfg, errLog) {
+function spawnHelper(args, want, dnsCfg, errLog, extraEnv) {
   const t = $.NSTask.alloc.init;
   t.launchPath = engineBin;
   t.arguments = $(args);
   const cfg = dnsCfg || (dnsNow.mode !== 'off' ? dnsNow : null);
-  if (cfg) {
+  if (cfg || extraEnv) {
     const env = $.NSMutableDictionary.dictionaryWithDictionary($.NSProcessInfo.processInfo.environment);
-    env.setObjectForKey($(JSON.stringify(cfg)), $('MKC_DNS'));
+    if (cfg) env.setObjectForKey($(JSON.stringify(cfg)), $('MKC_DNS'));
+    Object.keys(extraEnv || {}).forEach((k) => env.setObjectForKey($(extraEnv[k]), $(k)));
     t.environment = env;
   }
   if (errLog) {
@@ -133,6 +134,40 @@ function passStart() {
   passStop();
   [pas, pasIn, pasBase] = spawnHelper(['-pass']);
   return pasBase;
+}
+
+// ---- Your files (window.MKDesktop.lan, 1.4.0) ----
+// The same mkp2p program with -lan: reads the person's own films, music and books from folders on this Mac and its
+// drives, from network shares (SMB, NFS) and from WebDAV folders, and serves them to MKCinema's own player on
+// 127.0.0.1 behind a random token. Folders on this Mac are limited to the ones lanVolumes lists. Started the first
+// time the page asks (Settings › Your files), stopped when the app quits.
+let lanT = null, lanIn = null, lanBase = '';
+function lanStop() {
+  if (lanIn) { try { lanIn.fileHandleForWriting.closeFile; } catch (e) { /* already closed */ } }
+  lanT = null; lanIn = null; lanBase = '';
+}
+function lanVolumes() {
+  const home = $.NSHomeDirectory().js, out = [];
+  [['Movies', 'Movies'], ['Music', 'Music'], ['Downloads', 'Downloads'], ['Documents', 'Documents']].forEach(([d, n]) => {
+    const p = home + '/' + d; if (fm.fileExistsAtPath(p)) out.push({ name: n, path: p });
+  });
+  const vols = fm.contentsOfDirectoryAtPathError('/Volumes', null);
+  if (!vols.isNil()) {
+    for (let i = 0; i < vols.count; i++) {
+      const n = vols.objectAtIndex(i).js, p = '/Volumes/' + n;
+      if (n.charAt(0) === '.') continue;
+      const dest = fm.destinationOfSymbolicLinkAtPathError(p, null); // the startup disk shows up as a link to /
+      if (!dest.isNil() && dest.js === '/') continue;
+      out.push({ name: n, path: p, removable: true });
+    }
+  }
+  return out;
+}
+function lanStart() {
+  if (lanBase && lanT && lanT.running) return lanBase;
+  lanStop();
+  [lanT, lanIn, lanBase] = spawnHelper(['-lan'], null, null, null, { MKC_LAN_ROOTS: lanVolumes().map((v) => v.path).join(':') });
+  return lanBase;
 }
 
 // ---- Private DNS (window.MKDesktop.dns, 1.3.3) ----
@@ -282,7 +317,7 @@ const bridgeJs = "(function(){if(location.protocol!=='https:'||" + JSON.stringif
   + "var d={platform:'mac',version:'" + VERSION + "'};"
   + "d.savePlaylist=function(name,text){return call('save-m3u',{name:name,text:text})};"
   + (dnsCan ? "d.dns={get:function(){return call('dns-get').then(JSON.parse)},set:function(c){return call('dns-set',{json:JSON.stringify(c)}).then(JSON.parse)},test:function(c){return call('dns-test',{json:c?JSON.stringify(c):''}).then(JSON.parse)},restart:function(){return call('dns-restart')}};" : '')
-  + (hasEngine ? "d.p2p={start:function(){return call('p2p-start')},stop:function(){return call('p2p-stop')}};d.pass={start:function(){return call('pass-start')}};d.setPresence=function(a){return call('presence',{json:a?JSON.stringify(a):''})};" : '')
+  + (hasEngine ? "d.p2p={start:function(){return call('p2p-start')},stop:function(){return call('p2p-stop')}};d.pass={start:function(){return call('pass-start')}};d.lan={start:function(){return call('lan-start')},volumes:function(){return call('lan-vols').then(JSON.parse)}};d.setPresence=function(a){return call('presence',{json:a?JSON.stringify(a):''})};" : '')
   + "window.MKDesktop=d;" + (SELFTEST ? "var pg=function(){setTimeout(function(){call('ping')},1500)};if(document.readyState==='complete')pg();else addEventListener('load',pg,{once:true});" : '') + "})();";
 
 // Only MKCinema's own top-level page may use the bridge: not frames inside it (trailers and their ads), not other
@@ -337,6 +372,8 @@ function bridge(msg) {
     } else if (cmd === 'p2p-start') val = engineStart();
     else if (cmd === 'p2p-stop') engineStop();
     else if (cmd === 'pass-start') val = passStart();
+    else if (cmd === 'lan-start') val = lanStart();
+    else if (cmd === 'lan-vols') val = JSON.stringify(lanVolumes());
     else if (cmd === 'dns-get') val = JSON.stringify(dnsState());
     else if (cmd === 'dns-set') { const v = body.objectForKey('json'); dnsSave(JSON.parse(v.isNil() ? '{}' : v.js)); val = JSON.stringify(dnsState()); }
     else if (cmd === 'dns-test') { const v = body.objectForKey('json'); let c = null; try { c = v.isNil() || !v.js ? null : JSON.parse(v.js); } catch (e) { c = null; } val = JSON.stringify(dnsTest(c)); }
@@ -380,7 +417,7 @@ ObjC.registerSubclass({
     },
     'applicationWillTerminate:': {
       types: ['void', ['id']],
-      implementation: function () { engineStop(); passStop(); discordStop(); dnsStop(); }
+      implementation: function () { engineStop(); passStop(); lanStop(); discordStop(); dnsStop(); }
     },
     // Links that open a new window: MKCinema pages load here, everything else opens in the default browser.
     'webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:': {

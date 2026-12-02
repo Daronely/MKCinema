@@ -279,7 +279,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             }
             // 1.17.19: surround formats sent to the receiver untouched; "" decodes everything here (the default)
             case "spdif": ops.add(set("audio-spdif", AudioOut.clean(arg))); return ops;
-            // 1.18.4: the page restarts a sound output that never started: "stereo" folds to two channels, "sles" tries
+            // 1.19.0: the page restarts a sound output that never started: "stereo" folds to two channels, "sles" tries
             // Android's other output, "reset" goes back to the defaults; each reopens the output
             case "aofix": {
                 if ("stereo".equals(arg)) ops.add(set("audio-channels", "stereo"));
@@ -387,7 +387,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             String[][] o = { { "config", "no" }, { "load-scripts", "no" }, { "ytdl", "no" }, { "osc", "no" }, { "osd-level", "0" },
                 { "input-default-bindings", "no" }, { "terminal", "no" }, { "idle", "yes" }, { "keep-open", "no" },
                 { "vo", a.tv ? "mediacodec_embed" : "gpu" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", a.tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
-                // 1.18.4: phones and tablets get stereo, like the web player: a surround track opened as surround on a tablet's
+                // 1.19.0: phones and tablets get stereo, like the web player: a surround track opened as surround on a tablet's
                 // speaker output could fail to start and the film played silent. TVs keep surround for receivers.
                 { "ao", "audiotrack,opensles" }, { "audio-channels", a.tv ? "auto-safe" : "stereo" }, { "force-window", "no" },
                 { "cache", "yes" }, { "demuxer-max-bytes", MpvEngine.readAheadMb(a) + "MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
@@ -401,7 +401,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             x.init();
             if (!a.tv) shaderDir = copyShaders(a.getApplicationContext());
             x.addObserver(this);
-            try { x.addLogObserver(this); x.requestLogMessages("warn"); } catch (Throwable ignored) { } // 1.18.4: sound errors reach the page's log
+            try { x.addLogObserver(this); x.requestLogMessages("warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
             for (String w : WATCHED) x.observeProperty(w, 1);
             m = x;
             if (hasSurface && sv != null) surfaceCreated(sv.getHolder()); // the picture surface came up before the player did
@@ -489,7 +489,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         h.postDelayed(this, 125);
     } };
 
-    /** 1.18.4: mpv's own warnings about sound (output, filters, decoder) go to the page's play log; an output that can't
+    /** 1.19.0: mpv's own warnings about sound (output, filters, decoder) go to the page's play log; an output that can't
         open is retried once per film in stereo, then with Android's other output */
     int aoTries, aoGen = -1;
     @Override public void logMessage(String prefix, int level, String text) {

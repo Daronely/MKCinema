@@ -9,6 +9,7 @@ package main
 //   - dl (1.3.0): offline downloads into Videos\MKCinema, played in MKCinema or in the user's own video player.
 //   - player (1.6.0): the native player (libmpv under the page, see player.go).
 //   - dns (1.6.5): Private DNS (see dns.go).
+//   - lan (1.7.0): Your files, films, music and books from this computer's folders, network shares and WebDAV (lanwin.go).
 //   - pass: lets the in-app engine read video files from hosts that don't send CORS headers (see package pass).
 
 import (
@@ -158,6 +159,7 @@ func desktopInit() string {
 	return `(function(){if(!(` + pageGuardJS + `))return;var d=` + string(b) + `;
 d.p2p={start:function(){return window.mkP2P('start')},stop:function(){return window.mkP2P('stop')}};
 d.pass={start:function(){return window.mkPass('start')}};
+d.lan={start:function(){return window.mkLan('start')},volumes:function(){return window.mkLan('volumes').then(function(s){return JSON.parse(s||'[]')})}};
 if(d.presence)d.setPresence=function(a){return window.mkPresence(a?JSON.stringify(a):'')};
 d.dl={start:function(o){return window.mkDL('start',JSON.stringify(o))},list:function(){return window.mkDL('list','').then(function(s){return JSON.parse(s||'[]')})},
 remove:function(id){return window.mkDL('remove',String(id))},url:function(id){return window.mkDL('url',String(id))},open:function(id){return window.mkDL('open',String(id))},folder:function(){return window.mkDL('folder','')}};

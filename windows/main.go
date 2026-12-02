@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	version     = "1.6.7"
+	version     = "1.7.0"
 	home        = "https://mkcinema.pages.dev/" // origins.Hosts[0]: the saved sign-in and settings live on this origin
 	title       = "MKCinema"
 	runtimeLink = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
@@ -180,6 +180,7 @@ func main() {
 	_ = w.Bind("mkPass", mkPass)
 	_ = w.Bind("mkPlayer", mkPlayer)
 	_ = w.Bind("mkDNS", mkDNS)
+	_ = w.Bind("mkLan", mkLan)
 	dnsHwnd, dnsQuit = hwnd, func() { w.Dispatch(w.Terminate) }
 	w.Init(desktopInit())
 
@@ -194,6 +195,7 @@ func main() {
 	w.Run()
 	stopPlayer()
 	stopPass()
+	stopLan()
 	stopP2P()
 	stopDL()
 	presenceClear()

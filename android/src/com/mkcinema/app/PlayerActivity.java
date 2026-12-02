@@ -565,6 +565,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         if (!subs && list.size() < 2) { note.setText(list.isEmpty() ? "No audio tracks reported" : "This file has one audio track: " + list.get(0).label); show(3500); return; }
         if (subs && list.isEmpty()) { note.setText("No subtitles in this file. Full player can search for more"); show(4000); return; }
         boolean any = false; for (Engine.Track t : list) any |= t.on;
+        list = Flags.sort(list, audioLang); // 3.9: your language first, then A to Z, each row with its flag
         closePicker();
         float d = getResources().getDisplayMetrics().density;
         picker = new LinearLayout(this); picker.setOrientation(LinearLayout.VERTICAL);
@@ -575,7 +576,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         if (subs) addPick("Off", !any, () -> { eng.subsOff(); subLine.setText(""); subImg.setVisibility(View.GONE); note.setText("Subtitles off"); });
         for (Engine.Track t : list) {
             if (t.on) pickSel = pickRows.size();
-            addPick(t.label, t.on, () -> note.setText(eng.select(subs, t.id) ? (subs ? "Subtitles: " : "Audio: ") + t.label : subs ? "That subtitle can’t be shown here" : "That audio track can’t be played here"));
+            addPick(Flags.mark(Flags.info(t.lang, t.label)) + "  " + t.label, t.on, () -> note.setText(eng.select(subs, t.id) ? (subs ? "Subtitles: " : "Audio: ") + t.label : subs ? "That subtitle can’t be shown here" : "That audio track can’t be played here"));
         }
         android.util.Log.i("MKCPlayer", (subs ? "subtitle" : "audio") + " list, " + pickRows.size() + " rows, highlighted " + pickSel);
         android.widget.ScrollView sc = new android.widget.ScrollView(this); sc.addView(picker);

@@ -178,7 +178,7 @@ class ExoEngine implements Engine {
                 if (!g.isTrackSupported(i)) continue; // e.g. DTS on a TV without a DTS decoder
                 Format f = g.getTrackFormat(i);
                 String label = "MKCinema".equals(f.label) ? "Downloaded" : f.label;
-                out.add(new Track(gi + ":" + i, Labels.track(f.language, label, f.sampleMimeType, wantSubs ? 0 : f.channelCount, n++), g.isTrackSelected(i)));
+                out.add(new Track(gi + ":" + i, Labels.track(f.language, label, f.sampleMimeType, wantSubs ? 0 : f.channelCount, n++), g.isTrackSelected(i), f.language));
             }
         }
         return out;

@@ -225,7 +225,7 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
                 if (t.optBoolean("forced")) label += "  ·  Forced";
                 if (!c.isEmpty()) label += "  ·  " + c;
                 if (wantSubs && embed && picture(codec)) label += " (needs ExoPlayer engine on TVs)";
-                out.add(new Track(String.valueOf(t.getInt("id")), label, t.optBoolean("selected")));
+                out.add(new Track(String.valueOf(t.getInt("id")), label, t.optBoolean("selected"), t.optString("lang", "")));
             }
         } catch (Exception ignored) { }
         return out;

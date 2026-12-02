@@ -22,7 +22,10 @@ interface Engine {
         default void firstFrame() { }
     }
     /** a track for the Audio or Subtitles list: id is the engine's own, label is shown */
-    final class Track { final String id, label; final boolean on; Track(String id, String label, boolean on) { this.id = id; this.label = label; this.on = on; } }
+    final class Track { final String id, label, lang; final boolean on;
+        Track(String id, String label, boolean on) { this(id, label, on, ""); }
+        /** 3.9: lang is the track's own language tag, for its flag and its place in the list */
+        Track(String id, String label, boolean on, String lang) { this.id = id; this.label = label; this.on = on; this.lang = lang == null ? "" : lang; } }
 
     String name();
     void open(String url, Map<String, String> headers, File subs, String audioLang, int startMs, SurfaceHolder holder);

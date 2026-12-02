@@ -91,7 +91,7 @@ class MpEngine implements Engine {
             try { on = subs ? mp.getSelectedTrack(t) == k : cur == k; } catch (Exception ignored) { }
             String mime = null; int ch = 0;
             try { MediaFormat f = tr[k].getFormat(); if (f != null) { mime = f.getString(MediaFormat.KEY_MIME); if (f.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) ch = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT); } } catch (Exception ignored) { }
-            out.add(new Track(String.valueOf(k), Labels.track(tr[k].getLanguage(), null, mime, ch, n++), on));
+            out.add(new Track(String.valueOf(k), Labels.track(tr[k].getLanguage(), null, mime, ch, n++), on, tr[k].getLanguage()));
         }
         return out;
     }

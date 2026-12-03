@@ -596,6 +596,8 @@ const J = {
     const sub = await r.step('open audio and subtitles', async () => {
       const ok = await r.ev(() => !!document.querySelector('#pSubs, #pDsp, #pOpts, #subBtn'));
       if (!ok) return false;
+      // TV: the controls hide a moment after play resumes; a person wakes them with a remote key first
+      if (r.tv) { await r.key('ArrowUp'); await r.p.waitForTimeout(500); }
       if (!r.tv) { await r.p.mouse.move(300, 300, { steps: 4 }); await r.p.mouse.move(420, 380, { steps: 4 }); await r.ev(() => { try { wakeHud(); } catch (e) { /* none */ } }); await r.p.waitForTimeout(300); }
       return r.press('#pSubs, #pDsp, #pOpts, #subBtn');
     }, { video: true });

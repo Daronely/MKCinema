@@ -386,10 +386,10 @@ const TOUR = [
       <div class="tw-mark">${$('.brand svg.mk').outerHTML}</div>
       <span class="tw-kicker">Welcome to</span>
       <h2 class="tw-name">MKCinema</h2>
-      <p class="tw-tag">Tomorrow’s cinema. For the whole house.</p>
+      <p class="tw-tag">The all-in-one cinema player.</p>
       <span class="tw-rule"></span>
-      <p class="tw-lede">Everything you watch, in one place: a player made for films, a seat for everyone, watch parties and a phone remote, on every screen in the house. You bring the sources, from the addons you trust to the services you already pay for.</p>
-      <div class="tw-pillars">${[['Everyone', 'A seat for every person'], ['Every screen', 'Phone, tablet, PC and TV'], ['Private', 'No ads. No cookies, no profiles.']].map(([k, t]) => `<div><small>${k}</small><b>${t}</b></div>`).join('')}</div>
+      <p class="tw-lede">Everything you watch, in one place: a player that plays what others can’t, watch parties and a phone remote, on every screen. You bring the sources, from the addons you trust to the services you already pay for.</p>
+      <div class="tw-pillars">${[['Every format', 'MKV, 4K and HDR'], ['Every screen', 'Phone, tablet, PC and TV'], ['Private', 'No ads. No cookies, no profiles.']].map(([k, t]) => `<div><small>${k}</small><b>${t}</b></div>`).join('')}</div>
       <p class="tw-free">Free forever. Nothing to pay, now or later.</p>
     </div>` },
   { id: 'features', html: () => `<div class="tw-sec"><span class="tw-kicker">What’s inside</span><h2 class="tw-h">Made for movie night</h2><ol class="tw-list tw-short">${[
@@ -405,7 +405,7 @@ const TOUR = [
     ['Watching together', 'Built in, with voice chat', 'Often missing'],
   ].map(([k, a, b], n) => `<div class="tw-cr" style="--k:${n}"><span>${k}</span><b>${a}</b><em>${b}</em></div>`).join('')}</div><p class="tour-note">Addons and debrid services are your own choice and may have their own costs.</p></div>` },
   { id: 'taste', html: () => '<span class="eyebrow">Make it yours</span><h2 class="tour-h">Pick at least 3 favorites</h2><p class="tour-sub">Shows, movies or genres. Your "For you" row is built from these, on this device.</p><div id="tourPick"></div>', after: () => { QP.onDone = () => tourGo(1); quickPickHTML($('#tourPick'), { compact: true }); } },
-  { id: 'ready', html: () => `<div class="tour-hero tw tw-end"><span class="tw-kicker">You’re set</span><h2 class="tw-name">Enjoy the show</h2><span class="tw-rule"></span><p>New to this? <b>Get started</b> walks you through VLC, a debrid key and your first addons in about five minutes. ${Voice.ok ? 'Tap the <b>mic</b> in search to search by voice. ' : ''}You can replay this tour from Settings › Your Picks.</p><div class="actions" style="justify-content:center"><button class="btn btn-prime" type="button" data-tour-guide><i data-lucide="compass"></i>Get started</button><button class="btn btn-ghost" type="button" data-tour-addons><i data-lucide="puzzle"></i>Add addons</button><button class="btn btn-ghost" type="button" data-tour-end>Start watching</button></div></div>` },
+  { id: 'ready', html: () => `<div class="tour-hero tw tw-end"><span class="tw-kicker">You’re set</span><h2 class="tw-name">Enjoy the show</h2><span class="tw-rule"></span><p>New to this? <b>Get started</b> walks you through a debrid key and your first addons in about five minutes. ${Voice.ok ? 'Tap the <b>mic</b> in search to search by voice. ' : ''}You can replay this tour from Settings › Your Picks.</p><div class="actions" style="justify-content:center"><button class="btn btn-prime" type="button" data-tour-guide><i data-lucide="compass"></i>Get started</button><button class="btn btn-ghost" type="button" data-tour-addons><i data-lucide="puzzle"></i>Add addons</button><button class="btn btn-ghost" type="button" data-tour-end>Start watching</button></div></div>` },
 ];
 let tourIdx = 0;
 function openTour(start = 0) { openLayer('tour'); tourIdx = start; renderTour(); }
@@ -436,7 +436,7 @@ if (Voice.ok) bindVoice($('#palette')); else $('#palMic').hidden = true;
 $('#askAgain').onclick = () => { closeLayer('askLayer'); openPalette('', { ask: true }); };
 /* Show the tour once, after the intro, on a visitor's first visit */
 function maybeTour() {
-  if (Store.get('toured', false) || /^#party=/.test(location.hash)) return;
+  if (Store.get('toured', false) || /^#party=/.test(location.hash) || window.__mkHelper) return; // 3.12.1 helper visit
   let n = 0;
   const wait = () => ((window.MKCalm ? MKCalm.busy() : document.body.classList.contains('intro-on')) ? setTimeout(wait, 400) : setTimeout(() => {
     if (Store.get('toured', false) || !$('#tour').hidden || Party.code || $('#pgInvite')) return;

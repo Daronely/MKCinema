@@ -31,7 +31,7 @@
 
   function fit(row) {
     const st = rows.get(row); if (!st) return;
-    st.mo.disconnect();
+    if (!row.classList.contains('mk-rf-on') && !st.btn.classList.contains('mk-rf-show') && (document.documentElement.classList.contains('tv') || !row.isConnected || !row.clientWidth)) return; st.mo.disconnect();
     try {
       const items = itemsOf(row);
       items.forEach(b => b.classList.remove('mk-rf-out'));

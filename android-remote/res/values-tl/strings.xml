@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Walang koneksyon</string>
+    <string name="off_s">Ikonekta ang teleponong ito sa internet, pagkatapos ay subukang muli.</string>
+    <string name="off_go">Subukan muli</string>
+</resources>

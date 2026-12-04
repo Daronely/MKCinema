@@ -16,7 +16,10 @@
   const tidy = (n) => { let x = String(n || ''); for (let i = 0; i < 3; i++) TIDY.forEach((re) => { x = x.replace(re, ' ').trim(); }); return x.replace(/\s{2,}/g, ' ').trim() || String(n || ''); };
   const dress = (d) => {
     if (!d || !Array.isArray(d.channels)) return d;
-    const e = edits();
+    const e = edits(), sig = `${JSON.stringify(e)}|${CFG.chClean ? 1 : 0}`;
+    // 3.10.7: nothing changed since the last time (opening Live TV again): the names and logos are already right
+    if (d._dsA === d.channels && d._dsN === d.channels.length && d._dsS === sig && window.MkLs3 && MkLs3.on()) return d;
+    d._dsA = d.channels; d._dsN = d.channels.length; d._dsS = sig;
     d.channels.forEach((c) => {
       if (c._on == null) { c._on = c.name; c._ol = c.logo || ''; }
       const x = e[C.key(c)] || {};
@@ -36,7 +39,7 @@
       try { return px.apply(this, arguments); } finally { list.forEach((c, i) => { c.name = keep[i]; }); }
     };
   });
-  const redress = () => { C.data.forEach((d) => dress(d)); safe(() => { if (S.view === 'tv') C.renderGuide(); }); };
+  const redress = () => { C.data.forEach((d) => dress(d)); safe(() => { if (S.view === 'tv') (C.bgGuide ? C.bgGuide() : C.renderGuide()); }); };
   const saveEdit = (c, patch) => {
     const d = C.get(), e = { ...(d.edits || {}) }, k = C.key(c), cur = { ...(e[k] || {}), ...patch };
     Object.keys(cur).forEach((x) => { if (!cur[x]) delete cur[x]; });

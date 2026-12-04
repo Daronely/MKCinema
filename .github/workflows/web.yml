@@ -41,6 +41,10 @@ jobs:
           cp -r app "$RUNNER_TEMP/web"
           node tools/minify-web.mjs "$RUNNER_TEMP/web"
           node tools/csp-hash.mjs "$RUNNER_TEMP/web"
+      - name: Old TV engines can read the minified build (ES2019)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/acorn" --no-audit --no-fund --silent acorn@8.14.0
+          NODE_PATH="$RUNNER_TEMP/acorn/node_modules" node tools/es-check.cjs "$RUNNER_TEMP/web/index.html"
       - name: Install Chromium for the smoke test
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund --silent playwright@1.63.0

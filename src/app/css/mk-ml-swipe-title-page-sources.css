@@ -1,5 +1,5 @@
 
-/* 2.93.3 title page: the sources list ends clearly and More like this shows a swipe arrow (Owner 2026-11-23) */
+/* 2.93.3 title page: the sources list ends clearly and More like this shows a swipe arrow (the owner 2026-11-23) */
 #dStreams .streams::after{content:"";grid-column:1/-1;position:sticky;bottom:0;height:72px;margin-top:-80px;pointer-events:none;opacity:0;background:linear-gradient(to bottom,transparent,var(--mkss-bg,#0a0a0b) 88%)}
 @supports (animation-timeline:scroll()){#dStreams .streams::after{animation:mkssFade linear both;animation-timeline:scroll(nearest block)}}
 @keyframes mkssFade{0%,88%{opacity:1}100%{opacity:0}}

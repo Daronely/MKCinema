@@ -8,6 +8,9 @@
    - Long explanations show two lines; More (or focusing the row with a keyboard) shows the rest. TVs always show all.
    - Help and legal pages sit together at the end of the list. A section without a group lands in Other, as before. */
 const SetX = {
+  /* 3.12.1: names shown for groups (the code keeps using the old names); these translate cleanly. Rollback: mkc:grpOff=1 */
+  SHOW: { 'Look and feel': 'Style and speed', Watching: 'Watching films', 'Help and legal': 'Help and info' },
+  label(g) { let off = false; try { off = localStorage.getItem('mkc:grpOff') === '1'; } catch (e) { /* storage off */ } return (!off && this.SHOW[g]) || g; },
   HUE: { '': [40, 38], You: [38, 40], 'Look and feel': [332, 32], Watching: [212, 36], Connected: [152, 30], More: [262, 28], 'Help and legal': [24, 40], Other: [0, 0] },
   HELP: ['help', 'legal', 'privacy', 'terms', 'troubleshoot', 'whatsnew', 'about'],
   idx: null, hit: null,
@@ -101,7 +104,7 @@ const SetX = {
     const m = $('#settings .modal'); if (m) m.setAttribute('style', this.hue(g));
     // the group name above the title
     const hd = $('.set-hd > div', body);
-    if (hd && g && !$('.set-eb', hd)) hd.insertAdjacentHTML('afterbegin', `<span class="set-eb">${esc(g || 'Settings')}</span>`);
+    if (hd && g && !$('.set-eb', hd)) hd.insertAdjacentHTML('afterbegin', `<span class="set-eb">${esc(this.label(g) || 'Settings')}</span>`);
     // long explanations: two lines and More (TVs show everything)
     for (const d of rows) {
       if (!d || !d.key || !d.help || d.html) continue;
@@ -134,7 +137,7 @@ const SetX = {
     renderSettingsNav = function () {
       SetX.idx = null;
       const groups = SetX.groups(), find = !IS_TV;
-      $('#setNav').innerHTML = `<h2 id="setTitle">Settings</h2>${find ? '<label class="sn-search"><i data-lucide="search"></i><input id="setFind" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search settings"></label><div class="sn-results" id="setFindRes" hidden></div>' : ''}${groups.map(([g, list]) => `<div class="sn-group" style="${SetX.hue(g)}">${g ? `<div class="sn-h">${esc(g)}</div>` : ''}<div class="sn-list">${list.map((sec) => `<button type="button" data-nav data-sec="${sec.id}" class="${sec.id === setSection ? 'on' : ''}" aria-current="${sec.id === setSection ? 'page' : 'false'}"><span class="sn-ic"><i data-lucide="${sec.icon}"></i></span><span class="sn-t"><b>${esc(sec.label)}</b><small>${esc(SET_BLURB[sec.id] || '')}</small></span><i data-lucide="chevron-right" class="sn-go"></i></button>`).join('')}</div></div>`).join('')}<div class="sn-foot"><span class="sn-dot"></span><span>MKCinema ${esc(APP_VERSION)}</span><span class="sn-sep">·</span><span>Free forever</span></div>`;
+      $('#setNav').innerHTML = `<h2 id="setTitle">Settings</h2>${find ? '<label class="sn-search"><i data-lucide="search"></i><input id="setFind" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search settings"></label><div class="sn-results" id="setFindRes" hidden></div>' : ''}${groups.map(([g, list]) => `<div class="sn-group" style="${SetX.hue(g)}">${g ? `<div class="sn-h">${esc(typeof SetX !== "undefined" ? SetX.label(g) : g)}</div>` : ''}<div class="sn-list">${list.map((sec) => `<button type="button" data-nav data-sec="${sec.id}" class="${sec.id === setSection ? 'on' : ''}" aria-current="${sec.id === setSection ? 'page' : 'false'}"><span class="sn-ic"><i data-lucide="${sec.icon}"></i></span><span class="sn-t"><b>${esc(sec.label)}</b><small>${esc(SET_BLURB[sec.id] || '')}</small></span><i data-lucide="chevron-right" class="sn-go"></i></button>`).join('')}</div></div>`).join('')}<div class="sn-foot"><span class="sn-dot"></span><span>MKCinema ${esc(APP_VERSION)}</span><span class="sn-sep">·</span><span>Free forever</span></div>`;
       icons();
       $$('#setNav [data-sec]').forEach((b) => b.addEventListener('click', () => {
         const phone = SET_PHONE.matches;

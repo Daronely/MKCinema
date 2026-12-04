@@ -115,7 +115,7 @@
       const fmt = stream && stream._tel && stream._tel._wkBad;
       if (why === 'format') {
         h.textContent = 'This file won’t play in MKCinema for Mac';
-        p.textContent = fmt === 'avi' ? 'It’s an AVI file, and the video engine built into macOS can’t open those. Pick another source, or open this one in VLC.' : 'MKCinema couldn’t prepare this MKV file for the video engine built into macOS. Pick another source, or open this one in VLC.';
+        p.textContent = fmt === 'avi' ? 'It’s an AVI file, and the video engine built into macOS can’t open those. Pick another source.' : 'MKCinema couldn’t prepare this MKV file for the video engine built into macOS. Pick another source.';
       } else {
         h.textContent = 'None of these sources started';
         p.textContent = 'MKCinema tried a few sources and none of them started on this Mac. Pick another source from the list.';

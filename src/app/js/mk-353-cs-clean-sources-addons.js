@@ -1,6 +1,6 @@
 
 'use strict';
-/* 3.5.3 Clean sources and addons (Owner 2026-11-30: "a clean modern looking source list and addon list").
+/* 3.5.3 Clean sources and addons (the owner 2026-11-30: "a clean modern looking source list and addon list").
    Display only. Every source row (title page, episode sheet and the player's source list) is rearranged into:
      badges on one line (the person's Badges settings choose which, in which order) · the title on one line ·
      one quiet line of details (cached, size, codec, speed, peers, addon) · the play button on the right.

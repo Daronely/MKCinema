@@ -124,8 +124,12 @@ const SlowNet = {
     // the player: load further ahead at the start and after each stall
     let first = false, waitT = 0;
     const ps = playStream;
-    playStream = function () { first = true; SlowNet.release(false); return ps.apply(this, arguments); };
+    /*mk-3124-slowtip*/ let playedAt = 0, seekAt = 0;
+    video.addEventListener('seeking', () => { seekAt = Date.now(); });
+    video.addEventListener('seeked', () => { seekAt = Date.now(); });
+    playStream = function () { first = true; playedAt = 0; SlowNet.stalls = []; SlowNet.release(false); return ps.apply(this, arguments); };
     video.addEventListener('playing', () => {
+      if (!playedAt) playedAt = Date.now();
       if (P.hls && SlowNet.on()) try { Object.assign(P.hls.config, { maxBufferLength: 180, maxMaxBufferLength: 600, maxBufferSize: 200 * 1024 * 1024 }); } catch (e) { /* older hls.js */ }
       if (first && SlowNet.on() && !P.hls && SlowNet.ahead() < 15) { first = false; SlowNet.hold(20); return; }
       first = false;
@@ -136,8 +140,11 @@ const SlowNet = {
       waitT = setTimeout(() => {
         if (video.paused || video.readyState >= 3 || $('#player').hidden) return;
         if (SlowNet.on()) { if (!P.hls) SlowNet.hold(30); return; }
-        // without the mode: after three long stalls in ten minutes, say once where it is
-        const now = Date.now(); SlowNet.stalls = SlowNet.stalls.filter((x) => now - x < 600000); SlowNet.stalls.push(now);
+        // without the mode: after three long stalls in ten minutes, say once where it is. Start-up loading, seeks
+        // (intro skip, Resume) and the first 30 s of a stream never count: that is loading, not a slow connection
+        const now = Date.now();
+        if (!playedAt || now - playedAt < 30000 || video.seeking || now - seekAt < 8000) return;
+        SlowNet.stalls = SlowNet.stalls.filter((x) => now - x < 600000); SlowNet.stalls.push(now);
         if (SlowNet.stalls.length >= 3 && !SlowNet.told) { SlowNet.told = true; toast('Keeps stopping? Turn on Slow internet mode in Settings › Playback.', 'info', 8000, 'slow'); }
       }, 3000);
     });

@@ -75,6 +75,7 @@ const Browse = {
       const items = (this.home[d.id] && this.home[d.id].items) || [];
       sec.innerHTML = `<div class="row-head"><h2 class="row-title">${esc(d.title)}</h2></div><div class="rail"></div>`;
       fillRail(sec, items.map((x) => cardHTML(this.meta(x))).join(''));
+      if (typeof HomeLazy !== 'undefined' && HomeLazy.park) HomeLazy.park(sec); /*mk-311-home*/
       return sec;
     }
     sec.className = 'row br-row';
@@ -87,6 +88,7 @@ const Browse = {
     const all2 = $('[data-br-all2]', sec); if (all2) all2.onclick = () => this.open(d.id, '');
     $('[data-br-edit]', sec).onclick = () => this.choose(d.id);
     icons();
+    if (typeof HomeLazy !== 'undefined' && HomeLazy.park) HomeLazy.park(sec); /*mk-311-home*/
     return sec;
   },
   meta(x) { return { id: x.id, type: x.t === 'series' ? 'series' : 'movie', name: x.n, releaseInfo: x.y, poster: x.p ? `${this.IMG}w342${x.p}` : undefined }; },

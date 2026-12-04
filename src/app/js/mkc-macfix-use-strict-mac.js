@@ -57,11 +57,11 @@
   /* ---------- 3) VLC on Mac ---------- */
   const VLC_KEYS = 'Link copied. In VLC press ⌘N, paste with ⌘V, then click Open.';
   const vlcCopy = (url) => { if (url) copyText(url, VLC_KEYS, 9000); };
-  if (Array.isArray(PLAYERS) && !PLAYERS.some((p) => p.id === 'vlc-mac')) {
+  if (false && Array.isArray(PLAYERS) && !PLAYERS.some((p) => p.id === 'vlc-mac')) {
     const at = PLAYERS.findIndex((p) => p.m3u);
     PLAYERS.splice(at < 0 ? PLAYERS.length : at, 0, { id: 'vlc-mac', os: 'mac', name: 'VLC (copies the link, then ⌘N in VLC)', short: 'VLC', copy: true, link: (u) => u });
   }
-  try { if (typeof EXT_HELP === 'object' && EXT_HELP) EXT_HELP.mac = 'VLC for Mac has no web link, so the VLC choice copies the stream link: in VLC press ⌘N, paste, then Open. The .m3u playlist works too if VLC opens .m3u files on your Mac.'; } catch (e) { /* help text is optional */ }
+  try { if (typeof EXT_HELP === 'object' && EXT_HELP) EXT_HELP.mac = 'MKCinema saves a small playlist file that opens in your default player.'; } catch (e) { /* help text is optional */ }
   if (typeof playerBtn === 'function') {
     const pb = playerBtn;
     playerBtn = function (p, url, title, prime) {
@@ -117,7 +117,7 @@
     const p = id ? PLAYERS.find((x) => x.id === id) : PLAYERS.find((x) => x.m3u);
     if (!p) return;
     if (p.copy) add('copy', 'Copy for VLC', () => vlcCopy(link));
-    else if (p.m3u) add('list-video', 'VLC playlist (.m3u)', () => downloadM3U(link, streamTitle(ctx)));
+    else if (p.m3u) add('list-video', '.m3u playlist', () => downloadM3U(link, streamTitle(ctx)));
     else if (ctx && ctx.meta) add('external-link', 'Open in VLC', () => { if (inPlayer && !$('#player').hidden) closePlayer(); Handoff.launch(p, ctx, st); });
   };
 

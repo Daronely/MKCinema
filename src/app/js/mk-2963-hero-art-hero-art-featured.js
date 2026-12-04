@@ -1,5 +1,6 @@
 /* 2.96.3 hero art: the featured banner only shows titles with a real picture and a well-known name */
 const HeroArt = {
+  dl: HeroArt0.off(),
   KEY: 'heroArt', OK_TTL: 7 * 864e5, BAD_TTL: 2 * 864e5,
   // metahub answers a missing backdrop with its own red stand-in picture (200 OK) in these sizes
   STANDIN: /^(780x439|1279x720|1672x941)$/,
@@ -30,7 +31,8 @@ const HeroArt = {
   },
   real(url, d) { return !!(d && d.w >= 400 && d.h >= 200 && !(/metahub\.space\//.test(url) && this.STANDIN.test(`${d.w}x${d.h}`))); },
   async judge(m) {
-    let url = metaBg(m), d = await this.load(url, 9000);
+    /*mk-3111-banner*/ if (!this.dl && typeof ArtFix !== 'undefined' && ArtFix.tt(m)) { try { const v = await Promise.race([ArtFix.get(m), new Promise((r) => setTimeout(r, 1500))]); if (v && S.hero[S.heroIdx] !== m) ArtFix.apply(m, v); } catch (e) { /* keep the catalog picture */ } }
+    let url = metaBg(m), d = !this.dl && /^https:\/\/image\.tmdb\.org\/t\/p\//.test(url || '') ? { w: 1280, h: 720 } : await this.load(url, 9000);
     if (d === undefined) return undefined; // too slow to tell: checked again next time
     if (!this.real(url, d) && typeof ArtFix !== 'undefined') {
       const v = await ArtFix.get(m).catch(() => undefined);

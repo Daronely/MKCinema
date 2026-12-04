@@ -136,7 +136,10 @@
       const sec = document.createElement('section'); sec.className = 'view'; sec.id = 'view-tmg';
       const last = qa('main .wrap > section.view').pop(); if (last) last.after(sec); else home.after(sec);
       q('#tmSearch').onclick = () => { const b = q('#ezbSearch') || q('#openPalette'); if (b) b.click(); };
-      q('#tmMenu').onclick = () => { const b = q('#ezbMenuB') || q('#sideBtn'); if (b) b.click(); };
+      q('#tmMenu').onclick = (e) => { /*mk-3121 tm menu*/ let old = false; try { old = localStorage.getItem('mkc:tmMenuOld') === '1'; } catch (x) { /* storage off */ }
+        if (!old && e) e.stopPropagation(); // the page's "click outside closes the Menu" must not see this click
+        if (!old && window.MKEasy && typeof MKEasy.toggle === 'function' && q('#ezbMenuB')) { MKEasy.toggle(e && e.currentTarget); return; }
+        const b = q('#ezbMenuB') || q('#sideBtn'); if (b) b.click(); };
       q('.tm-arr-l', el).onclick = () => this.move(-1);
       q('.tm-arr-r', el).onclick = () => this.move(1);
       this.swipe(q('#tmCar'));

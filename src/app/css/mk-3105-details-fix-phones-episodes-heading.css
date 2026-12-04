@@ -1,0 +1,8 @@
+
+/* 3.10.5: phones: the Episodes heading's Ratings grid / Spoiler Guard chips ran off the right edge (Spanish: Spoiler Guard
+   fully off screen). On phones they sit on their own line under the heading, left aligned. */
+@media (max-width:699px){
+#detailPanel h3.sec-title{flex-wrap:wrap;row-gap:10px}
+#detailPanel h3.sec-title:has(> .chip)::after{content:"";flex-basis:100%;order:1;height:0}
+#detailPanel h3.sec-title > .chip{order:2;margin-left:0!important}
+}

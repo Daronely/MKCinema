@@ -1,5 +1,5 @@
 
-/* 3.3.1 phone-smooth (Owner, iPhone, 2026-11-30): steadier Home banner, close buttons clear of the clock and battery,
+/* 3.3.1 phone-smooth (the owner, iPhone, 2026-11-30): steadier Home banner, close buttons clear of the clock and battery,
    Settings close button in the same style as the title page's, a smooth long-press menu, Settings slides in and out */
 /* title page: the close button sits under the clock and battery (iPhone status bar), never on them */
 html.pv:not(.tv) #detailPanel .panel-close{top:calc(env(safe-area-inset-top,0px) + 18px)!important;right:calc(env(safe-area-inset-right,0px) + 24px)!important}

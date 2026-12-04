@@ -1,5 +1,5 @@
 
-/* 2.94.1 Fire Stick fixes (user report, 2026-11-24).
+/* 2.94.1 Fire Stick fixes (Reddit report, 2026-11-24).
    1. Player Sources: Best match / Largest / Smallest act in the player too (they were only wired on title pages).
    2. MKCinema player (native engine): Crop bars sends its zoom; on TVs the Android app (1.17.12+) sizes the picture.
    3. MKCinema player (native engine): quick skips add up from where you are going, not from where the engine still

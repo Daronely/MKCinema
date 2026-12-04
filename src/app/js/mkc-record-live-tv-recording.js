@@ -392,7 +392,7 @@
       const u = URL.createObjectURL(b), a = document.createElement('a');
       a.href = u; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 120000);
-      toast(`Saving ${name}${x.ext === 'ts' ? '. It plays in VLC.' : ''}`, 'ok', 5000, 'rec');
+      toast(`Saving ${name}`, 'ok', 5000, 'rec');
     },
     async remove(id) {
       const x = this.list().find((y) => y.id === id);
@@ -534,7 +534,7 @@
         ${window.MkRecSeries ? MkRecSeries.html(row, btn) : ''}
         ${saved.length ? `<p class="rec-sec">${nat ? 'On this device' : 'In this browser'}</p>${saved.join('')}` : ''}
         ${!live.length && !soon.length && !saved.length && !(window.MkRecSeries && MkRecSeries.all().length) ? '<div class="empty" style="margin:12px 0">Nothing recorded yet. Press the red dot while a channel plays, or pick a programme later in the guide.</div>' : ''}
-        <p class="tour-note" style="margin-top:14px">${nat ? 'Recordings are saved on this device and play from Library › Downloads too. They are yours: MKCinema never sees or keeps them.' : 'Recordings stay in this browser until you save them as a file (they play in VLC) or delete them. They never leave your device.'}</p>`;
+        <p class="tour-note" style="margin-top:14px">${nat ? 'Recordings are saved on this device and play from Library › Downloads too. They are yours: MKCinema never sees or keeps them.' : 'Recordings stay in this browser until you save them as a file or delete them. They never leave your device.'}</p>`;
       // only the running numbers changed: update them in place, so focus, a half-confirmed Delete and presses survive
       const LV = /<small class="[^"]*" data-rlv="([^"]*)">([\s\S]*?)<\/small>/g, key = html.replace(LV, '<small data-rlv="$1"></small>');
       if (!force && key === this.listKey && b.querySelector('.rec-row')) { const lv = $$('[data-rlv]', b); let i = 0; html.replace(LV, (m, id, inner) => { const x = lv[i++]; if (x && x.innerHTML !== inner) x.innerHTML = inner; return m; }); return; }

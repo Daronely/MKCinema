@@ -165,7 +165,7 @@ async function renderHome() {
   // Settings › Home: movies or series first (or only), and whether addon catalogs show at all
   const lay = Layout.get();
   const cats = Layout.shows('catalogs') ? Layout.catalogs(AllRows.list().filter((c) => c.type !== 'tv' && (lay.traktLists || !Layout.traktList(c)) && (typeof AddonUI === 'undefined' || AddonUI.place(c) === 'home'))) : [];
-  let heroSet = false;
+  let heroSet = false, heroAlt = null; /*mk-311-home*/
   const bFrom = CFG.bannerFrom || 'auto', bType = bFrom === 'movies' ? 'movie' : bFrom === 'series' ? 'series' : '', bHas = bType && cats.some((c) => c.type === bType);
   if (bFrom === 'mine') { const seen = new Set(), mine = []; for (const m of [...continueItems().map((p) => ({ ...(S.metas.get(p.metaId) || {}), id: p.metaId, type: p.type, name: p.name, poster: p.poster, background: p.background, genres: p.genres })), ...S.watchlist]) { if (m && m.id && !seen.has(m.id) && (m.background || m.poster)) { seen.add(m.id); mine.push(m); } } if (mine.length) { heroSet = true; setHeroList(mine.slice(0, 8)); } }
   if (!cats.length && Layout.shows('catalogs')) rows.insertAdjacentHTML('beforeend', `<div class="empty-state"><i data-lucide="${engine.offline ? 'cloud-off' : 'library'}"></i><h3>${engine.offline ? 'Cinemeta is unreachable' : 'No catalogs installed'}</h3><p>${engine.offline ? 'MKCinema has no titles of its own. Once Cinemeta answers, your catalogs appear here.' : 'Open the addon manager to add a catalog addon.'}</p></div>`);
@@ -177,11 +177,12 @@ async function renderHome() {
       // Home only shows rows that have something in them; empty or failing catalogs stay in Discover and the addon manager
       if (!metas.length) { sec.remove(); return; }
       { const shown = IS_TV ? (window.MK_LITE ? 12 : 24) : (typeof HomeLazy !== 'undefined' ? HomeLazy.first() : 40); const ax = typeof AddonUI === 'undefined' ? 'poster' : AddonUI.layout(cat, metas); sec._ax = ax; if (ax !== 'poster') sec.classList.add(`ax-${ax}`); fillRail(sec, metas.slice(0, shown).map((m, k) => (ax === 'poster' ? cardHTML(m) : AddonUI.card(m, ax, k))).join('')); if (typeof Endless !== 'undefined') Endless.attach(sec, cat, metas, Math.min(shown, metas.length)); }
-      if (!heroSet && (bHas ? cat.type === bType : i <= 2)) { heroSet = true; setHeroList(metas.filter((m) => m.background || m.poster).slice(0, 8)); }
+      if (!heroSet && (bHas ? cat.type === bType : i <= 2)) { const hl = metas.filter((m) => m.background || m.poster).slice(0, 8), fh = window.__mkFastHero; /*mk-311-home*/ if (fh && !bHas && !hl.some((m) => m && m.id === fh)) { if (!heroAlt) heroAlt = hl; } else { heroSet = true; setHeroList(hl); } }
     } catch (e) { sec.remove(); console.warn('Home row skipped:', cat.name, e.message); }
     finally { if (late) { AllRows.free(); AllRows.after(); } }
   }));
   await Promise.allSettled(jobs.slice(0, AllRows.NOW));
+  if (!heroSet && heroAlt && heroAlt.length) { heroSet = true; setHeroList(heroAlt); } /*mk-311-home*/
   $('#hero').hidden = !heroSet;
   icons(); queueWall();
 }
@@ -191,7 +192,7 @@ async function renderHome() {
    ===================================================================== */
 function setHeroList(list) {
   if (window.MkFilt && MkFilt.on()) list = (list || []).filter((m) => !MkFilt.why(m));   // 2.99
-  if (window.__mkFastHero && list) { const k = list.findIndex((m) => m && m.id === window.__mkFastHero); if (k > 0) list = [...list.slice(k), ...list.slice(0, k)]; window.__mkFastHero = ''; } /* 2.96.2 tv speed */
+  if (window.__mkFastHero && list) { const k = list.findIndex((m) => m && m.id === window.__mkFastHero); if (k > 0) list = [...list.slice(k), ...list.slice(0, k)]; if (!window.__mkFastHeroT) window.__mkFastHeroT = setTimeout(() => { window.__mkFastHero = ''; }, 12000); } /*mk-311-home*/ /* 2.96.2 tv speed */
   S.hero = list.map(remember); S.heroIdx = 0;
   $('#heroDots').innerHTML = S.hero.map((_, i) => `<button type="button" aria-label="Show featured ${i + 1}"></button>`).join('');
   $$('#heroDots button').forEach((b, i) => b.addEventListener('click', () => showHero(i, i < S.heroIdx ? -1 : 1)));
@@ -931,7 +932,7 @@ function renderStreamsPanel() {
   if (window.MkReady) MkReady.paint(best);
   box.innerHTML = `
     <div class="status-line">${st.pending ? '<span class="spin"></span>' : '<i data-lucide="radar"></i>'}<span>${st.pending ? `Asking ${total} addon${total === 1 ? '' : 's'} in parallel · ${st.answered} answered` : `${total} addon${total === 1 ? '' : 's'} answered`} · ${D.streams.length} stream${D.streams.length === 1 ? '' : 's'}</span></div>
-    ${CFG.browserOnly && D.streams.length ? `<div class="status-line bo-line"><i data-lucide="globe"></i><span>Only sources that play here: ${D.streams.length - visibleStreams(D.streams).length} source${D.streams.length - visibleStreams(D.streams).length === 1 ? '' : 's'} that need VLC or another player are hidden. Change it in Settings › Playback.</span></div>` : ''}
+    ${CFG.browserOnly && D.streams.length ? `<div class="status-line bo-line"><i data-lucide="globe"></i><span>Only sources that play here: ${D.streams.length - visibleStreams(D.streams).length} source${D.streams.length - visibleStreams(D.streams).length === 1 ? '' : 's'} that won’t play here are hidden. Change it in Settings › Playback.</span></div>` : ''}
     ${(() => { const n = D.streams.filter((x) => !AudioPref.ok(x)).length; return n ? `<div class="status-line bo-line"><i data-lucide="languages"></i><span>${n} source${n === 1 ? '' : 's'} dubbed in other languages ${n === 1 ? 'is' : 'are'} hidden (only ${esc(langName(CFG.audioOnly))} audio). Change it in Settings › Playback.</span></div>` : ''; })()}
     ${st.errors.length ? `<div class="status-line" style="color:var(--bad)"><i data-lucide="alert-triangle"></i><span>${esc(st.errors.slice(0, 3).join(' · '))}</span></div>` : ''}
     <div class="chips" style="margin-bottom:10px">${filterChips(D.streams, D.filter)}</div>
@@ -1152,6 +1153,7 @@ function storeBadge(x, { small = false } = {}) {
   return `<a class="store-badge sb-${x.os}${small ? ' sm' : ''}" href="${x.href}" target="_blank" rel="noopener" aria-label="${esc(`${top} ${big}`)}">${STORE_ART[x.os]}<span><small>${esc(top)}</small><b>${esc(big)}</b></span></a>`;
 }
 function vlcButtons({ all = false, small = true } = {}) {
+  /* mk-3118-novlc */ return '';
   const mine = PLATFORM === 'android' || PLATFORM === 'ios' ? PLATFORM : 'desktop';
   const list = all ? VLC_STORES.slice().sort((a, b) => (b.os === mine) - (a.os === mine)) : VLC_STORES.filter((x) => x.os === mine);
   return `<span class="store-row">${list.map((x) => storeBadge(x, { small })).join('')}</span>`;
@@ -1165,12 +1167,10 @@ function intentUrl(url, title, pkg) {
 const enc = encodeURIComponent;
 const PLAYERS = [
   { id: 'android', os: 'android', name: 'Ask every time (Android app picker)', short: 'your video app', link: (u, t) => intentUrl(u, t) },
-  { id: 'vlc-android', os: 'android', name: 'VLC', link: (u, t) => intentUrl(u, t, 'org.videolan.vlc') },
-  { id: 'vlc-ios', os: 'ios', name: 'VLC', link: (u) => `vlc-x-callback://x-callback-url/stream?url=${enc(u)}` },
-  { id: 'm3u', os: 'mac windows linux android', name: 'Playlist file (.m3u) for VLC', short: 'a playlist file', m3u: true },
+  { id: 'm3u', os: 'mac windows linux android', name: '.m3u playlist', short: 'a playlist file', m3u: true },
 ];
 const playersHere = () => PLAYERS.filter((p) => p.os.split(' ').includes(PLATFORM));
-const extPlayerId=()=>IS_TV?'builtin':(CFG.extPlayers||{})[PLATFORM]||'builtin';
+const extPlayerId=()=>{if(IS_TV)return'builtin';const id=(CFG.extPlayers||{})[PLATFORM]||'builtin';return id==='builtin'||playersHere().some((p)=>p.id===id)?id:'builtin';};
 const extPlayer = () => playersHere().find((p) => p.id === extPlayerId()) || null;
 /* The URL an outside app can fetch. Header-bound streams go through the MKCinema proxy, which only works when that app can reach it. */
 function handoffUrl(s) {
@@ -1365,7 +1365,7 @@ function playbackFailed(stream, reason) {
     if (cc && cc.onFail(stream, reason, P.mkReal ? pNow() : (P.mkWant || P.startAt || 0))) return;
     if (DSP.attached && !stream._local && stream._cors === 'none') { DSP.blockedMsg(stream); return; }
     const proxied = stream.behaviorHints && stream.behaviorHints.proxyHeaders;
-    const body = `${esc(reason)}. ${proxied ? 'This stream is routed through your MKCinema proxy at <span class="mono">' + esc(S.proxy) + '</span>. Make sure mkcinema-server.js is running.' : stream._tel.mkv ? 'MKV files often use audio or video codecs browsers cannot decode. VLC is recommended: it plays them all, and MKCinema can hand the stream to it in one tap.' : 'The host may block browser playback (CORS or an unsupported codec).'} You can try another source or hand it to an external player.`;
+    const body = `${esc(reason)}. ${proxied ? 'This stream is routed through your MKCinema proxy at <span class="mono">' + esc(S.proxy) + '</span>. Make sure mkcinema-server.js is running.' : stream._tel.mkv ? 'The host may block browser playback (CORS or an unsupported codec).' : 'The host may block browser playback (CORS or an unsupported codec).'} You can try another source or hand it to an external player.`;
     showMsg('This stream would not play here', body, `<button class="btn btn-prime" type="button" data-act="next-src"><i data-lucide="skip-forward"></i>Try next source</button><button class="btn btn-ghost" type="button" data-act="sources"><i data-lucide="layers"></i>Sources</button>${handoffHTML(stream)}${stream._tel.mkv ? vlcButtons() : ''}`);
   }
 }
@@ -2566,11 +2566,11 @@ function handleKey(e) {
     // 2.67.1 tv-playback: a held arrow repeats faster than a slow TV box draws; a repeat that comes before the last move
     // reached the screen is dropped, so the highlight never runs ahead of what you see and OK opens what is shown
     if (e.repeat && Nav.drawing) return;
-    /* 3.5.8 tv no skip */ if (IS_TV && Nav.drawing) return;
+    /* 3.5.8 tv no skip */ if (IS_TV && Nav.drawing) { /* 3.10.5 tv remote */ if (!e.repeat && Nav.later) Nav.later(dirs[k]); return; }
     if (IS_TV && Pad.last === dirs[k] && performance.now() - Pad.at < 160) return;
     Nav.keyDir = dirs[k]; Nav.keyAt = performance.now();
     Nav.kbOn(); Nav.move(dirs[k], e.repeat);
-    Nav.drawing = true; requestAnimationFrame(() => setTimeout(() => { Nav.drawing = false; }, 0));
+    Nav.drawing = true; requestAnimationFrame(() => setTimeout(() => { Nav.drawing = false; /* 3.10.5 tv remote */ if (Nav.after) Nav.after(); }, 0));
     return;
   }
   if (IS_TV && k === 'Enter' && !playerOpen && (document.activeElement === document.body || !document.activeElement)) { e.preventDefault(); Nav.restore(true); return; }
@@ -2605,7 +2605,7 @@ if (IS_TV) {
       const r = a.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) return;
       try { a.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); } catch (x) { /* old web view */ }
     };
-    const watch = () => { const rows = document.getElementById('homeRows'); if (rows && window.ResizeObserver) new ResizeObserver(fix).observe(rows); };
+    const watch = () => { const rows = document.getElementById('homeRows'); if (rows && window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fix)).observe(rows); };
     if (document.getElementById('homeRows')) watch(); else document.addEventListener('DOMContentLoaded', watch);
   })();
 }
@@ -2908,6 +2908,7 @@ async function boot() {
   // 2.64.2: no intro splash; the boot cover is the only opening screen
   layoutWord(); revealApp(true); finishIntro();
   await loadAddons();
+  /*mk-311-home*/ if (document.readyState === 'loading') { let early = false; try { early = localStorage.getItem('mkc:earlyHome') === '1'; } catch (e) { /* storage off */ } if (!early) { try { (engine.catalogs() || []).slice(0, 3).forEach(async (c) => { try { if (c.addon.virtual || await CatSnap.get(c)) return; engine.call(c.addon, 'catalog', c.type, c.id, c._fix || {}).catch(() => {}); } catch (e) { /* warm-up only */ } }); } catch (e) { /* warm-up only */ } await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true })); } }
   icons();
   S.booted = true;
   const views = ['movie', 'series', 'tv', 'library', 'studio', 'calendar'], first = Layout.get().start;

@@ -1,5 +1,5 @@
 
-/* 3.4.2 instant trailers (Owner 2026-11-30: "Trailer shouldn't make user pick 1 or 2, it should just play whatever is
+/* 3.4.2 instant trailers (the owner 2026-11-30: "Trailer shouldn't make user pick 1 or 2, it should just play whatever is
    available and faster"). Trailer never shows a picker: the best official trailer plays at once. Order: the trailer in
    your language (when the interface is not English), then Apple TV for films when that is the chosen source, then the
    title's official YouTube trailers, real trailers before teasers and clips. If one will not play inside MKCinema the next

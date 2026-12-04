@@ -28,7 +28,7 @@ const fmtBytes = (b) => {
   return `${b.toFixed(b >= 10 || i < 2 ? 0 : 1)} ${u[i]}`;
 };
 const appLocale = () => { try { const c = I18N.code; if (!c || c === 'en') return undefined; const dev = String(navigator.language || '').toLowerCase(); return dev.split('-')[0] === c ? navigator.language : c === 'pt' ? 'pt-BR' : c; } catch (e) { return undefined; } };
-const fmtDate = (d) => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString(appLocale(), { year: 'numeric', month: 'short', day: 'numeric' }); };
+const fmtDate = (d) => { const x = new Date(d); return isNaN(x) ? '' : (window.__mkDF||(window.__mkDF=function(x){var c=window.__mkDF,l=appLocale()||'';if(c.l!==l||!c.f){c.l=l;try{c.f=new Intl.DateTimeFormat(l||void 0,{year:'numeric',month:'short',day:'numeric'})}catch(e){c.f=null}}return c.f?c.f.format(x):x.toLocaleDateString(l||void 0,{year:'numeric',month:'short',day:'numeric'})}))(x); };
 /* Icons: lucide's createIcons() rebuilds every icon already on the page on each call (200+ SVGs), which stalled TVs on
    every banner change. Here only new <i data-lucide> placeholders are drawn, each cloned from a cached template. */
 const ICON_TPL = new Map();
@@ -185,15 +185,15 @@ const LogoTone = {
           res(solid > 20 && clear / (w * h) > 0.15 && dark / solid > 0.6);
         } catch (e) { res(false); }
       };
-      t.onerror = () => res(false);
+      t.onerror = () => res(null);
       // images.metahub.space answers with a redirect that has no CORS header; its target (live.metahub.space) has one
       t.src = src.replace('//images.metahub.space/', '//live.metahub.space/');
     });
   },
   check(img) {
     const src = img.currentSrc || img.src; if (!src || /^data:/.test(src)) return;
-    let v = this.cache.get(src);
-    if (v === undefined) { v = this.measure(src); this.cache.set(src, v); v.then((x) => this.cache.set(src, x)); }
+    let v = this.cache.get(src); if (v === undefined && window.MkTone) { v = MkTone.get(src); if (v !== undefined) this.cache.set(src, v); }
+    if (v === undefined) { v = this.measure(src); this.cache.set(src, v); v.then((x) => { this.cache.set(src, x); if (window.MkTone) MkTone.put(src, x); }); }
     Promise.resolve(v).then((dark) => { if (img.isConnected) img.classList.toggle('logo-dark', !!dark); });
   },
 };
@@ -435,7 +435,6 @@ const Telemetry = {
     if (tel.size && !compact) b.push(`<span class="tb size">${esc(tel.size)}</span>`);
     if (tel.seeds && !compact) b.push(`<span class="tb size">${tel.seeds} peers</span>`);
     if (tel.proxied) b.push(`<span class="tb warn">needs headers</span>`);
-    if (tel.mkv) b.push(`<span class="tb vlc">MKV · VLC recommended</span>`);
     if ((s.behaviorHints || {}).notWebReady) b.push(`<span class="tb warn">not web-ready</span>`);
     if (addonName) b.push(`<span class="tb by">${esc(addonName)}</span>`);
     return b.join('');

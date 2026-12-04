@@ -67,7 +67,7 @@
   // fresh = no settings before this load, and the first-open code just skipped the old walkthrough for this device
   if (window.__mkFresh === true && LS.get('mk:easyFresh') === '1' && !LS.get('mkc:ssDone')) LS.set('mkc:ssWant', '1');
   const busy = () => !!(q('#mkLangPick') || document.body.classList.contains('layer-open') || document.body.classList.contains('intro-on') || document.body.classList.contains('locked')
-    || (window.MKCalm && MKCalm.busy && MKCalm.busy()) || (q('#player') && !q('#player').hidden) || /^#(party=|login=|glogin=|play\?|title\?)/.test(location.hash || ''));
+    || (window.MKCalm && MKCalm.busy && MKCalm.busy()) || (q('#player') && !q('#player').hidden) || /^#(party=|login=|glogin=|play\?|title\?)/.test(location.hash || '') || window.__mkHelper); // 3.12.1 helper visit
   if (LS.get('mkc:ssWant') === '1' && !LS.get('mkc:ssDone') && !/[?&](kiosk|embed)=/.test(location.search)) {
     let n = 0;
     const tryOpen = () => {

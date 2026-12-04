@@ -221,13 +221,14 @@ const OtherWays = {
     if (F51.sourceAddons().length || CFG.noAddonCard === false || (typeof Seats !== 'undefined' && Seats.kids())) return;
     const el = document.createElement('section'); el.className = 'row ow-home'; el.id = 'owHome';
     el.innerHTML = `<div class="ow-card"><div><b>Watch without addons</b><small>MKCinema plays what you already have. Source addons are optional.</small></div>
-      <div class="ow-acts">${[['servers', 'server', 'Plex, Jellyfin or Emby'], ['tv', 'radio-tower', 'Live TV playlists'], ['file', 'folder-open', 'A file on this device'], ['apps', 'tv', 'Your streaming apps'], ['peak', 'film', 'Peak Cinema trailers']]
+      <div class="ow-acts">${[['cloud', 'cloud', 'Your debrid cloud'], ['servers', 'server', 'Plex, Jellyfin or Emby'], ['tv', 'radio-tower', 'Live TV playlists'], ['file', 'folder-open', 'A file on this device'], ['apps', 'tv', 'Your streaming apps'], ['peak', 'film', 'Peak Cinema trailers']]
     .filter(([k]) => !(k === 'file' && IS_TV)).map(([k, i, l]) => `<button type="button" class="btn btn-ghost btn-sm" data-nav data-owh="${k}"><i data-lucide="${i}"></i>${esc(l)}</button>`).join('')}</div>
       <button type="button" class="ibtn ow-x" data-nav data-owh="hide" aria-label="Hide this card"><i data-lucide="x"></i></button></div>`;
     rows.prepend(el);
     el.onclick = (e) => {
       const b = e.target.closest('[data-owh]'); if (!b) return; const k = b.dataset.owh;
       if (k === 'hide') { setCfg('noAddonCard', false); el.remove(); toast('Hidden. Settings › Home brings it back.', 'info', 2600); return; }
+      if (k === 'cloud') MyCloud.open(); /* 3.12 cloud */
       if (k === 'servers') openSettings('servers');
       if (k === 'tv') go('tv');
       if (k === 'file') { const f = $('#fileVideo'); if (f) f.click(); }

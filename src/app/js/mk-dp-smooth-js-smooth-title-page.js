@@ -78,7 +78,7 @@ let lastMut=0,lastIn=0,lastTop=0;
 /* a logo redrawn later for the same title keeps its finished entrance instead of popping in again */
 const logoKeep=ms=>{if(!revAt||typeof D==='undefined'||!D.meta||D.meta.id!==revId)return;const g=((now()-revAt)/1000).toFixed(3)+'s';
   for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){const l=n.matches('.logo3d')?[n]:n.querySelectorAll?n.querySelectorAll('.logo3d'):[];for(const x of l)x.style.setProperty('--t0',g)}};
-if(pnl)new MutationObserver(ms=>{lastMut=now();try{logoKeep(ms)}catch(e){}try{settle()}catch(e){}}).observe(pnl,{childList:true,subtree:true,characterData:true});
+if(pnl)new MutationObserver(ms=>{lastMut=now();try{logoKeep(ms)}catch(e){}window.__mkSR||(window.__mkSR=requestAnimationFrame(()=>{window.__mkSR=0;try{settle()}catch(e){}}))}).observe(pnl,{childList:true,subtree:true,characterData:true});
 /* on TVs the remote focus is put back after a redraw and the page could hop a few pixels: that hop glides too */
 ['keydown','wheel','touchstart','pointerdown'].forEach(t=>addEventListener(t,()=>{lastIn=now()},{capture:true,passive:true}));
 det.addEventListener('scroll',()=>{const y=det.scrollTop,d=y-lastTop;lastTop=y;

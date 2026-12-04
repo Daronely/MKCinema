@@ -1,5 +1,5 @@
 
-/* 3.5.1 Your feeds, Ambient extras and source control (Owner 2026-11-30, from user requests)
+/* 3.5.1 Your feeds, Ambient extras and source control (the owner 2026-11-30, from requests on Reddit)
    1. News ticker: a slim line of headlines along the bottom of Home from feeds you add (any RSS or Atom link, or a
       suggested one), plus an optional Headlines row. Off by default. Kids seats never see it.
    2. Your YouTube channels: add channels by link or @name (or import your subscriptions file from Google Takeout); their
@@ -191,7 +191,7 @@
     },
     tick() {
       const on = this.want(), html = document.documentElement;
-      if (!on) { if (this.el && !this.el.hidden) { this.el.hidden = true; clearInterval(this.fadeT); this.sig = ''; } html.classList.remove('fd-on'); return; }
+      if (!on) { if (this.el && !this.el.hidden) { this.el.hidden = true; clearInterval(this.fadeT); this.sig = ''; } html.classList.contains('fd-on') && html.classList.remove('fd-on'); return; }
       if (!this.el) this.build();
       const was = this.el.hidden; this.el.hidden = false; html.classList.toggle('fd-on', !document.body.classList.contains('saver-on'));
       this.place(); this.paint();

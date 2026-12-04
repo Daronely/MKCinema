@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Καμία σύνδεση</string>
+    <string name="off_s">Συνδέστε αυτό το τηλέφωνο στο διαδίκτυο και δοκιμάστε ξανά.</string>
+    <string name="off_go">Προσπαθήστε ξανά</string>
+</resources>

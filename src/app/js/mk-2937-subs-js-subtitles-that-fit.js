@@ -107,7 +107,7 @@
       const s = el.style, pos = posNow(), fs = fontFor(p.W, p.H);
       s.fontSize = fs.toFixed(1) + 'px';
       // Bottom (the default) and Top use the black bar under / over the picture when it can hold two lines, so the
-      // words stay out of the film (Owner 2026-11-23: "out the way"). Without a bar: just inside the picture's edge.
+      // words stay out of the film (the owner 2026-11-23: "out the way"). Without a bar: just inside the picture's edge.
       const need = fs * 1.32 * 2 + fs * 0.3;
       const barB = p.VB - (p.T + p.H), barT = p.T - p.VT;
       let top = p.T, h = p.H, pad, jc;

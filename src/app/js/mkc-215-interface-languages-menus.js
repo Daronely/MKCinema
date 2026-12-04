@@ -22,8 +22,8 @@ const I18N = {
   node(n) {
     const v = n.nodeValue;
     if (!v || v === this.done.get(n)) return;
-    const k = v.trim(); if (!k || k.length > 400) return;
-    const t = this.map.get(k) || this.pat(k); if (!t || t === k) return;
+    const k = v.trim(); if (!k || k.length > 700) return; // 3.12.1: was 400, the longest Settings help texts stayed English
+    const t = this.map.get(k) || (k.length > 400 ? null : this.pat(k)); if (!t || t === k) return;
     const p = n.parentElement; if (this.skip(p)) return;
     const nv = v.replace(k, t);
     this.orig.set(n, v); this.done.set(n, nv); n.nodeValue = nv;
@@ -186,4 +186,6 @@ const I18N = {
   pickAuto() { const keep = CFG.uiLang; CFG.uiLang = 'auto'; const c = this.pick(); CFG.uiLang = keep; return c; },
 };
 window.i18nEn = (el) => I18N.en(el);
+/* 3.12.1 fit (rollback: localStorage mkc:fit3121Off=1) */ try { if (localStorage.getItem('mkc:fit3121Off') !== '1') document.documentElement.classList.add('mk-fit'); } catch (e) { document.documentElement.classList.add('mk-fit'); }
 I18N.init();
+/* 3.12.1 iPhone/iPad: the on-screen keyboard does not shrink the page, so a field low in a panel could sit under it; once the keyboard is up, bring the field into view */ (function () { try { if (localStorage.getItem('mkc:fit3121Off') === '1') return; } catch (e) {} const ua = navigator.userAgent; if (!(/iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) || !window.visualViewport) return; document.addEventListener('focusin', (e) => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable=true]')) return; setTimeout(() => { try { if (document.activeElement !== t) return; const vv = visualViewport, r = t.getBoundingClientRect(); if (r.bottom > vv.offsetTop + vv.height - 8 || r.top < vv.offsetTop) t.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (x) {} }, 380); }, true); })();

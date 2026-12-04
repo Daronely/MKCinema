@@ -318,7 +318,7 @@ function audioMime(t) {
     default: return null;
   }
 }
-async function probe(url, headers) {
+async function probe(url, headers, lazy) { /* mk-3121-ps2: lazy = the seek index loads in the background */
   Net.url = url; Net.headers = headers || {};
   const first = await Net.range(0, 524287, null, 5000);
   if (first.noRange) throw new Error('the host does not allow byte-range reads');
@@ -368,7 +368,9 @@ async function probe(url, headers) {
   else if (File.seek[ID.Cues]) {
     // the index sits at the end of the file: a slow answer there must not hold back the start. Without it a seek
     // guesses by bytes, and the index is asked for again (with more time) at the first seek.
-    try { const el = await fetchElement(File.seek[ID.Cues], null, 3500); if (el && el.id === ID.Cues) File.cues = parseCues(el.u, el.start, el.end, v && v.num); } catch (e) { File.cues = []; File.cuesLater = { pos: File.seek[ID.Cues], num: v && v.num }; }
+    // 3.12.1: a film that starts at the beginning doesn't need the index, so it loads while the film starts (a seek waits for it)
+    if (lazy && File.firstCluster) { const pos = File.seek[ID.Cues], num = v && v.num; File.cuesLater = { pos, num }; File.cuesP = fetchElement(pos, null, 8000).then((el) => { if (el && el.id === ID.Cues && !File.cues.length) { File.cues = parseCues(el.u, el.start, el.end, num); File.cuesLater = null; } }, () => {}).then(() => { File.cuesP = null; }); }
+    else try { const el = await fetchElement(File.seek[ID.Cues], null, 3500); if (el && el.id === ID.Cues) File.cues = parseCues(el.u, el.start, el.end, v && v.num); } catch (e) { File.cues = []; File.cuesLater = { pos: File.seek[ID.Cues], num: v && v.num }; }
   }
   if (!File.firstCluster && File.cues.length) File.firstCluster = File.cues[0].pos;
   if (!File.firstCluster) throw new Error('could not find where the video starts');
@@ -589,7 +591,7 @@ async function runMp4(t, gen) {
       if (gen !== St.gen) return null;
       const { value, done } = await reader.read();
       if (gen !== St.gen) return null;
-      if (done) throw new Error('the file ended early');
+      if (done) { /* mk-3105-short */ if (shortOk(base + buf.length, 0)) { const r = await fetch(Net.url, { headers: { ...Net.headers, Range: `bytes=${base + buf.length}-` }, signal: St.ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.status !== 206) throw new Error('the file ended early'); reader = r.body.getReader(); continue; } throw new Error('the file ended early'); }
       const nb = new Uint8Array(buf.length + value.length); nb.set(buf); nb.set(value, buf.length); buf = nb;
     }
     return buf.slice(off - base, off - base + size);
@@ -856,7 +858,7 @@ async function runTs(t, gen) {
         if (gen !== St.gen) return;
         const { value, done } = await reader.read();
         if (gen !== St.gen) return;
-        if (done) { dm.flush(); await finish(gen); return; }
+        if (done) { /* mk-3105-short */ if (shortOk(base + buf.length, 1)) break; dm.flush(); await finish(gen); return; }
         retries = 0;
         const nb = new Uint8Array(buf.length + value.length); nb.set(buf); nb.set(value, buf.length);
         let p = 0;
@@ -874,6 +876,9 @@ async function runTs(t, gen) {
 }
 
 /* ---------------- Playback state ---------------- */
+/* mk-3105-short: the host's answer stopped before the file's end; ask again from there (5 tries at one spot) */
+let shortAt = -1, shortN = 0;
+function shortOk(at, slack) { if (!Net.size || at >= Net.size - slack) return false; if (at !== shortAt) { shortAt = at; shortN = 0; } return ++shortN <= 5; }
 const St = {
   subs: new Set(), gen: 0, ctl: null, until: 30, v: null, a: null, aMode: 'none', vInit: false, aInit: false, running: false, eos: false,
   // video: decode-order samples waiting for their decode time
@@ -1118,7 +1123,8 @@ class Listen extends Rescue {
 
 /* ---------------- Cluster reader ---------------- */
 async function seekPos(t) {
-  if (!File.cues.length && File.cuesLater) {
+  if (File.cuesP && t > 0.5 && !File.cues.length) { try { await File.cuesP; } catch (e) { /* guess by bytes */ } }
+  if (!File.cues.length && File.cuesLater && (t > 0.5 || !File.firstCluster)) {
     const later = File.cuesLater; File.cuesLater = null;
     try { const el = await fetchElement(later.pos, St.ctl && St.ctl.signal, 10000); if (el && el.id === ID.Cues) File.cues = parseCues(el.u, el.start, el.end, later.num); } catch (e) { /* guess by bytes */ }
   }
@@ -1197,7 +1203,7 @@ async function run(pos, gen) {
         if (gen !== St.gen) return;
         const { value, done } = await reader.read();
         if (gen !== St.gen) return;
-        if (done) { await finish(gen); return; }
+        if (done) { /* mk-3105-short */ if (shortOk(base + buf.length, 1)) break; await finish(gen); return; }
         retries = 0;
         // append, dropping what was already parsed
         const keep = buf.subarray(p); const nb = new Uint8Array(keep.length + value.length); nb.set(keep); nb.set(value, keep.length);
@@ -1261,7 +1267,7 @@ self.onmessage = async (e) => {
   try {
     if (m.op === 'open') {
       if (m.blob) LocalFiles.set(String(m.url), m.blob);
-      try { const info = await probe(m.url, m.headers); post({ op: 'info', info }); }
+      try { const info = await probe(m.url, m.headers, !!m.lazy); post({ op: 'info', info }); }
       catch (err) { post({ op: 'fail', reason: err.message || String(err), container: err.container || '' }); }
     } else if (m.op === 'start' || m.op === 'seek' || m.op === 'audio') {
       St.gen = m.gen; if (St.ctl) St.ctl.abort();

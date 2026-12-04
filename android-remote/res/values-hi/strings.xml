@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">कोई कनेक्शन नहीं</string>
+    <string name="off_s">इस फ़ोन को इंटरनेट से कनेक्ट करें, फिर पुनः प्रयास करें।</string>
+    <string name="off_go">पुनः प्रयास करें</string>
+</resources>

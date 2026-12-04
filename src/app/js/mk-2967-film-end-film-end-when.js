@@ -1,4 +1,4 @@
-/* 2.96.7 film end: when a film plays to its end, the player closes and the film's page shows (Owner 2026-11-27: the
+/* 2.96.7 film end: when a film plays to its end, the player closes and the film's page shows (the owner 2026-11-27: the
    player used to stay open on the last picture until Back). Episodes that go on to the next one are left alone. */
 (() => {
   let t = 0;

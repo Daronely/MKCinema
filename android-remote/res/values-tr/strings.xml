@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Bağlantı yok</string>
+    <string name="off_s">Bu telefonu internete bağlayıp tekrar deneyin.</string>
+    <string name="off_go">Tekrar deneyin</string>
+</resources>

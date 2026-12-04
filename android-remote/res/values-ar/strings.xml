@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">لا يوجد اتصال</string>
+    <string name="off_s">قم بتوصيل هذا الهاتف بالإنترنت، ثم حاول مرة أخرى.</string>
+    <string name="off_go">حاول ثانية</string>
+</resources>

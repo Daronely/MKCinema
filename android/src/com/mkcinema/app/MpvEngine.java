@@ -27,7 +27,7 @@ import org.json.JSONObject;
       says so, and the person can switch engine in Settings). */
 class MpvEngine implements Engine, MPVLib.EventObserver {
     final Context ctx; final Listener l; final Handler h = new Handler(Looper.getMainLooper());
-    String spdif = ""; MPVLib m; boolean embed, loaded, ended, dead, fpsSent, slow, held, live; int w, ht; String lastErr = "";
+    boolean hrBack; String spdif = ""; MPVLib m; boolean embed, loaded, ended, dead, fpsSent, slow, held, live; int w, ht; String lastErr = "";
     /** 1.17.17: opens paused; PlayerActivity calls play() once the TV is ready for the picture */
     public boolean holdStart() { held = true; return true; }
     /** 1.17.17: the mpv being shut down after Back (see release), so the next film waits for it to let go of the
@@ -130,7 +130,9 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
             if (hf.length() > 0) opt("http-header-fields", hf.toString());
             if (audioLang != null && !audioLang.isEmpty() && !"any".equals(audioLang)) opt("alang", audioLang + ",eng");
             if (held) opt("pause", "yes");
-            if (startMs > 0) opt("start", String.format(Locale.US, "%.3f", startMs / 1000.0));
+            // 1.19.2: a resume starts on the picture just before the saved second (see UnderPlayer, translate "open"),
+            // exact again after the first picture
+            if (startMs > 0) { opt("start", String.format(Locale.US, "%.3f", startMs / 1000.0)); opt("hr-seek", "no"); hrBack = true; }
             m.init();
             m.addObserver(this);
             m.observeProperty("time-pos", 5); m.observeProperty("duration", 5); m.observeProperty("pause", 3);
@@ -273,7 +275,11 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
     @Override public void event(int id) {
         if (id == 8) PlayTrace.step("loaded");
         if (id == 8) h.post(() -> { if (dead || loaded) return; loaded = true; ended = false; android.util.Log.i("MKCPlayer", "mpv ready " + (embed ? "embed" : "gpu")); l.ready(); }); // FILE_LOADED
-        else if (id == 21) h.post(() -> { if (!dead) { l.buffering(false); l.firstFrame(); } }); // PLAYBACK_RESTART (first picture on screen, and after a seek)
+        else if (id == 21) h.post(() -> { // PLAYBACK_RESTART (first picture on screen, and after a seek)
+            if (dead) return;
+            if (hrBack && m != null) { hrBack = false; try { m.setPropertyString("hr-seek", "default"); } catch (Throwable ignored) { } }
+            l.buffering(false); l.firstFrame();
+        });
     }
     @Override public void eventEndFile(int reason, int error) {
         // reason 0: the end of the film; 4: an error (it never started, or the connection failed for good)

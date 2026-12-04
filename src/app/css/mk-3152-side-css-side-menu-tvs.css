@@ -1,0 +1,100 @@
+
+/* 3.15.2 side menu: TVs get an icon rail that opens over the page with the remote, computers a pinned sidebar.
+   Phones and tablets keep the top bar + bottom bar. Only transform/opacity move; the page never reflows when it opens. */
+html.mks-on .dock-wrap,html.mks-on #mtabs,html.mks-on #ezbMenu{display:none!important}
+html.mks-on{--dock-h:0px!important}
+html.mks-tv{scroll-padding-top:40px!important}
+#mkSide{display:none}
+html.mks-on #mkSide{display:block;position:fixed;left:0;top:0;bottom:0;z-index:40;color:#fff;font-family:var(--f-body,Onest,system-ui,sans-serif);isolation:isolate;-webkit-user-select:none;user-select:none}
+#mkSide .mks-i{all:unset;box-sizing:border-box;display:flex;align-items:center;width:100%;cursor:pointer;color:rgba(255,255,255,.66);border-radius:12px;position:relative;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+#mkSide .mks-i svg,#mkSide .mks-i>i{flex:none;width:20px;height:20px;stroke-width:1.75}
+#mkSide .mks-i.on{color:#fff}
+#mkSide .mks-l{min-width:0;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;text-align:start}
+#mkSide .mks-st{margin-inline-start:auto;padding-inline-start:10px;font-size:.82em;color:rgba(255,255,255,.42)}
+#mkSide .mks-st.new{color:var(--brand,#d8c29a)}
+#mkSide .mks-h{font-size:calc(10.5px * var(--ts,1));letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.38);padding:14px 12px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mkSide .mks-sep{height:1px;background:rgba(255,255,255,.09);margin:8px 12px}
+#mkSide .mks-av{flex:none;width:30px;height:30px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#24211c;box-shadow:0 0 0 1.5px rgba(216,194,154,.55)}
+#mkSide .mks-av>*{width:100%!important;height:100%!important;margin:0!important;font-size:13px}
+#mkSide .mks-av img,#mkSide .mks-av svg{width:100%;height:100%;object-fit:cover}
+#mkSide .mks-me .mks-l{display:flex;flex-direction:column;line-height:1.15;color:#fff;font-weight:550}
+#mkSide .mks-me small{font-size:.76em;color:rgba(255,255,255,.45);font-weight:400}
+#mkSide .mks-back{color:#fff;font-weight:550}
+#mkSide [hidden]{display:none!important}
+/* ---------- TV ---------- */
+html.mks-tv{--mks-w:84px}
+html.mks-tv #app>main{margin-left:var(--mks-w)}
+html.mks-tv #mkSide{width:300px;pointer-events:none;contain:strict}
+html.mks-tv #mkSide::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--mks-w);background:#0b0b0d}
+html.mks-tv #mkSide .mks-pan{position:absolute;inset:0;background:#0b0b0d;border-right:1px solid rgba(255,255,255,.08);box-shadow:24px 0 60px rgba(0,0,0,.5);opacity:0;transform:translateX(-24px);transition:opacity .18s ease,transform .18s ease}
+html.mks-tv #mkSide.open .mks-pan{opacity:1;transform:none}
+html.mks-tv #mkSide .mks-col{position:absolute;inset:0;display:flex;flex-direction:column;padding:22px 14px 18px;pointer-events:auto}
+html.mks-tv #mkSide .mks-list{display:flex;flex-direction:column;gap:2px;margin-top:14px;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+html.mks-tv #mkSide .mks-list::-webkit-scrollbar{display:none}
+html.mks-tv #mkSide .mks-foot{margin-top:auto;padding-top:6px}
+html.mks-tv #mkSide .mks-i{min-height:44px;padding:8px 16px;gap:18px;font-size:calc(17px * var(--ts,1))}
+html.mks-tv #mkSide .mks-i svg,html.mks-tv #mkSide .mks-i>i{width:22px;height:22px}
+html.mks-tv #mkSide .mks-me{min-height:56px;padding:0 9px;gap:15px}
+html.mks-tv #mkSide .mks-av{width:38px;height:38px}
+html.mks-tv #mkSide .mks-l,html.mks-tv #mkSide .mks-st{opacity:0;transform:translateX(-8px);transition:opacity .16s ease,transform .16s ease}
+html.mks-tv #mkSide.open .mks-l,html.mks-tv #mkSide.open .mks-st{opacity:1;transform:none}
+html.mks-tv #mkSide .mks-h{display:none}
+html.mks-tv #mkSide .mks-sep{margin:8px 16px;transform-origin:left;transform:scaleX(.09);transition:transform .16s ease}
+html.mks-tv #mkSide.open .mks-sep{transform:none}
+html.mks-tv #mkSide .mks-i.on::before{content:"";position:absolute;left:-9px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--brand,#d8c29a)}
+html.mks-tv #mkSide:not(.open) .mks-i.on{color:var(--brand,#d8c29a)}
+html.mks-tv #mkSide .mks-i.nav-focus,html.mks-tv #mkSide .mks-i:focus{background:#f1ece3!important;color:#111!important;outline:none!important;box-shadow:0 0 0 3px #0b0b0d,0 0 0 5.5px var(--brand,#d8c29a)!important}
+html.mks-tv #mkSide .mks-i.nav-focus .mks-st{color:rgba(0,0,0,.55)}
+html.mks-tv #mkSide .mks-i.nav-focus.on::before,html.mks-tv #mkSide .mks-i:focus.on::before{display:none}
+html.mks-tv #mkSide .mks-i.nav-focus .mks-me small,html.mks-tv #mkSide .mks-me.nav-focus small{color:rgba(0,0,0,.55)}
+html.mks-tv #mkSide .mks-me.nav-focus .mks-l{color:#111}
+@media (max-height:640px){
+html.mks-tv #mkSide .mks-col{padding:12px 12px 10px}
+html.mks-tv #mkSide .mks-list{margin-top:6px;gap:1px}
+html.mks-tv #mkSide .mks-i{min-height:34px;padding:5px 20px;gap:16px;font-size:calc(15px * var(--ts,1))}
+html.mks-tv #mkSide .mks-i svg,html.mks-tv #mkSide .mks-i>i{width:20px;height:20px}
+html.mks-tv #mkSide .mks-me{min-height:44px;padding:0 14px}
+html.mks-tv #mkSide .mks-av{width:32px;height:32px}
+html.mks-tv #mkSide .mks-sep{margin:4px 18px}
+html.mks-tv #mkSide .mks-foot{padding-top:4px}
+html.mks-tv #mkSide .mks-i.on::before{top:9px;bottom:9px}
+}
+#mkSideScrim{display:none}
+html.mks-tv #mkSideScrim{display:block;position:fixed;inset:0;z-index:39;pointer-events:none;opacity:0;transition:opacity .18s ease;background:linear-gradient(90deg,rgba(0,0,0,.72) 0,rgba(0,0,0,.45) 40%,rgba(0,0,0,0) 75%)}
+html.mks-tv #mkSideScrim.open{opacity:1}
+/* ---------- computer ---------- */
+html.mks-pc{--mks-w:236px}
+html.mks-pc.mks-mini{--mks-w:72px}
+html.mks-pc #app>main{margin-left:var(--mks-w)}
+/* the banner spans the page beside the menu, not the whole window (its own rule uses 100vw) */
+html.mks-pc.mks-on.mks-on:not(.tv) #hero{width:calc(100vw / var(--zoom,1) - var(--mks-w))!important;max-width:none!important;margin-left:calc(50% - (100vw / var(--zoom,1) - var(--mks-w)) / 2)!important;margin-right:0!important}
+html.mks-pc #mkSide{box-sizing:border-box;width:var(--mks-w);background:#0b0b0d;border-right:1px solid rgba(255,255,255,.08);padding:16px 12px 12px}
+html.mks-pc #mkSide .mks-col{height:100%;display:flex;flex-direction:column}
+html.mks-pc #mkSide .mks-top{display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 0 0 6px;margin-bottom:14px}
+html.mks-pc #mkSide .mks-logo{display:flex;align-items:center;gap:10px;min-width:0}
+html.mks-pc #mkSide .mks-logo svg{width:34px;height:34px;flex:none}
+html.mks-pc #mkSide .mks-logo b{font-family:Fraunces,Georgia,serif;font-weight:500;letter-spacing:.26em;font-size:13px;white-space:nowrap}
+html.mks-pc #mkSide .mks-tog{all:unset;cursor:pointer;color:rgba(255,255,255,.45);width:30px;height:30px;display:grid;place-items:center;border-radius:8px;flex:none}
+html.mks-pc #mkSide .mks-tog:hover{background:rgba(255,255,255,.06);color:#fff}
+html.mks-pc #mkSide .mks-tog svg{width:18px;height:18px}
+html.mks-pc #mkSide .mks-search{min-height:38px;padding:0 12px;gap:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(255,255,255,.5);font-size:calc(14px * var(--ts,1));margin-bottom:12px}
+html.mks-pc #mkSide .mks-search svg,html.mks-pc #mkSide .mks-search>i{width:17px;height:17px}
+html.mks-pc #mkSide .mks-search kbd{margin-inline-start:auto;font:500 11px var(--f-body,Onest,sans-serif);color:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:1px 6px}
+html.mks-pc #mkSide .mks-list{flex:1;min-height:0;overflow:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}
+html.mks-pc #mkSide .mks-list::-webkit-scrollbar{display:none}
+html.mks-pc #mkSide .mks-i{min-height:36px;padding:7px 12px;gap:14px;margin-bottom:1px;font-size:calc(14.5px * var(--ts,1))}
+html.mks-pc #mkSide .mks-i:hover{background:rgba(255,255,255,.05);color:#fff}
+html.mks-pc #mkSide .mks-i.on{background:rgba(255,255,255,.08);font-weight:550}
+html.mks-pc #mkSide .mks-i.on svg,html.mks-pc #mkSide .mks-i.on>i{color:var(--brand,#d8c29a)}
+html.mks-pc #mkSide .mks-i:focus-visible,html.mks-pc #mkSide .mks-i.nav-focus{outline:2px solid var(--brand,#d8c29a);outline-offset:-2px}
+html.mks-pc #mkSide .mks-foot{border-top:1px solid rgba(255,255,255,.08);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+html.mks-pc #mkSide .mks-me{min-height:48px;padding:0 8px;gap:11px}
+html.mks-pc #mkSide .mks-chev{margin-inline-start:auto;width:16px!important;height:16px!important;color:rgba(255,255,255,.35)}
+@media (max-height:820px){html.mks-pc #mkSide .mks-i{min-height:32px;padding-block:5px}html.mks-pc #mkSide .mks-h{padding:10px 12px 4px}html.mks-pc #mkSide .mks-top{margin-bottom:10px}html.mks-pc #mkSide .mks-search{margin-bottom:8px}}
+html.mks-pc.mks-mini #mkSide{padding:16px 10px 12px}
+html.mks-pc.mks-mini #mkSide .mks-l,html.mks-pc.mks-mini #mkSide .mks-st,html.mks-pc.mks-mini #mkSide .mks-logo b,html.mks-pc.mks-mini #mkSide kbd,html.mks-pc.mks-mini #mkSide .mks-chev{display:none}
+html.mks-pc.mks-mini #mkSide .mks-top{flex-direction:column;height:auto;gap:10px;padding:0}
+html.mks-pc.mks-mini #mkSide .mks-i{justify-content:center;padding:0;min-height:42px}
+html.mks-pc.mks-mini #mkSide .mks-search{width:52px;margin:0 auto 10px;padding:0}
+html.mks-pc.mks-mini #mkSide .mks-h{height:1px;padding:0;margin:10px 8px;background:rgba(255,255,255,.09);font-size:0}
+html.mks-pc.mks-mini #mkSide .mks-tog{transform:scaleX(-1)}

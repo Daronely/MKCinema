@@ -543,6 +543,29 @@ const AnimeHub = {
   GENRES: ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mecha', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'],
   cur: 'kitsu-anime-trending', genre: '', skip: 0, done: false, busy: false, token: 0,
   addon() { return { baseUrl: this.BASE, manifest: { id: 'com.mkcinema.kitsu-catalogs', name: 'Kitsu' } }; },
+  /* 3.16.1 one card per show: Kitsu lists each season as its own entry, all with the show's IMDb id. Series that share
+     an IMDb id become one card that opens the whole show, so every season is on its title page. Films keep their card.
+     seen carries across "Show more" pages. Rollback: localStorage mkc:animeFoldOff=1 */
+  fold(metas, seen) {
+    try { if (localStorage.getItem('mkc:animeFoldOff') === '1') return metas; } catch (e) { /* storage off */ }
+    const tt = (m) => (m && m.type === 'series' && /^tt\d{5,10}$/.test(String(m.imdb_id || '')) ? m.imdb_id : '');
+    const low = (x) => String(x || '').toLowerCase().trim(), SEA = /^[\s:\-–]+.*\b(season|specials?|recap|part|ova|cour)\b/;
+    /* the card opens the whole show, so it is named for the show: My Hero Academia, not My Hero Academia 3 */
+    const NUM = /(\s*[:\-–]?\s*(\b(season|part|cour)\s*\d+|\d+(st|nd|rd|th)\s+season)\b.*|(?<!\bno\.?)\s+[2-9])$/i;
+    const yr = (m) => parseInt(String(m.releaseInfo || ''), 10) || 9999, first = new Map();
+    metas.forEach((m) => { const k = tt(m); if (k && (!first.has(k) || yr(m) < yr(first.get(k)))) first.set(k, m); });
+    const out = [];
+    metas.forEach((m) => {
+      const k = tt(m);
+      if (!k) { /* a season, recap or specials entry with no IMDb id of a show already shown */
+        const n = low(m.name); if (m.type === 'series' && [...seen].some((x) => x[0] === '~' && n.startsWith(x.slice(1)) && SEA.test(n.slice(x.length - 1)))) return;
+        out.push(m); return; }
+      if (seen.has(k)) return; seen.add(k);
+      const b = first.get(k), name = String(b.name || '').replace(NUM, '') || b.name; seen.add('~' + low(name));
+      out.push({ ...b, id: k, name, poster: b.poster || m.poster, _kitsu: b.id });
+    });
+    return out;
+  },
   kids() { try { return typeof Seats !== 'undefined' && Seats.kids(); } catch (e) { return false; } },
   async list(id, extra = {}) {
     const r = await engine.call(this.addon(), 'catalog', 'anime', id, extra);
@@ -572,7 +595,8 @@ const AnimeHub = {
       if (tok !== this.token || !$('#animeGrid')) return;
       if (fresh) grid.innerHTML = '';
       const seen = new Set($$('[data-card]', grid).map((x) => x.dataset.id));
-      grid.insertAdjacentHTML('beforeend', metas.filter((m) => !seen.has(m.id)).map((m) => cardHTML(m)).join(''));
+      if (fresh || !this.shown) this.shown = new Set(); /* 3.16.1 one card per show */
+      grid.insertAdjacentHTML('beforeend', this.fold(metas, this.shown).filter((m) => !seen.has(m.id)).map((m) => cardHTML(m)).join(''));
       if (!grid.children.length) grid.innerHTML = '<div class="empty">Nothing listed here right now.</div>';
       this.skip += metas.length; this.done = this.cur === 'kitsu-anime-trending' || metas.length < 20;
       if (more) more.hidden = this.done;
@@ -593,7 +617,7 @@ const AnimeHub = {
       $('#animeAll', sec).onclick = () => go('anime');
       try {
         this.row = this.row || await this.list('kitsu-anime-trending');
-        $('.rail', sec).innerHTML = this.row.slice(0, 20).map((m) => cardHTML(m)).join(''); icons();
+        $('.rail', sec).innerHTML = this.fold(this.row, new Set()).slice(0, 20).map((m) => cardHTML(m)).join(''); icons(); /* 3.16.1 */
       } catch (e) { sec.remove(); return; }
       // another redraw placed its own row during the wait: keep that one
       const other = $('#animeRow'); if (other && other !== sec) return;

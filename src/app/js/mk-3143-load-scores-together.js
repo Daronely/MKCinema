@@ -173,11 +173,21 @@
         var cv = ''; try { cv = getComputedStyle(e).contentVisibility; } catch (x) { cv = ''; }
         if (cv !== 'hidden') continue;
         e.style.contentVisibility = 'visible'; void e.offsetHeight; e.style.contentVisibility = '';
+        /*mk-3146-unstick*/ var still = ''; try { still = getComputedStyle(e).contentVisibility; } catch (x) { still = ''; }
+        var reOff = false; try { reOff = localStorage.getItem('mkc:cvReattachOff') === '1'; } catch (x) { reOff = false; }
+        if (still === 'hidden' && !reOff && e.parentNode) {
+          // the browser froze this element's style: out of the page and straight back in makes it work it out again
+          var ae = document.activeElement, nx = e.nextSibling, pa = e.parentNode;
+          pa.removeChild(e); pa.insertBefore(e, nx);
+          try { if (ae && ae !== document.body && ae.isConnected && document.activeElement !== ae) ae.focus({ preventScroll: true }); } catch (x) { /* focus stays */ }
+          window.__mkCvRe = (window.__mkCvRe || 0) + 1;
+          try { if (typeof Usage === 'object' && Usage.add) Usage.add('feat', 'diag:cv_reattach'); } catch (x) { /* counts are optional */ }
+        }
         window.__mkCvFix = (window.__mkCvFix || 0) + 1;
         try { if (typeof Usage === 'object' && Usage.add) Usage.add('feat', 'diag:cv_stuck'); } catch (x) { /* counts are optional */ }
       }
     };
-    var run = function () { [0, 400, 1500, 4000].forEach(function (t) { setTimeout(function () { requestAnimationFrame(fix); }, t); }); };
+    var run = function () { [0, 400, 1500, 4000, 8000, 15000].forEach(function (t) { setTimeout(function () { requestAnimationFrame(fix); }, t); }); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   })();
 

@@ -56,9 +56,9 @@ See the [terms of use](https://app.mkcinema.app/terms.html) and the [privacy pol
 </details>
 
 <details>
-<summary><b>Which debrid service and player should I use?</b></summary>
+<summary><b>Which debrid service should I use?</b></summary>
 
-Use the debrid service you already have, or compare a few and pick the one that suits you. MKCinema works with all the common ones. For a player, **VLC** is the easy choice: it's free and plays almost any file. Settings › Get started walks you through both.
+Use the debrid service you already have, or compare a few and pick the one that suits you. MKCinema works with all the common ones. Settings › Get started walks you through it. The player is built in, so there is nothing else to install.
 </details>
 
 <details>
@@ -94,7 +94,7 @@ Like a sensory-friendly cinema showing, it softens sudden loud bangs and dims fl
 <details>
 <summary><b>Is iPhone supported?</b></summary>
 
-Yes, iPhone and iPad both. Open [app.mkcinema.app](https://app.mkcinema.app) in Safari, tap Share, then Add to Home Screen, and MKCinema opens full screen like any other app. Most MKV files play right in the browser, with Dolby and DTS sound converted as they play. If a file still won't start, VLC for iPhone is free and MKCinema hands it over in one tap. Needs iOS or iPadOS 17.1 or later.
+Yes, iPhone and iPad both. Open [app.mkcinema.app](https://app.mkcinema.app) in Safari, tap Share, then Add to Home Screen, and MKCinema opens full screen like any other app. Most MKV files play right in the browser, with Dolby and DTS sound converted as they play. If a file still won't start, MKCinema moves on to a copy that plays. Needs iOS or iPadOS 17.1 or later.
 </details>
 
 <details>

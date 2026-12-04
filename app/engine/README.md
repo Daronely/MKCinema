@@ -26,7 +26,7 @@
   over a MessagePort to `hevc-decoder.worker.js` (FFmpeg HEVC decoder, WebAssembly, one thread), and `soft-hevc.js`
   (loaded on demand) draws the pictures with WebGL 2 over the video, HDR10/HLG tone-mapped to SDR. After a seek, or
   when decoding falls far behind, the sound holds (playbackRate 0) until the picture catches up; when slightly behind,
-  the decoder skips pictures nothing refers to. 4K and Dolby Vision 5 are refused (VLC).
+  the decoder skips pictures nothing refers to. 4K and Dolby Vision 5 are refused, and another source is picked.
   When the browser can't play HEVC itself, the automatic pick prefers a 720p-or-better copy it plays natively. Stutter
   guard: three catch-up holds in 30 s, or 8 s straight behind, marks the computer slow for 14 days (`mkc.softSlow`,
   cleared by switching the setting on again) and moves to the next non-HEVC copy.

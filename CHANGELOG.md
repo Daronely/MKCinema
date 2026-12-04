@@ -24,7 +24,7 @@ All notable changes to MKCinema. The web app version and the native app versions
 
 - MKCinema player on phones and TVs: MKV films from the beginning start sooner, and resumed films show their first picture about a second sooner, starting on the picture just before where you stopped.
 - MKCinema player on TVs: a wide film takes its shape before its first picture, so it no longer shows stretched for a moment.
-- MKCinema player on TVs: Blu-ray, DVD and DVB picture subtitles in MKV files now show.
+- MKCinema player: reports Dolby Vision profile 5 files, so the app can pick a copy of the film whose colors show correctly.
 
 ## Android app 1.19.1 (steadier player)
 

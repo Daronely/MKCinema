@@ -3173,8 +3173,8 @@ const Servers = {
     const label = s.kind === 'emby' ? 'Emby' : 'Jellyfin';
     const base = `${s.url}/Videos/${item.Id}/stream`;
     return [
-      { name: `${label}\n${s.name}`, title: `${file}\n${desc}`, url: this.reach(`${base}.${src.Container || 'mkv'}?${this.jfQ(s, `static=true&mediaSourceId=${src.Id}&deviceId=${this.dev()}`)}`), behaviorHints: { filename: file, videoSize: src.Size }, _srv: label },
-      { name: `${label}\n${s.name}`, title: `Converted for this device\n${desc.replace(/\b(HEVC|H265|AV1|DTS|TRUEHD|EAC3|AC3|HDR10\+?|HDR|DOVI|DV)\b/gi, '').replace(/\s+/g, ' ').trim()} H.264 AAC`, url: this.reach(`${base}.mp4?${this.jfQ(s, `container=mp4&videoCodec=h264&audioCodec=aac&maxAudioChannels=2&mediaSourceId=${src.Id}&deviceId=${this.dev()}&playSessionId=${Date.now().toString(36)}`)}`), _srv: label, _conv: true },
+      { name: `${label}\n${s.name}`, title: `${file}\n${desc}`, url: this.reach(`${base}.${src.Container || 'mkv'}?${this.jfQ(s, `static=true&mediaSourceId=${src.Id}&deviceId=${this.dev()}`)}`), behaviorHints: { filename: file, videoSize: src.Size }, _srv: label, _jfId: item.Id, _jfSid: s.id },
+      { name: `${label}\n${s.name}`, title: `Converted for this device\n${desc.replace(/\b(HEVC|H265|AV1|DTS|TRUEHD|EAC3|AC3|HDR10\+?|HDR|DOVI|DV)\b/gi, '').replace(/\s+/g, ' ').trim()} H.264 AAC`, url: this.reach(`${base}.mp4?${this.jfQ(s, `container=mp4&videoCodec=h264&audioCodec=aac&maxAudioChannels=2&mediaSourceId=${src.Id}&deviceId=${this.dev()}&playSessionId=${Date.now().toString(36)}`)}`), _srv: label, _conv: true, _jfId: item.Id, _jfSid: s.id },
     ].filter((x) => x.url);
   },
   /* ---- Plex ---- */
@@ -3776,7 +3776,7 @@ const TvPlayer = {
   save(pos, dur) {
     const c = this.cur; if (!c || !(dur > 30000)) return;
     const ctx = c.ctx, key = ctx.video ? ctx.video.id : ctx.meta.id, t = pos / 1000, d = dur / 1000;
-    if (t / d > 0.95) { delete S.progress[key]; markWatched(key); }
+    if (t / d > (window.MkWatchAt ? MkWatchAt() : .95)) { delete S.progress[key]; markWatched(key); } /* 3.17 watched point */
     else if (t > 5) S.progress[key] = { videoId: key, metaId: ctx.meta.id, type: ctx.meta.type, name: ctx.meta.name, poster: metaPoster(ctx.meta), background: metaBg(ctx.meta), genres: genresOf(ctx.meta).slice(0, 2), thumb: ctx.video && ctx.video.thumbnail, epTitle: ctx.video && (ctx.video.name || ctx.video.title), season: ctx.video && ctx.video.season, episode: ctx.video && ctx.video.episode, t, d, at: Date.now(), bingeGroup: c.stream.behaviorHints && c.stream.behaviorHints.bingeGroup, addon: c.stream._addon, left: typeof Gap283 !== 'undefined' ? Gap283.left(ctx) : undefined };
     Store.set('progress', S.progress); if (Account.user) Account.schedule();
   },

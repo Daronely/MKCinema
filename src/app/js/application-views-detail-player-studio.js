@@ -246,7 +246,7 @@ function saveProgress(force) {
   const ctx = P.ctx, cur = pNow(), dur = pDur(); if (!ctx || !P.stream || P.stream._local || !isFinite(dur) || dur < 30) return;
   const now = Date.now(); if (!force && now - P.lastSave < 5000) return; P.lastSave = now;
   const key = ctx.video ? ctx.video.id : ctx.meta.id;
-  if (cur / dur > .95) { delete S.progress[key]; markWatched(key); }
+  if (cur / dur > (window.MkWatchAt ? MkWatchAt() : .95)) { delete S.progress[key]; markWatched(key); } /* 3.17 watched point */
   else if (cur > 5) {
     S.progress[key] = {
       videoId: key, metaId: ctx.meta.id, type: ctx.meta.type, name: ctx.meta.name, poster: metaPoster(ctx.meta), background: metaBg(ctx.meta), genres: genresOf(ctx.meta).slice(0, 2),

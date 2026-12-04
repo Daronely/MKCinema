@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.15.1', date: '2026-12-04', items: [
+    ['new', 'Animal characters for every seat', 'Pick from 36 new 3D animal and creature characters for each seat, from a fox and a panda to a little dragon and a cloud. Seats that showed a person now show an animal, and your own photo still works. Empty screens show a character too.'],
+  ] },
   { v: '3.14.1', date: '2026-12-04', items: [
     ['new', 'Blu-ray subtitles on TVs', 'Blu-ray, DVD and DVB picture subtitles in MKV files now show on TVs in the MKCinema player (Android app 1.19.3).'],
     ['better', 'Steadier films on TVs', 'Closing a film is more reliable on TVs, and Dolby Vision films pick a copy whose colors show correctly (Android app 1.19.3).'],

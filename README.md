@@ -123,11 +123,11 @@ Web, Android, Android TV and Fire TV, Windows, Mac, Linux, and LG and Samsung TV
 <td width="50%" align="center"><img src="docs/screenshots/app-film.webp" alt="A film page"><br><sub>Film pages with one Play button, Find a line and every source</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="site/shots/player.webp" alt="The player's Audio tab"><br><sub>The player: audio languages, 200 % volume, Listen on phone</sub></td>
+<td width="50%" align="center"><img src="docs/screenshots/app-player-themes.webp" alt="The player's Themes tab with eight themes and a live preview"><br><sub>Player themes: eight looks or mix your own line, marker and buttons</sub></td>
 <td width="50%" align="center"><img src="site/shots/party-cams.webp" alt="Party cameras beside the film"><br><sub>Watch parties with synced playback, voice and cameras</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/screenshots/app-seats.webp" alt="Seats"><br><sub>A seat for everyone in the house, with PINs and kids seats</sub></td>
+<td width="50%" align="center"><img src="docs/screenshots/app-seats.webp" alt="Who's watching with an animal character for each seat"><br><sub>Who's watching: 36 original characters, with PINs and kids seats</sub></td>
 <td width="50%" align="center"><img src="site/shots/tv-home.webp" alt="MKCinema on a TV"><br><sub>On a TV, built for the remote</sub></td>
 </tr>
 <tr>
@@ -140,13 +140,13 @@ Web, Android, Android TV and Fire TV, Windows, Mac, Linux, and LG and Samsung TV
 </tr>
 <tr>
 <td width="50%" align="center"><img src="docs/screenshots/app-settings.webp" alt="Settings with its six groups and the Appearance page"><br><sub>Settings in six clear groups, with search</sub></td>
-<td width="50%"></td>
+<td width="50%" align="center"><img src="site/shots/player.webp" alt="The player in the Shard theme"><br><sub>The player: audio languages, 200 % volume, Listen on phone</sub></td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="25%" align="center"><img src="docs/screenshots/app-phone-top10.webp" alt="Top 10 on a phone"><br><sub>Top 10 on your phone</sub></td>
+<td width="25%" align="center"><img src="docs/screenshots/app-phone-seats.webp" alt="Who's watching on a phone"><br><sub>Who's watching on your phone</sub></td>
 <td width="25%" align="center"><img src="docs/screenshots/app-phone-miko.webp" alt="Miko answering who directed Dune"><br><sub>Ask Miko anything</sub></td>
 <td width="25%" align="center"><img src="docs/screenshots/app-remote.webp" alt="The phone remote"><br><sub>Phone remote</sub></td>
 <td width="25%" align="center"><img src="site/shots/phone-title.webp" alt="A film's details on the phone"><br><sub>Details on your phone</sub></td>
@@ -159,7 +159,7 @@ Web, Android, Android TV and Fire TV, Windows, Mac, Linux, and LG and Samsung TV
 </tr>
 </table>
 
-<p align="center"><sub>All screenshots are of the real app. Player and Split Screen shots show <a href="https://studio.blender.org/films/">Blender open movies</a> (CC BY). Poster and backdrop art comes from the catalogs and belongs to its owners. Faces in the party shots are stock photos from Pexels.</sub></p>
+<p align="center"><sub>All screenshots are of the real app. Player and Split Screen shots show <a href="https://studio.blender.org/films/">Blender open movies</a> (CC BY), including Tears of Steel. Poster and backdrop art comes from the catalogs and belongs to its owners. Faces in the party shots are stock photos from Pexels.</sub></p>
 
 ## Things we haven't seen anywhere else
 

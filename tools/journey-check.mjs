@@ -4,6 +4,8 @@
 
      node tools/journey-check.mjs <app folder | https://app.mkcinema.app> [--devices=phone,desktop,tv]
           [--journeys=home,title,series,play,search,settings,menu,live,library,party] [--out=folder] [--json=file]
+     Feature-by-feature sweeps (tools/journey-features.mjs): --journeys=features (6-hourly rotation; JC_PART=all for
+     everything), or one of commands, settingsall, playerall, titleall, pagesall.
 
    The journeys: Home, open a film, open a series and switch seasons, open an episode, pick a source, play, seek, change
    audio and subtitles, Back out at every step, Search, Settings, the Menu and its sections, Live TV, Library, watch party.
@@ -38,6 +40,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { featureJourneys } from './journey-features.mjs';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -684,6 +687,8 @@ const J = {
     await r.backStep('leave watch party', { expectPanel: 'partyLayer' });
   },
 };
+
+Object.assign(J, featureJourneys({ report, homeTo, openSeed }));
 
 for (const dev of DEVS) {
   curDev = dev; curJourney = 'start';

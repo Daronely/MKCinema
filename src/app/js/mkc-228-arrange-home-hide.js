@@ -361,7 +361,7 @@ const FromStremio = {
   html() {
     return `<div class="tw-sec fs-step"><span class="tw-kicker">Coming from Stremio?</span><h2 class="tw-h">Bring everything over</h2>
       <p class="tw-lede">Sign in with your Stremio account once and MKCinema copies your addons, library, Continue watching and watched episodes. Your password goes only to Stremio and is never saved.</p>
-      <ul class="fs-list">${[['users', 'Seats for the whole house, with PINs and kids seats'], ['layout-list', 'Hide, move and rename any Home row'], ['download', 'Downloads in the Android and Windows apps'], ['captions', 'Subtitles that sync themselves'], ['palette', 'Five looks and your own colour']].map(([i, t]) => `<li><i data-lucide="${i}"></i><span>${t}</span></li>`).join('')}</ul>
+      <ul class="fs-list">${[['users', 'Seats with PINs and kids seats'], ['layout-list', 'Hide, move and rename any Home row'], ['download', 'Downloads in the Android and Windows apps'], ['captions', 'Subtitles that sync themselves'], ['palette', 'Five looks and your own colour']].map(([i, t]) => `<li><i data-lucide="${i}"></i><span>${t}</span></li>`).join('')}</ul>
       <p class="fs-free">All free, forever. No plans, no ads.</p>
       <div class="inrow"><button class="btn btn-prime" type="button" data-nav data-fs-import><i data-lucide="download"></i>Import from Stremio</button></div>
       <p class="tour-note">New to all this? Press Next. You can import any time from Settings or the search bar.</p></div>`;

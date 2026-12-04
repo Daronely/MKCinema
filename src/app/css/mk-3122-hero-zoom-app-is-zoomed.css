@@ -1,0 +1,16 @@
+
+/* 3.12.2: #app is zoomed by Interface size (--zoom). Viewport units inside it must be divided by --zoom, or the
+   Home banner draws at zoom x screen width (80% -> black strip). Heights (caps too) are divided as well, so the banner covers the same share of the screen as at 100%, like the app. */
+html.pv-web.pv-home:not(.tv) #hero{width:calc(100vw / var(--zoom,1))!important;margin-left:calc(50% - 50vw / var(--zoom,1))!important;margin-right:0!important;height:calc(min(84vh,780px) / var(--zoom,1))}
+html.pv-web.pv-home:not(.tv).ls-hero-short #hero{height:calc(min(60vh,560px) / var(--zoom,1))}
+@media (max-width:699px),(orientation:portrait) and (max-width:1100px){
+html.pv-web.pv-home:not(.tv) #hero{height:calc(min(86svh,700px) / var(--zoom,1));min-height:calc(520px / var(--zoom,1))}
+html.pv-web.pv-home:not(.tv).ls-hero-short #hero{height:calc(min(62svh,520px) / var(--zoom,1));min-height:calc(420px / var(--zoom,1))}
+}
+@media (min-width:761px) and (max-height:700px){
+html.pv-web.pv-home:not(.tv):not(.ls-hero-short) #hero{height:calc(max(84vh,560px) / var(--zoom,1))}
+html.pv-web.pv-home:not(.tv):not(.ls-hero-short) #hero .hero-nav{bottom:max(18px,calc(100% - 100vh / var(--zoom,1) + 96px))}
+}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+html.pv-home:not(.tv):not(.ls-hero-short) #hero{height:calc(100dvh / var(--zoom,1))!important}
+}

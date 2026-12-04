@@ -132,8 +132,8 @@ const Health = {
   },
   play: null,
   init() {
-    /* 3.2.6 app exits */setTimeout(() => { try { if (window.MKAndroid && typeof MKAndroid.exits === 'function') JSON.parse(MKAndroid.exits() || '[]').slice(0, 12).forEach((k) => { k = String(k).slice(0, 50); if (/:bg(:|$)/.test(k)) { this.add(`app_exit_bg:${k}`); return; } /* 3.5.9 */ this.add('err:app_exit'); this.add(`err:app_exit:${k}`); }); } catch (e) { /* older app */ } }, 4000);
-    addEventListener('error', (e) => { if (e && e.filename !== undefined && !e.target.tagName) { this.add('err:js', 5);
+    /* 3.2.6 app exits */setTimeout(() => { try { if (window.MKAndroid && typeof MKAndroid.exits === 'function') JSON.parse(MKAndroid.exits() || '[]').slice(0, 12).forEach((k) => { k = String(k).slice(0, 50); if (/:bg(:|$)/.test(k)) { this.add(`app_exit_bg:${k}`); return; } /* 3.5.9 */ this.add('err:app_exit'); this.add(`err:app_exit:${k}`); (window.MkMemDiag ? MkMemDiag.exit(k) : (window.__mkExits = window.__mkExits || []).push(k)); }); /* 3.12.2 crash detail */ try { if (window.MKAndroid && typeof MKAndroid.crashes === 'function') JSON.parse(MKAndroid.crashes() || '[]').slice(0, 10).forEach((k) => { k = String(k); if (/^diag:crash:[A-Za-z0-9_.:=\/+-]{1,53}$/.test(k)) this.add(k, 10); }); } catch (e2) { /* older app */ } } catch (e) { /* older app */ } }, 4000);
+    addEventListener('error', (e) => { if (e && /ResizeObserver loop/.test(String(e.message || ''))) { this.add('note:ro_loop', 5); return; } if (e && e.filename !== undefined && !e.target.tagName) { this.add('err:js', 5);
       const t = String((e.error && e.error.name) || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 20), fl = String(e.filename || '').split(/[?#]/)[0].split('/').pop().slice(0, 20) || 'page';
       this.add(`err:js:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5);
       /* 3.5.9 tv steady: where a muted error happens (open panel, YouTube loaded, the message's first words; no links or numbers) */
@@ -183,7 +183,7 @@ const Health = {
     if (!v) return;
     const pl = document.getElementById('player');
     const done = (k) => { const x = this.play; if (!x || x.done) return; x.done = true; if (k) this.add(k); };
-    v.addEventListener('loadstart', () => { if (!v.currentSrc || pl.hidden) return; const old = this.play; if (old && !old.done && !old.started) done(Date.now() - old.at > 8000 ? 'err:play_left_waiting' : '');
+    v.addEventListener('loadstart', () => { if (!v.currentSrc || pl.hidden) return; const old = this.play; /* 3.11 swap */ if (old && !old.done && !old.started && Date.now() - old.at < 120000) { this.add('play_swap', 30); return; } if (old && !old.done && !old.started) done(Date.now() - old.at > 8000 ? 'err:play_left_waiting' : '');
       this.play = { at: Date.now(), from: v.currentTime || 0, started: false, done: false, waitAt: 0, hid: 0 }; });
     v.addEventListener('timeupdate', () => {
       const x = this.play; if (!x || x.started) return;

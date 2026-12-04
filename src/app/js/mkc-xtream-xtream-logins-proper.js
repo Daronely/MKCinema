@@ -90,12 +90,12 @@
       const st = String(u.status || '').trim(), bad = st && !/^active$/i.test(st);
       if (st) out.push(`<b>${esc(st)}</b>`);
       const exp = Number(u.exp_date);
-      if (exp > 0) { const d = new Date(exp * 1000); out.push(`${d < new Date() ? 'ended' : 'until'} ${esc(d.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' }))}`); }
-      else if (u.exp_date === null || u.exp_date === '' || u.exp_date === '0') out.push('no end date');
+      if (exp > 0) { const d = new Date(exp * 1000); out.push(`<span>${d < new Date() ? 'ended' : 'until'} ${esc(d.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' }))}</span>`); }
+      else if (u.exp_date === null || u.exp_date === '' || u.exp_date === '0') out.push('<span>no end date</span>');
       const max = Number(u.max_connections);
-      if (max > 0) out.push(`${Number(u.active_cons) || 0} of ${max} screen${max === 1 ? '' : 's'} in use`);
-      if (String(u.is_trial) === '1') out.push('trial');
-      return out.length ? `<p class="tour-note xt-acct${bad ? ' bad' : ''}">Account: ${out.join(' · ')}</p>` : '';
+      if (max > 0) out.push(`<span>${Number(u.active_cons) || 0} of ${max} screen${max === 1 ? '' : 's'} in use</span>`);
+      if (String(u.is_trial) === '1') out.push('<span>trial</span>');
+      return out.length ? `<p class="tour-note xt-acct${bad ? ' bad' : ''}"><span>Account:</span> ${out.join(' · ')}</p>` : '';
     },
   };
   window.MkXtream = Xt;
@@ -118,7 +118,7 @@
         let channels = []; try { channels = JSON.parse(raw); } catch (e) { channels = []; }
         const d = { channels, epg: new Map(), at: Date.now(), epgUrl: this.xtream(l).epg, xt: info };
         this.data.set(l.id, d);
-        this.cached(l.id, 'epg', fresh, () => this.text(d.epgUrl)).then((x) => { d.epg = this.parseXMLTV(x, channels); if (S.view === 'tv' && (S.tvFilter === `iptv:${l.id}` || S.tvFilter === 'iptv:all') && (this.st.mode || 'live') === 'live') this.renderGuide(); }).catch((e) => { d.epgError = e.message; });
+        this.cached(l.id, 'epg', fresh, () => this.text(d.epgUrl)).then((x) => (this.scanXMLTV ? this.scanXMLTV(x, channels) : x)).then((x) => { d.epg = this.parseXMLTV(x, channels); if (S.view === 'tv' && (S.tvFilter === `iptv:${l.id}` || S.tvFilter === 'iptv:all') && (this.st.mode || 'live') === 'live') (this.bgGuide ? this.bgGuide() : this.renderGuide()); }).catch((e) => { d.epgError = e.message; try { Health.add('note:epg_fail', 5); } catch (x) { /* counts off */ } });
         return d;
       }
     }

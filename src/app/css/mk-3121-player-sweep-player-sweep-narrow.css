@@ -1,0 +1,13 @@
+
+/* 3.12.1 player sweep: on narrow screens the player's toasts sit under its top buttons, never over them */
+@media (max-width:1000px){html:not(.mk-pp4off) body.mk-player-on #toasts{top:calc(80px + env(safe-area-inset-top,0px))}}
+/* German and other hyphenating languages split addon names ("OpenSubt-itles"): track names wrap at spaces only */
+html:not(.mk-pp4off) #subMenu :is(.av-a,.av-s) button span{-webkit-hyphens:manual;hyphens:manual}
+/* 3.12.1 connection lost mid-film: a quiet card over the film until the connection is back */
+.pp4-net{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:flex;align-items:center;gap:14px;width:min(440px,calc(100% - 40px));box-sizing:border-box;padding:16px 20px;border-radius:18px;background:rgba(12,12,14,.86);border:1px solid rgba(255,255,255,.1);color:#fff;pointer-events:none}
+.pp4-net[hidden]{display:none}
+html.mk-pp4-hold #skipBtn,html.mk-pp4-hold .upnext{display:none!important}
+.pp4-net svg{width:26px;height:26px;flex:none;opacity:.85}
+.pp4-net b{display:block;font-weight:600;font-size:calc(16px * var(--ts,1))}
+.pp4-net small{display:block;margin-top:3px;color:rgba(255,255,255,.72);font-size:calc(13px * var(--ts,1));line-height:1.4}
+#mkPp4Fade{position:fixed;inset:0;z-index:2147483640;background:#000;pointer-events:none;will-change:opacity}

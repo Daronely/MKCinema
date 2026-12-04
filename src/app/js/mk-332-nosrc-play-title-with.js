@@ -11,7 +11,8 @@ const close=()=>{if(!L.hidden)closeLayer('noSrc')};
 function show(){const n=(typeof D!=='undefined'&&D.streams||[]).filter(x=>!(x&&(x.ytId||x._tel&&x._tel.isTrailer))).length,o=own();
  document.getElementById('nsEye').textContent=(typeof D!=='undefined'&&D.meta&&D.meta.name)||'';
  let t,s,a;
- if(!o){t='Add your streams';s='MKCinema has no films of its own. Add a stream addon and every title can play. It takes about a minute.';a=B('add','plus','Add streams',1)+B('guide','compass','Get started guide')+B('x','','Not now')}
+ if(!o&&typeof Vault!=='undefined'&&Vault.service()){/* 3.12 cloud */t='Not in your cloud';s='This title is not in your debrid account. What is in it plays from its title page. To play any title, add a stream addon.';a=B('cloud','cloud','Open your cloud',1)+B('add','plus','Add streams')+B('x','','Not now')}
+ else if(!o){t='Add your streams';s='MKCinema has no films of its own. Add a stream addon and every title can play. It takes about a minute.';a=B('add','plus','Add streams',1)+B('guide','compass','Get started guide')+B('x','','Not now')}
  else if(!n){t='Nothing to watch yet';s='Your stream addons found no sources for this title. Try again in a moment, or add another stream addon.';a=B('again','rotate-cw','Try again',1)+B('add','plus','Add streams')+B('x','','Not now')}
  else{t='Nothing to watch yet';s='Sources were found, but none of them works here. Add another stream addon, or connect a debrid service in Settings.';/* 3.6.0 dkphone */const dv=typeof Vault!=='undefined'&&!Vault.service(),tor=dv&&(D.streams||[]).some(x=>x&&x.infoHash);a=(tor?B('debrid','zap','Connect debrid',1)+B('add','plus','Add streams'):B('add','plus','Add streams',1)+(dv?B('debrid','zap','Connect debrid'):''))+B('x','','Not now')}
  document.getElementById('nsTitle').textContent=t;document.getElementById('nsSub').textContent=s;document.getElementById('nsAct').innerHTML=a.replace(/<i data-lucide=""><\/i>/g,'');
@@ -21,6 +22,7 @@ function show(){const n=(typeof D!=='undefined'&&D.streams||[]).filter(x=>!(x&&(
 L.addEventListener('click',e=>{const b=e.target.closest('[data-ns],[data-nsx]');if(!b){if(e.target===L)close();return}const k=b.dataset.ns||'x';close();
  if(k==='add')setTimeout(()=>document.getElementById('openAddons').click(),60);
  else if(k==='guide')setTimeout(()=>openSettings('start'),60);
+ else if(k==='cloud')setTimeout(()=>MyCloud.open(),60); /* 3.12 cloud */
  else if(k==='debrid')setTimeout(()=>{if(typeof DebridPhone!=='undefined'&&IS_TV)DebridPhone.open();else openSettings('debrid')},60);
  else if(k==='again'){D.streams=[];D.status=null;smartPlayDetail()}});
 const t0=toast;toast=function(m){if(m===MSG&&typeof D!=='undefined'&&!document.getElementById('detail').hidden){show();return}return t0.apply(this,arguments)};

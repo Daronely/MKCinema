@@ -21,6 +21,7 @@
   const nativeMkv = (() => { try { return CHROMIUM || !!video.canPlayType('video/x-matroska'); } catch (e) { return CHROMIUM; } })();
   // sound Chromium and Firefox decode inside an MKV by themselves
   const NATIVE_AUDIO = new Set(['aac', 'opus', 'vorbis', 'flac', 'mp3']);
+  const PS2_OFF = (() => { try { return localStorage.getItem('mkc:ps2Off') === '1' || localStorage.getItem('mkc:playStartOff') === '1'; } catch (e) { return false; } })(); // mk-3121-ps2
   const RESCUE = new Set(['ac3', 'eac3', 'dts', 'truehd', 'mlp', 'flac', 'opus', 'vorbis', 'mp3', 'mp2', 'aac', 'alac', 'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le', 'pcm_s16be', 'pcm_s24be']);
   const AHEAD = TOUCH_UI ? 30 : 60, BEHIND = 15;
   // 5.1 AAC only when this device can output six channels (an AV receiver or surround speakers)
@@ -131,7 +132,7 @@
       if (!can(`video/mp4; codecs="${v.useMime}"`)) {
         // computers without an HEVC decoder: MKCinema decodes it itself when that's switched on (up to 1080p, needs sound as the clock)
         if (v.kind === 'hevc' && SOFT.ready() && v.cfg && v.w * v.h <= 1920 * 1088 && a && this.audioMode(a) !== 'none') { this.dv = false; return { go: true, ai, mode: this.audioMode(a), soft: true }; }
-        const hint = v.kind === 'hevc' && SOFT.offered() && CFG.swHevc === false && v.w * v.h <= 1920 * 1088 ? ' (switch on "Play HEVC films on this computer" in Settings › Playback)' : v.kind === 'hevc' && SOFT.offered() && v.w * v.h > 1920 * 1088 ? ' (4K HEVC is too heavy to decode here; use VLC)' : '';
+        const hint = v.kind === 'hevc' && SOFT.offered() && CFG.swHevc === false && v.w * v.h <= 1920 * 1088 ? ' (switch on "Play HEVC films on this computer" in Settings › Playback)' : v.kind === 'hevc' && SOFT.offered() && v.w * v.h > 1920 * 1088 ? ' (4K HEVC is too heavy to decode here)' : '';
         return { go: false, why: `this ${TOUCH_UI ? 'device' : 'browser'} can’t decode ${NAMES[v.kind]}${v.bits > 8 ? ` ${v.bits}-bit` : ''} video${hint}`, hard: true };
       }
       // Chrome, Edge and Firefox play this file well on their own: keep their player (faster seeking, no extra work)
@@ -159,11 +160,18 @@
           const t = setTimeout(() => res({ fail: 'the host took too long to answer' }), 7000);
           w.onmessage = (e) => { const m = e.data || {}; if (m.op === 'info') { clearTimeout(t); res(m.info); } if (m.op === 'fail') { clearTimeout(t); res({ fail: m.reason, container: m.container }); } };
           w.onerror = () => { clearTimeout(t); res({ fail: 'the engine could not start' }); };
-          w.postMessage({ op: 'open', url, headers: (bh.proxyHeaders && bh.proxyHeaders.request) || {}, blob: (url === stream.url && stream._blob) || null });
+          w.postMessage({ op: 'open', url, headers: (bh.proxyHeaders && bh.proxyHeaders.request) || {}, blob: (url === stream.url && stream._blob) || null, lazy: !PS2_OFF && !(startAt > 0.5) });
         });
       };
       const isBlocked = (f) => /Failed to fetch|NetworkError|Load failed|network/i.test(f || '');
-      let info = await open(stream.url);
+      /* mk-3121-ps2: a copy the sourcing check (or the audio menu) just read is taken over as it is: no second read */
+      let info = null;
+      const held = !PS2_OFF && E.adopt(stream);
+      if (held) { const r = await held; if (r && r.w && r.info) { w = r.w; info = r.info; } }
+      if (!info) {
+        const op = open(stream.url); if (!PS2_OFF) E.opening = { s: stream, p: op };
+        try { info = await op; } finally { if (E.opening && E.opening.p === op) E.opening = null; }
+      }
       if (!info) { this.reason.set(stream, 'workers are blocked here'); return false; }
       // Windows app: a host that refuses the page goes through the app's pass server instead
       if (info.fail && isBlocked(info.fail) && Pass.on() && tok === this.tok && P.stream === stream) {
@@ -365,7 +373,7 @@
       const s = this.stream; SOFT.markSlow(); log('warn', 'engine: software HEVC too slow on this computer');
       if (P.stream !== s || $('#player').hidden) return;
       const n = typeof Failover !== 'undefined' && CFG.failover !== false && P.ctx ? Failover.candidates(s).find((c) => c._tel && c._tel.codec !== 'HEVC') : null;
-      if (!n) { toast('This computer is struggling with this copy. VLC will play it smoothly.', 'info', 6000); return; }
+      if (!n) { toast('This computer is struggling with this copy. Pick another source.', 'info', 6000); /* mk-3118-novlc */ return; }
       const at = video.currentTime || 0; this.stop(); s._engNo = 'this computer couldn’t decode it smoothly'; this.reason.set(s, s._engNo);
       Failover.tried.add(s);
       toast('This computer can’t play that copy smoothly. Switching to one that plays better here…', 'info', 4200, 'failover');
@@ -617,17 +625,33 @@
   };
   E.peek = (s) => {
     if (E.peeked.has(s)) return Promise.resolve(E.peeked.get(s));
+    if (!PS2_OFF && E.opening && E.opening.s === s) return E.opening.p.then((i) => (i && !i.fail ? i : null)); // mk-3121-ps2
     if (!s._peekP) {
       s._peekP = new Promise((res) => {
         let w; try { w = new Worker(new URL('engine/mkv-engine.worker.js', location.href)); } catch (e) { res(null); return; }
-        const done = (v) => { clearTimeout(t); try { w.terminate(); } catch (e) { /* gone */ } if (v) E.peeked.set(s, v); res(v); };
+        const done = (v) => {
+          clearTimeout(t); if (v) E.peeked.set(s, v);
+          // mk-3121-ps2: the worker that read this copy waits 20 s for the film to start from it (the start takes it over)
+          if (v && !PS2_OFF) { const k = { w, info: v, url: s.url }; k.t = setTimeout(() => { if (E.held.get(s) === k) E.held.delete(s); try { w.terminate(); } catch (e) { /* gone */ } }, 20000); const o = E.held.get(s); if (o) { clearTimeout(o.t); try { o.w.terminate(); } catch (e) { /* gone */ } } E.held.set(s, k); }
+          else { try { w.terminate(); } catch (e) { /* gone */ } }
+          res(v);
+        };
         const t = setTimeout(() => done(null), 9000);
-        w.onmessage = (ev) => { const m = ev.data || {}; if (m.op === 'info') done(m.info); if (m.op === 'fail') done(null); };
+        w.onmessage = (ev) => { const m = ev.data || {}; if (m.op === 'info') done(m.info); if (m.op === 'fail') { s._peekWhy = String(m.reason || ''); done(null); } }; // mk-3121-ps2: why it failed
         w.onerror = () => done(null);
-        w.postMessage({ op: 'open', url: s.url, headers: {} });
+        w.postMessage({ op: 'open', url: s.url, headers: {}, lazy: !PS2_OFF });
       });
     }
     return s._peekP;
+  };
+  /* mk-3121-ps2: hands the start a worker that has read this copy (or is reading it), or null */
+  E.held = new Map();
+  E.adopt = (s) => {
+    if (s._blob || (s.behaviorHints || {}).proxyHeaders) return null;
+    const k = E.held.get(s);
+    if (k && k.url === s.url) { E.held.delete(s); clearTimeout(k.t); return Promise.resolve({ w: k.w, info: k.info }); }
+    if (s._peekP && !E.peeked.has(s)) return s._peekP.then(() => { const j = E.held.get(s); if (!j || j.url !== s.url) return null; E.held.delete(s); clearTimeout(j.t); return { w: j.w, info: j.info }; }); // still reading: wait for it, then take it
+    return null;
   };
   // which track the browser itself plays: Chromium always the first, others the file's default
   const nativeAudio = (info) => { const a = info.audio.filter((x) => !x.enc); if (!a.length) return -1; return CHROMIUM ? a[0].i : (a.find((x) => x.def) || a[0]).i; };
@@ -735,10 +759,10 @@
       const rows = sec.rows;
       sec.rows = function () {
         const r = rows.apply(this, arguments); const i = r.findIndex((x) => x.key === 'browserOnly');
-        r.splice(i < 0 ? r.length : i, 0, { key: 'engine', label: 'Play MKV and TS files in MKCinema', help: `Plays MKV and TS files ${MANAGED || !nativeMkv ? 'in Safari' : 'here'} and converts Dolby Digital, DTS and TrueHD sound that browsers can’t play (in MKV, MP4 and TS files), right on this ${TOUCH_UI ? 'device' : 'computer'}. The picture is never converted, so a file plays only if this ${TOUCH_UI ? 'device' : 'computer'} can decode its video. Some hosts don’t allow it; those files play the old way.${MANAGED ? ' AirPlay is off while it plays; use VLC or Infuse to AirPlay an MKV.' : ''}`, type: 'toggle', get: () => CFG.engine !== false });
+        r.splice(i < 0 ? r.length : i, 0, { key: 'engine', label: 'Play MKV and TS files in MKCinema', help: `Plays MKV and TS files ${MANAGED || !nativeMkv ? 'in Safari' : 'here'} and converts Dolby Digital, DTS and TrueHD sound that browsers can’t play (in MKV, MP4 and TS files), right on this ${TOUCH_UI ? 'device' : 'computer'}. The picture is never converted, so a file plays only if this ${TOUCH_UI ? 'device' : 'computer'} can decode its video. Some hosts don’t allow it; those files play the old way.${MANAGED ? ' AirPlay is off while it plays.' : ''}`, type: 'toggle', get: () => CFG.engine !== false });
         if (SOFT.offered()) {
           const j = r.findIndex((x) => x.key === 'engine');
-          r.splice(j + 1, 0, { key: 'swHevc', label: 'Play HEVC films on this computer', help: 'This browser can’t play HEVC (x265) video by itself. With this on, MKCinema decodes it on your computer instead: films up to 1080p, HDR shown as normal colour. It works the processor hard: if this computer can’t keep up, MKCinema moves to another copy of the film and stops picking HEVC copies here for two weeks. 4K files still need VLC.', type: 'toggle', get: () => CFG.swHevc !== false, set: (v) => { if (v) { try { localStorage.removeItem(SOFT.K); } catch (e) { /* ignore */ } } setCfg('swHevc', v); } });
+          r.splice(j + 1, 0, { key: 'swHevc', label: 'Play HEVC films on this computer', help: 'This browser can’t play HEVC (x265) video by itself. With this on, MKCinema decodes it on your computer instead: films up to 1080p, HDR shown as normal colour. It works the processor hard: if this computer can’t keep up, MKCinema moves to another copy of the film and stops picking HEVC copies here for two weeks.', type: 'toggle', get: () => CFG.swHevc !== false, set: (v) => { if (v) { try { localStorage.removeItem(SOFT.K); } catch (e) { /* ignore */ } } setCfg('swHevc', v); } });
         }
         return r;
       };

@@ -1,0 +1,7 @@
+
+/* 3.12.1: Play shows it heard the press on TVs too (opacity only; the TV rule that stopped the CTA icon also stopped this) */
+html.mk-3121.tv #dSmart.mk-wait>svg.lucide,html.mk-3121.tv #esPlay.mk-wait>svg.lucide{animation:mk311Wait 1s ease-in-out infinite!important}
+/* the button keeps its width while it reads "Searching…", so the buttons next to it never move */
+html.mk-3121 #dSmart small[data-mk-find],html.mk-3121 #esPlay small[data-mk-find]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mk-3121 #dSmart .sp-l,html.mk-3121 #esPlay .sp-l{min-width:0}
+@media (prefers-reduced-motion:reduce){html.mk-3121.tv #dSmart.mk-wait>svg.lucide,html.mk-3121.tv #esPlay.mk-wait>svg.lucide{animation:none!important;opacity:.6}}

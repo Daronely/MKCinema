@@ -24,7 +24,7 @@ const Lite = {
   init() {
     try { MKLog.add('info', `lite: ${window.MK_LITE || 'off'} (setting ${this.mode()}, ram ${navigator.deviceMemory || '?'} GB, cpus ${navigator.hardwareConcurrency || '?'})`); } catch (e) { /* log is optional */ }
     if (IS_TV && window.MK_LITE && window.MK_LITE !== 'on' && !Store.raw.get('liteTold', false)) {
-      setTimeout(() => { Store.raw.set('liteTold', true); toast('Snappy mode is on for this TV, so the remote stays quick. Settings › Performance.', 'info', 7000); }, 9000);
+      const tell = () => { if (!$('#player').hidden) { setTimeout(tell, 20000); return; } Store.raw.set('liteTold', true); toast('Snappy mode is on for this TV, so the remote stays quick. Settings › Performance.', 'info', 7000); }; setTimeout(tell, 9000); /* 3.12.1: never over a film */
     }
     if (IS_TV && !window.MK_LITE && this.mode() === 'auto' && !Store.raw.get('liteAsked', false)) this.watch();
   },

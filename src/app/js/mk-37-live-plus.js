@@ -321,7 +321,9 @@
   const Num = {
     apply(d) {
       if (!d || !Array.isArray(d.channels)) return d;
-      const e = C.get().edits || {};
+      const e = C.get().edits || {}, sig = JSON.stringify(e);
+      if (d._nmA === d.channels && d._nmN === d.channels.length && d._nmS === sig && window.MkLs3 && MkLs3.on()) return d;   // 3.10.7: unchanged
+      d._nmA = d.channels; d._nmN = d.channels.length; d._nmS = sig;
       d.channels.forEach((c) => { if (c._ono == null) c._ono = c.no || 0; const x = e[C.key(c)]; c.no = (x && Number(x.no)) || c._ono; });
       return d;
     },
@@ -459,7 +461,7 @@
   });
   safe(() => Remind.init());
   safe(() => Sync.init());
-  CFG_HOOKS.push((k) => { if (k === 'chFilt') safe(() => { if (S.view === 'tv' && curList()) C.renderGuide(); }); });
+  CFG_HOOKS.push((k) => { if (k === 'chFilt') safe(() => { if (S.view === 'tv' && curList()) { C.st.page = 1; C.renderGuide(); } }); });
 })();
 /* ---------- 3. Recordings: your own extra time, record shows by a word, rename a recording; settings ---------- */
 (() => {

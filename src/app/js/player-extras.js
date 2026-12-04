@@ -48,7 +48,7 @@
       const d = pDur(), c = pNow(), r = video.playbackRate || 1;
       if (CFG.endsAt === false || !isFinite(d) || d < 300 || (P.ctx && (P.ctx.live || P.ctx.isLive))) { el.hidden = true; return; }
       const at = new Date(now + Math.max(0, d - c) / r * 1000);
-      el.textContent = `Ends ${at.toLocaleTimeString(typeof appLocale === 'function' ? appLocale() : undefined, { hour: 'numeric', minute: '2-digit' })}`;
+      { /* mk-3105-ends */ const tx = `Ends ${at.toLocaleTimeString(typeof appLocale === 'function' ? appLocale() : undefined, { hour: 'numeric', minute: '2-digit' })}`; if (el.textContent !== tx) el.textContent = tx; }
       el.hidden = false;
     },
   };

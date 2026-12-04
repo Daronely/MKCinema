@@ -460,7 +460,7 @@ const Eggs = {
     const el = X8.layer('mkCredits', { label: 'Credits', icon: 'clapperboard', eyebrow: 'Credits' }); el.classList.add('egg-cr');
     X8.body('mkCredits').innerHTML = `<div class="egg-roll"><div class="egg-in">
       <svg class="egg-mk" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="url(#mkRing)" stroke-width="3.5"/><use href="#mkLetters" transform="translate(60 60) scale(.84)" fill="url(#mkPlat)"/></svg>
-      <h2 class="x8-h" translate="no">MKCINEMA</h2><p class="egg-tag">Tomorrow’s cinema. For the whole house.</p>
+      <h2 class="x8-h" translate="no">MKCINEMA</h2><p class="egg-tag">The all-in-one cinema player.</p>
       <dl><dt>Directed by</dt><dd translate="no">Dee Lavish</dd><dt>Starring</dt><dd>Everyone on your sofa</dd><dt>Projection</dt><dd>Every screen in the house</dd><dt>Popcorn</dt><dd>Bring your own</dd><dt>Ticket price</dt><dd>Free, forever</dd></dl>
       <p class="egg-end">Thank you for watching.</p><p class="egg-ver tnum" translate="no">${esc(APP_VERSION)}</p></div></div>
       <div class="inrow"><button class="btn btn-ghost" type="button" data-nav data-x8close>Close</button></div>`;

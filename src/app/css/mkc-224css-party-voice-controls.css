@@ -15,5 +15,5 @@ input[type=range].pzv-rng{width:min(180px,44vw)}
 .pm-v{margin-left:6px}
 html.tv .pzv-seg button{height:40px}
 /* phones: reactions get their own row instead of a one-emoji-wide column between Mic and Leave */
-@media (max-width:560px){.pz-ctl{justify-content:space-between}.pz-ctl .py-reacts{order:3;flex:1 1 100%}}
+@media (max-width:560px){.pz-ctl>.btn{flex:1 1 calc(50% - 5px);min-width:fit-content}.pz-ctl #pyLeave{margin-left:0}.pz-ctl .py-reacts{gap:4px}}
 html.tv .pzv .nav-focus{outline:2px solid var(--kf2f2f3,#f2f2f3);outline-offset:2px}

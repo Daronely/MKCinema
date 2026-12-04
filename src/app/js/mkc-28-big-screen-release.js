@@ -188,11 +188,11 @@ const TvCast = {
       yt: 'Trailers play from YouTube. Open the YouTube app on your TV for those.',
       none: 'Start a film or episode first, then send it to your TV.',
       fail: `Your TV could not be reached${err && err.message ? ` (${esc(err.message)})` : ''}. Make sure the TV and this device are on the same Wi-Fi, then try again.`,
-      browser: IS_TV ? 'This screen is already the big one.' : /; wv\)|MKCinema/i.test(navigator.userAgent) ? 'The MKCinema app can’t cast by itself. Open the source in VLC and tap VLC’s cast icon, or open app.mkcinema.app in Chrome to cast from there.' : 'Casting works in Chrome (computer or Android) to a Chromecast or Google TV, and in Safari on a Mac to AirPlay. This browser offers neither.',
+      browser: IS_TV ? 'This screen is already the big one.' : /; wv\)|MKCinema/i.test(navigator.userAgent) ? 'The MKCinema app can’t cast by itself. Open app.mkcinema.app in Chrome to cast from there.' : 'Casting works in Chrome (computer or Android) to a Chromecast or Google TV, and in Safari on a Mac to AirPlay. This browser offers neither.',
     }[why] || '';
     X8.body('tvcLayer').innerHTML = `<h3 class="x8-h">Send to TV</h3><p class="sub">${lead}</p>
       <ul class="x8-list"><li><b>Chromecast and Google TV</b><span>Chrome on a computer or an Android phone</span></li><li><b>AirPlay</b><span>Safari on a Mac</span></li><li><b>Any other TV</b><span>Install MKCinema on it: Android TV, Fire TV, LG webOS and Samsung (TizenBrew) have apps</span></li></ul>
-      ${url && ext.length ? `<div class="actions">${ext.map((p) => playerBtn(p, url, streamTitle(P.ctx), true)).join('')}</div><p class="tour-note">VLC on Android sends video to a Chromecast from its own cast icon.</p>` : ''}`;
+      ${url && ext.length ? `<div class="actions">${ext.map((p) => playerBtn(p, url, streamTitle(P.ctx), true)).join('')}</div>` : ''}`;
     $$('[data-m3u]', el).forEach((b) => b.addEventListener('click', () => downloadM3U(b.dataset.m3u, b.dataset.title)));
     $$('[data-ext], [data-m3u]', el).forEach((b) => b.addEventListener('click', () => X8.close('tvcLayer')));
     icons(); X8.open('tvcLayer');
@@ -357,7 +357,7 @@ const Channels = {
   },
   loadEpg(l, d, fresh) {
     d.epgBusy = true; d.epgAt = Date.now();
-    this.cached(l.id, 'epg', fresh, () => this.text(d.epgUrl)).then((x) => { d.epg = this.parseXMLTV(x, d.channels); d.epgError = ''; if (S.view === 'tv' && (S.tvFilter === `iptv:${l.id}` || S.tvFilter === 'iptv:all')) this.renderGuide(); }).catch((e) => { d.epgError = e.message; }).then(() => { d.epgBusy = false; });
+    this.cached(l.id, 'epg', fresh, () => this.text(d.epgUrl)).then((x) => (this.scanXMLTV ? this.scanXMLTV(x, d.channels) : x)).then((x) => { d.epg = this.parseXMLTV(x, d.channels); d.epgError = ''; if (S.view === 'tv' && (S.tvFilter === `iptv:${l.id}` || S.tvFilter === 'iptv:all')) (this.bgGuide ? this.bgGuide() : this.renderGuide()); }).catch((e) => { d.epgError = e.message; try { Health.add('note:epg_fail', 5); } catch (x) { /* counts off */ } }).then(() => { d.epgBusy = false; });
   },
   all() { return [...this.data.values()].flatMap((d) => d.channels); },
 
@@ -471,6 +471,7 @@ const Channels = {
     const want = S.tvFilter, moved = () => S.tvFilter !== want || S.view !== 'tv';   // another source was picked meanwhile: its own answer draws
     let d; try { d = await this.load(l); } catch (e) {
       if (moved()) return;
+      try { Health.add(`err:live_list:${String(e && e.message || e).toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 28)}`, 10); } catch (x) { /* counts off */ }
       epg.innerHTML = `<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>${esc(l.name)} could not be read</h3><p>${esc(e.message)}</p><div class="actions"><button class="btn btn-ghost" type="button" data-nav id="chRetry"><i data-lucide="refresh-cw"></i>Try again</button><button class="btn btn-ghost" type="button" data-nav id="chEdit"><i data-lucide="pencil"></i>Edit playlist</button></div></div>`;
       icons(); $('#chRetry').onclick = () => { this.data.delete(id); this.renderGuide(); }; $('#chEdit').onclick = () => this.openAdd(l); return;
     }
@@ -480,10 +481,18 @@ const Channels = {
     let list = this.pick ? (this._view = this.pick(d, l, favs, q)) : d.channels.filter((c) => (this.st.group === '★' ? favs.has(this.key(c)) : !this.st.group || c.group === this.st.group) && (!q || normTitle(c.name).includes(q)));
     const total = list.length, per = IS_TV ? 40 : 80; list = list.slice(0, per * this.st.page);
     const PX = IS_TV ? 7 : 8, now = Date.now(), t0 = Math.floor((now - 30 * 60000) / (30 * 60000)) * 30 * 60000 + (this.st.off || 0) * 3600e3, span = 180, t1 = t0 + span * 60000, x = (t) => ((t - t0) / 60000) * PX;
-    const times = Array.from({ length: span / 30 }, (_, i) => `<span style="width:${30 * PX}px">${new Date(t0 + i * 30 * 60000).toLocaleTimeString(appLocale(), { hour: '2-digit', minute: '2-digit' })}</span>`).join('');
-    const hm = (t) => new Date(t).toLocaleTimeString(appLocale(), { hour: '2-digit', minute: '2-digit' });
+    const hmF = this._hmF && this._hmF.l === appLocale() ? this._hmF : (this._hmF = { l: appLocale(), f: new Intl.DateTimeFormat(appLocale(), { hour: '2-digit', minute: '2-digit' }) }), hmM = hmF.m != null ? hmF.m : (hmF.m = /[\u0590-\u08ff]/.test(hmF.f.format(0)) ? '\u200e' : ''), hm = (t) => hmF.f.format(t) + hmM;
+    const times = Array.from({ length: span / 30 }, (_, i) => `<span style="width:${30 * PX}px">${hm(t0 + i * 30 * 60000)}</span>`).join('');
+    /* 3.10.5: a "Show more" page adds its rows under the ones already there; a redraw nobody asked for (the guide arriving)
+       redraws only the rows and keeps the sideways scroll and the highlight */
+    const grid0 = $('#chRes .epg-grid', epg), lsOn = !window.MkLs || MkLs.on();
+    const app = lsOn && this._more && Date.now() - this._more < 8000 && grid0 && grid0.dataset.t0 === String(t0) && grid0.dataset.k === want ? grid0.querySelectorAll(':scope > .epg-row').length : 0;
+    const skip = app && app < list.length && app === Math.min(total, per * (this.st.page - 1)) ? app : 0;
+    const bg = lsOn && this._bg && Date.now() - this._bg < 8000; this._more = 0; this._bg = 0;
+    const keep = bg && window.MkLs ? MkLs.grab(epg) : null;
     const fut = [];   // programmes that start later: a press offers to record them
     const rows = list.map((c, i) => {
+      if (i < skip) return '';
       const k = this.key(c), progs = (d.epg.get(k) || []).filter((p) => p.end > t0 && p.start < t1);
       const blocks = (progs.length ? progs : [{ title: c.group ? `Live · ${c.group}` : 'Live', start: t0, end: t1, none: true }]).map((p) => {
         const left = Math.max(0, x(p.start)), w = Math.min(x(p.end), span * PX) - left, on = p.start <= now && now < p.end;
@@ -491,11 +500,15 @@ const Channels = {
       }).join('');
       return `<div class="epg-row"><div class="epg-ch ch-cell"><button class="ch-tune" type="button" data-nav data-ci="${i}">${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-gone>` : `<span class="ch-mono">${esc((c.name || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toUpperCase())}</span>`}<span><b>${esc(c.name)}</b><small>${c.no ? `<em class="ch-no">${c.no}</em>` : ''}${esc(c.group)}</small></span></button>${window.MkRec ? `<button class="ch-fav ch-rec" type="button" data-nav data-rec="${i}" title="Record ${esc(c.name)}" aria-label="Record ${esc(c.name)}"><span class="rec-dot"></span></button>` : ''}<button class="ch-fav ${favs.has(k) ? 'on' : ''}" type="button" data-nav data-fav="${i}" aria-label="${favs.has(k) ? 'Remove from' : 'Add to'} favourites"><i data-lucide="star"></i></button><button class="ch-fav ch-more" type="button" data-nav data-more="${i}" aria-label="More for ${esc(c.name)}"><i data-lucide="ellipsis-vertical"></i></button></div><div class="epg-track">${blocks}</div></div>`;
     }).join('');
-    const res = `${list.length ? `<div class="epg-scroll"><div class="epg-grid"><div class="epg-times">${times}</div>${rows}<div class="epg-now" style="left:${220 + x(now)}px"></div></div></div>` : `<div class="empty" style="margin:16px">${this.st.group === '★' ? 'Star a channel to keep it here.' : 'No channels match.'}</div>`}
+    const res = `${list.length ? `<div class="epg-scroll"><div class="epg-grid" data-t0="${t0}" data-k="${esc(want)}" style="min-width:${220 + span * PX + 8}px"><div class="epg-times">${times}</div>${rows}<div class="epg-now" style="left:${220 + x(now)}px"></div></div></div>` : `<div class="empty" style="margin:16px">${this.st.group === '★' ? 'Star a channel to keep it here.' : 'No channels match.'}</div>`}
       ${total > list.length ? `<div class="actions" style="justify-content:center;margin:14px 0"><button class="btn btn-ghost" type="button" data-nav id="chMore">Show more · ${total - list.length} left</button></div>` : ''}`;
     // typing in the search box redraws only the channel rows, so the box (and the phone keyboard) stays put
-    const qOnly = this._qOnly && $('#chRes', epg); this._qOnly = false;
-    if (qOnly) qOnly.innerHTML = res;
+    const qOnly = (this._qOnly || bg || skip) && $('#chRes', epg); this._qOnly = false;
+    if (qOnly && skip) {
+      grid0.querySelector(':scope > .epg-now').insertAdjacentHTML('beforebegin', rows);
+      $$(':scope > .actions', qOnly).forEach((a) => a.remove());
+      if (total > list.length) qOnly.insertAdjacentHTML('beforeend', `<div class="actions" style="justify-content:center;margin:14px 0"><button class="btn btn-ghost" type="button" data-nav id="chMore">Show more · ${total - list.length} left</button></div>`);
+    } else if (qOnly) qOnly.innerHTML = res;
     else epg.innerHTML = `<div class="ch-bar">
         <div class="ch-search"><i data-lucide="search"></i><input class="inp" id="chQ" type="search" placeholder="Find a channel in ${esc(l.name)}" value="${esc(this.st.q)}" autocomplete="off"></div>
         <select class="sel" id="chGroup" aria-label="Group"><option value="">All groups · ${d.channels.length}</option><option value="★" ${this.st.group === '★' ? 'selected' : ''}>★ Favourites · ${d.channels.filter((c) => favs.has(this.key(c))).length}</option>${groups.map((g) => `<option value="${esc(g)}" ${this.st.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
@@ -506,16 +519,18 @@ const Channels = {
       <div id="chRes">${res}</div>`;
     if (l.kind === 'stalker' && window.MkStb) MkStb.tabs(l, d);
     icons();
-    const sc = $('#epg .epg-scroll'); if (sc) sc.scrollLeft = this.st.off ? 0 : Math.max(0, x(now) - 120);
-    $$('#epg [data-ci]').forEach((b) => b.addEventListener('click', () => { const f = b.dataset.fp != null ? fut[Number(b.dataset.fp)] : null; if (f && window.MkRec) return MkRec.offer(f.c, f.p); this.tune(list[Number(b.dataset.ci)]); }));
-    $$('#epg [data-rec]').forEach((b) => b.addEventListener('click', () => MkRec.offer(list[Number(b.dataset.rec)])));
-    $$('#epg [data-fav]').forEach((b) => b.addEventListener('click', () => { const c = list[Number(b.dataset.fav)]; this.toggleFav(this.key(c)); const on = this.favs().has(this.key(c)); b.classList.toggle('on', on); toast(on ? `${c.name} added to favourites` : `${c.name} removed from favourites`, 'ok', 1800, 'chfav'); }));
-    if (qOnly) { const more = $('#chMore'); if (more) more.onclick = () => { this.st.page++; this.renderGuide(); }; return; }
+    const sc = $('#epg .epg-scroll'); if (sc && !skip) sc.scrollLeft = keep && keep.sl != null ? keep.sl : this.st.off ? 0 : Math.max(0, x(now) - 120);
+    if (keep) MkLs.put(epg, keep);
+    $$('#epg [data-ci]:not([data-cb])').forEach((b) => b.addEventListener('click', () => { const f = b.dataset.fp != null ? fut[Number(b.dataset.fp)] : null; if (f && window.MkRec) return MkRec.offer(f.c, f.p); this.tune(list[Number(b.dataset.ci)]); }));
+    $$('#epg [data-rec]:not([data-cb])').forEach((b) => b.addEventListener('click', () => MkRec.offer(list[Number(b.dataset.rec)])));
+    $$('#epg [data-fav]:not([data-cb])').forEach((b) => b.addEventListener('click', () => { const c = list[Number(b.dataset.fav)]; this.toggleFav(this.key(c)); const on = this.favs().has(this.key(c)); b.classList.toggle('on', on); toast(on ? `${c.name} added to favourites` : `${c.name} removed from favourites`, 'ok', 1800, 'chfav'); }));
+    $$('#epg [data-ci], #epg [data-rec], #epg [data-fav]').forEach((b) => { b.dataset.cb = '1'; });
+    if (qOnly) { const more = $('#chMore'); if (more) more.onclick = () => { this.st.page++; this._more = Date.now(); this.renderGuide(); }; return; }
     const qi = $('#chQ'); qi.addEventListener('input', debounce(() => { this.st.q = qi.value; this.st.page = 1; this._qOnly = true; this.renderGuide().then(() => { const n = $('#chQ'); if (n && !TOUCH_UI) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250));
     $('#chGroup').onchange = (e) => { this.st.group = e.target.value; this.st.page = 1; this.renderGuide(); };
     $('#chRefresh').onclick = async () => { this.data.delete(id); toast('Reading the playlist again…', 'info', 1800, 'chr'); await this.load(l, true).catch(() => {}); this.renderGuide(); };
     { const ce = $('#chEdit'); if (ce) ce.onclick = () => this.openAdd(l); }
-    const more = $('#chMore'); if (more) more.onclick = () => { this.st.page++; this.renderGuide(); };
+    const more = $('#chMore'); if (more) more.onclick = () => { this.st.page++; this._more = Date.now(); this.renderGuide(); };
   },
   stream(c) {
     const st = { name: (this.lists().find((l) => l.id === c.list) || {}).name || 'Channels', title: c.name, url: c.url, _addon: 'Channels', behaviorHints: c.headers ? { proxyHeaders: { request: c.headers } } : {} };
@@ -530,7 +545,7 @@ const Channels = {
       // the page is https and the channel is http: the browser would refuse it, so offer the outside players straight away
       X8.layer('chExt', { label: 'Open in another player', icon: 'external-link', eyebrow: 'Channels' });
       const b = X8.body('chExt');
-      b.innerHTML = `<h3 class="x8-h">${esc(c.name)} needs another player</h3><p class="sub">This channel is sent over plain http://, which browsers refuse on a secure page. Open it in VLC or another player, or set your MKCinema server as the proxy in Addons to play it here.</p><div class="actions x8-wrap">${handoffHTML(st)}</div>`;
+      b.innerHTML = `<h3 class="x8-h">${esc(c.name)} needs another player</h3><p class="sub">This channel is sent over plain http://, which browsers refuse on a secure page. Set your MKCinema server as the proxy in Addons to play it here.</p><div class="actions x8-wrap">${handoffHTML(st)}</div>`;
       $$('[data-copy]', b).forEach((x) => x.addEventListener('click', () => copyText(x.dataset.copy)));
       $$('[data-m3u]', b).forEach((x) => x.addEventListener('click', () => downloadM3U(x.dataset.m3u, c.name)));
       icons(); X8.open('chExt'); void meta;
@@ -1969,7 +1984,7 @@ const Seats = {
   section() {
     const me = this.cur();
     return { id: 'seats', icon: 'users', label: 'Seats', intro: 'Everyone in the house gets their own seat: their own watchlist, progress and picks. A seat can have a PIN, and a kids seat shows only Animation and Family titles.', bind: () => this.bindSection(), rows: () => [
-      { html: () => `<div class="seat-rows">${this.all().map((s) => `<div class="seat-row${s.id === SEAT ? ' here' : ''}">${this.avatar(s)}<div><b>${esc(s.name)}</b><small>${s.id === SEAT ? '<span class="seat-here">Watching now</span>' : ''}${[s.id === '' ? 'Main seat' : '', s.kids ? 'Kids' : '', s.pin ? 'PIN on' : 'No PIN'].filter(Boolean).join(' · ')}</small></div>
+      { html: () => `<div class="seat-rows">${this.all().map((s) => `<div class="seat-row${s.id === SEAT ? ' here' : ''}">${this.avatar(s)}<div><b>${esc(s.name)}</b><small>${s.id === SEAT ? '<span class="seat-here">Watching now</span>' : ''}${[s.id === '' ? 'Main seat' : '', s.kids ? 'Kids' : '', s.pin ? 'PIN on' : 'No PIN'].filter(Boolean).map((x) => (typeof I18N === 'object' && I18N.t ? I18N.t(x) : x)).join(' · ')}</small></div>
           <div class="inrow">${s.id !== SEAT ? `<button class="btn btn-ghost btn-sm" type="button" data-nav data-sgo="${esc(s.id)}">Switch</button>` : ''}<button class="btn btn-ghost btn-sm" type="button" data-nav data-sed="${esc(s.id)}"><i data-lucide="pencil"></i>Edit</button></div></div>`).join('')}</div>` },
       { key: 'seatAdd', label: 'Add a seat', help: 'Up to 7 more seats on this account.', type: 'button', text: 'Add a seat', icon: 'user-plus', run: () => this.edit(null) },
       { key: 'seatAsk', label: 'Ask who’s watching', help: 'Show the seats each time MKCinema opens, once there is more than one.', type: 'toggle', get: () => CFG.seatAsk !== false },
@@ -2888,6 +2903,7 @@ const SimpleHome = {
     if (c === 'top10') return 2;
     if (sec.id === 'netRow') return 3;
     if (sec.id === 'chRow') return 3.2;
+    if (sec.id === 'animeRow') return 3.3; /*mk-311-home*/
     if (sec.id === 'uniRow') return 3.5;
     if (sec.dataset.brRank) return Number(sec.dataset.brRank);
     if (k === 'movie:top') return seriesFirst ? 5 : 4;
@@ -2942,6 +2958,7 @@ const SimpleHome = {
       if (!m) return rs.call(this, title, sub, opts);
       const [t, s] = SimpleHome.name(title, m[1], m[2]);
       const sec = rs.call(this, t, s, opts);
+      if (s) { const sm = sec.querySelector('.row-title > small'); if (sm) sm.classList.add('mk-row-addon'); } /*mk-311-home*/
       // the catalog's identity, for ordering: Cinemeta's "top" is Popular, "imdbRating" is Featured
       const cat = (engine.catalogs() || []).find((c) => c.name === title && c.type === m[1] && c.addon && c.addon.manifest && c.addon.manifest.name === m[2]);
       sec.dataset.cat = `${m[1]}:${cat ? cat.id : title}`;
@@ -3416,6 +3433,18 @@ SourceRules.init();
    Downloader code on older apps. Each version is offered once unless you tap Later. */
 const Updater = {
   EVERY: 30 * 60e3, last: 0,
+  /* 3.12.1: web updates are quiet. The new app is fetched in the background and opens at the next start (the bar used to
+     show on about 4 in 10 TV app starts, once per release). A screen left open takes it when it comes back after 30+ min
+     away with nothing playing and no panel open. Rollback: localStorage mkc:quOff=1 */
+  pend: '', away: 0,
+  quiet() { try { return localStorage.getItem('mkc:quOff') !== '1'; } catch (e) { return true; } },
+  tvFree() { const d = document.documentElement, t = document.getElementById('tour'), p = document.getElementById('player'); return !(p && !p.hidden) && !document.body.classList.contains('layer-open') && !d.classList.contains('mlp-open') && !(t && !t.hidden); },
+  applyQuiet() {
+    if (!this.pend || !this.quiet() || !this.away || Date.now() - this.away < 30 * 60e3 || !this.tvFree()) return false;
+    if (typeof S !== 'undefined' && S.view && S.view !== 'home') return false;
+    this.pend = ''; try { Usage.add('feat', 'upd_quiet_apply'); } catch (e) { /* counts off */ }
+    this.swFetch(4000).then(() => location.reload()); return true;
+  },
   newer(a, b) { const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; },
   appVer() { try { return window.MKAndroid && typeof MKAndroid.version === 'function' ? MKAndroid.version() : ''; } catch (e) { return ''; } },
   /* the service worker opens the stored app; ask it to fetch the new one now, so Refresh gets it */
@@ -3452,7 +3481,7 @@ const Updater = {
     if (!force && Date.now() - this.last < this.EVERY - 60e3) return; this.last = Date.now();
     const v = await this.load(); if (!v) return;
     if (v.web && this.newer(v.web, APP_VERSION)) this.swFetch();
-    if (v.web && this.newer(v.web, APP_VERSION) && Store.raw.get('updSkip', '') !== `web:${v.web}`) return this.bar('web', v);
+    if (v.web && this.newer(v.web, APP_VERSION) && Store.raw.get('updSkip', '') !== `web:${v.web}`) { if (!this.quiet()) return this.bar('web', v); if (this.pend !== v.web) { this.pend = v.web; try { Usage.add('feat', 'upd_quiet'); } catch (e) { /* counts off */ } } } // 3.12.1
     const app = this.appVer();
     if (app && v.android && this.newer(v.android, app) && Store.raw.get('updSkip', '') !== `app:${v.android}`) return this.bar('app', v);
   },
@@ -3465,7 +3494,7 @@ const Updater = {
     el.innerHTML = `<div><b>${msg}</b><small>${sub}</small></div><div class="inrow">${kind === 'app' && !canSelf && tvApp ? '' : `<button class="btn btn-prime btn-sm" type="button" data-nav id="updGo">${kind === 'web' ? 'Refresh' : 'Update'}</button>`}<button class="btn btn-ghost btn-sm" type="button" data-nav id="updLater">Later</button></div>`;
     document.body.appendChild(el);
     // TV: the bar sits outside the page the remote moves in, so it takes the remote while it shows (see init)
-    if (IS_TV) setTimeout(() => { if (el.isConnected && $('#player').hidden && !document.body.classList.contains('layer-open')) { const f = $('#updGo') || $('#updLater'); if (f) Nav.focus(f, true); } }, 60);
+    if (IS_TV) setTimeout(() => { if (el.isConnected && this.tvFree()) { const f = $('#updGo') || $('#updLater'); if (f) Nav.focus(f, true); } }, 60);
     $('#updLater').onclick = () => { Store.raw.set('updSkip', kind === 'web' ? `web:${v.web}` : `app:${v.android}`); el.remove(); Nav.settle && Nav.settle(); };
     const go = $('#updGo');
     if (go) go.onclick = () => {
@@ -3477,12 +3506,12 @@ const Updater = {
   },
   init() {
     // TV: while the bar shows on a page with no panel open, the remote moves inside it (Update, Later) and Back puts it away
-    const onTvBar = () => { const el = IS_TV && $('#updBar'); return el && $('#player').hidden && !document.body.classList.contains('layer-open') ? el : null; };
+    const onTvBar = () => { const el = IS_TV && $('#updBar'); return el && this.tvFree() ? el : null; }; // 3.12.1: also not over the language picker or the tour
     const root = Nav.root.bind(Nav); Nav.root = function (...a) { return onTvBar() || root(...a); };
     const pb = back; back = function (...a) { const el = onTvBar(); if (el) { el.remove(); Nav.settle(); return; } return pb.apply(this, a); };
     setTimeout(() => this.check(true), 20000);
     setInterval(() => this.check(), this.EVERY);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.check(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.away = Date.now(); return; } if (this.applyQuiet()) return; this.away = 0; this.check(); }); // 3.12.1
   },
 };
 Updater.init();
@@ -3938,10 +3967,27 @@ try { video.setAttribute('autopictureinpicture', ''); } catch (e) { /* none */ }
   Party.renderMembers = function () {
     const rows = [{ id: this.me.id, name: this.name(), you: true, state: 'self' }, ...[...this.peers.values()].map((p) => ({ id: p.id, name: p.name, state: p.dc && p.dc.readyState === 'open' ? 'direct' : p.pc.connectionState === 'connecting' || p.pc.connectionState === 'new' ? 'connecting' : 'relay', rtt: p.rtt, st: p.st }))];
     $$('#pyMembers').forEach((box) => {
-      box.innerHTML = rows.map((r) => {
+      /* 3.11 social steady: the same people in the same order only change words and talk rings in place, so a highlighted or
+         half-pressed button in a row (Remove, Make host) is never swapped out under the finger or the TV remote by a ping */
+      const info = rows.map((r) => {
         const note = r.state === 'self' ? (this.lastDrift != null && !this.isHost() ? `${Math.round(Math.abs(this.lastDrift) * 1000)} ms off` : 'You') : r.state === 'direct' ? `Direct${r.rtt ? ` · ${r.rtt} ms` : ''}` : r.state === 'relay' ? 'Via relay' : 'Connecting…';
-        return `<div class="pm-row ${this.speaking.has(r.id) ? 'talk' : ''}" data-pid="${esc(r.id)}"><span class="pm-av ${r.state}" aria-hidden="true">${esc(initials(r.name))}</span><span class="pm-txt"><b>${esc(r.name)}</b><small>${esc(note)}${r.st && typeof PartyPlus !== 'undefined' ? ` · ${esc(PartyPlus.stLabel(r.st))}` : ''}</small></span>${r.id === this.hostId ? '<span class="pm-host">Host</span>' : ''}${typeof PartyGuest !== 'undefined' ? PartyGuest.tags(r.id, r.you) : ''}</div>`;
-      }).join('');
+        const sub = `${note}${r.st && typeof PartyPlus !== 'undefined' ? ` · ${PartyPlus.stLabel(r.st)}` : ''}`;
+        const tags = `${r.id === this.hostId ? '<span class="pm-host">Host</span>' : ''}${typeof PartyGuest !== 'undefined' ? PartyGuest.tags(r.id, r.you) : ''}`;
+        return { r, sub, tags, core: `${r.id}\n${r.name}\n${tags}` };
+      });
+      const core = info.map((x) => x.core).join('\n\n');
+      let old = false; try { old = localStorage.getItem('mkc:socOld') === '1'; } catch (e) { old = false; }
+      const now = box.children;
+      if (!old && box.dataset.core === core && now.length === info.length) {
+        info.forEach(({ r, sub }, i) => {
+          const row = now[i]; row.classList.toggle('talk', this.speaking.has(r.id));
+          const av = row.querySelector('.pm-av'); if (av && av.className !== `pm-av ${r.state}`) av.className = `pm-av ${r.state}`;
+          const sm = row.querySelector('.pm-txt small'); if (sm && sm.textContent !== sub) { sm.textContent = sub; sm.title = sub; }
+        });
+      } else {
+        box.innerHTML = info.map(({ r, sub, tags }) => `<div class="pm-row ${this.speaking.has(r.id) ? 'talk' : ''}" data-pid="${esc(r.id)}"><span class="pm-av ${r.state}" aria-hidden="true">${esc(initials(r.name))}</span><span class="pm-txt"><b>${esc(r.name)}</b><small title="${esc(sub)}">${esc(sub)}</small></span>${tags}</div>`).join('');
+        box.dataset.core = core;
+      }
       if (typeof PartyGuest !== 'undefined') PartyGuest.wire(box);
     });
     if (typeof PartyGuest !== 'undefined') PartyGuest.paint();
@@ -4261,7 +4307,7 @@ const SideNav = {
     if (dock && !$('#sideBtn')) dock.insertAdjacentHTML('afterbegin', '<button type="button" class="ibtn" id="sideBtn" data-nav aria-label="Menu" title="Menu"><i data-lucide="menu"></i></button>');
     const sb = $('#sideBtn'); if (sb) sb.onclick = () => this.open();
     // DockFit works out the top bar's rows; the side rail has nothing to fit
-    if (typeof DockFit !== 'undefined') { const run = DockFit.run.bind(DockFit); DockFit.run = function () { if (SideNav.side() && innerWidth > 760) { ['dk1', 'dk2', 'dk3', 'dkw'].forEach((c) => document.body.classList.remove(c)); document.body.style.removeProperty('--dock-h'); return; } return run(); }; }
+    if (typeof DockFit !== 'undefined') { const run = DockFit.run.bind(DockFit); DockFit.run = function () { if (SideNav.side() && innerWidth > 760) { ['dk1', 'dk2', 'dk3', 'dkw'].forEach((c) => document.body.classList.contains(c) && document.body.classList.remove(c)); document.body.style.removeProperty('--dock-h'); return; } return run(); }; }
     // TV: Left from the first thing on a row (or the banner's Play) opens the rail; Right from the rail returns
     const mv = Nav.move.bind(Nav);
     Nav.move = function (dir, fast) {
@@ -4347,7 +4393,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.11.1 TV: no surprise keyboards, no focus jumping in Settings ----------------
-   Reported by a user (Android TV): "the focus jumping around and also the constant keyboard popups".
+   Reported on Reddit (Android TV): "the focus jumping around and also the constant keyboard popups".
    1. Every text box on TV stays closed until you press OK on it (TvType.guard, the 2.9.5 Addon Directory fix,
       now on every input): moving the remote past an API key field no longer opens the keyboard.
    2. Settings has two columns. The remote now stays in the column it is in: Up and Down never spill from the
@@ -4392,7 +4438,7 @@ const Wheel = {
 })();
 
 /* ---------------- 2.13.1 TV remote: side menu lane, Settings lanes ----------------
-   Reported by a user (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
+   Reported on Reddit (Android TV, side menu): "when you scroll past Calendar focus moves right, over to the catalog"
    and, in Settings › Plugins & themes, Down never reached the Add buttons.
    1. In the side menu, Up and Down walk the menu in order, from Search down to Settings at the bottom, and stop there.
    2. In the walkthrough, Up and Down scroll a step that is taller than the screen.

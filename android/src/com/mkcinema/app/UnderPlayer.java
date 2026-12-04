@@ -56,7 +56,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         if (pic == picSubs) return;
         picSubs = pic; PlayTrace.step(pic ? "picsub1" : "picsub0");
         note(pic ? "picture subtitles (" + codec + "): mpv draws the film" : "picture subtitles off: the TV's decoder draws the film");
-        output(x);
+        output(x, false);
     }
     /** the decoder's output follows the picture output: mediacodec (straight onto the screen) only with mediacodec_embed,
         mediacodec-copy with gpu, as on phones. The switch never happens under a running decoder: changing vo or hwdec
@@ -67,10 +67,10 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         only then the picture is switched on again: one fresh decoder for the new output. */
     String hwdec() { return tv && !picSubs ? "mediacodec" : "mediacodec-copy"; }
     volatile String vidBack;
-    void output(MPVLib x) {
+    void output(MPVLib x, boolean nextFilm) {
         try {
-            String vid = x.getPropertyString("vid"); if (vid == null || vid.isEmpty() || "no".equals(vid)) vid = "auto";
-            note("output: picture off (vid " + vid + ")"); x.setPropertyString("vid", "no"); note("output: vid now " + x.getPropertyString("vid"));
+            String vid = nextFilm ? null : x.getPropertyString("vid"); if (vid == null || vid.isEmpty() || "no".equals(vid)) vid = "auto"; // the next film picks its own picture track
+            note("output: picture off (vid " + vid + ")"); x.setPropertyString("vid", "no");
             x.setPropertyString("vo", "null"); x.setPropertyString("hwdec", hwdec());
             note("output: hwdec " + hwdec());
             if (!hasSurface || sv == null || !shown) { x.setPropertyString("vid", vid); return; } // nothing on screen: surfaceCreated sets vo() later
@@ -163,7 +163,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                 long end = android.os.SystemClock.uptimeMillis() + 2500;
                 synchronized (surf) { while (want && !hasSurface) { long left = end - android.os.SystemClock.uptimeMillis(); if (left <= 0) break; surf.wait(left); } }
                 synchronized (lock) { if (g != gen) return; } // a newer film was asked for meanwhile
-                if (picSubs) { picSubs = false; output(x); } // 1.19.3: each film starts on the TV's decoder
+                if (picSubs) { picSubs = false; output(x, true); } // 1.19.3: each film starts on the TV's decoder
                 note("open gen " + g + " surface " + hasSurface + " shown " + shown + " after " + (android.os.SystemClock.uptimeMillis() - openedAt) + " ms");
                 issued = g;
             }
@@ -516,7 +516,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             x.init();
             if (!tv) shaderDir = copyShaders(a.getApplicationContext());
             x.addObserver(this);
-            try { x.addLogObserver(this); x.requestLogMessages(testTv ? "v" : "warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
+            try { x.addLogObserver(this); x.requestLogMessages("warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
             for (String w : WATCHED) x.observeProperty(w, 1);
             m = x;
             if (hasSurface && sv != null) surfaceCreated(sv.getHolder()); // the picture surface came up before the player did

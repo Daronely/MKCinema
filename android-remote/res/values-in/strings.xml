@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Tidak ada koneksi</string>
+    <string name="off_s">Hubungkan ponsel ini ke internet, lalu coba lagi.</string>
+    <string name="off_go">Coba lagi</string>
+</resources>

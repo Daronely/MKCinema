@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">ချိတ်ဆက်မှု မရှိပါ။</string>
+    <string name="off_s">ဤဖုန်းကို အင်တာနက်နှင့်ချိတ်ဆက်ပြီး ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="off_go">ထပ်ကြိုးစားပါ။</string>
+</resources>

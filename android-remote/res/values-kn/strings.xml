@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">ಸಂಪರ್ಕವಿಲ್ಲ</string>
+    <string name="off_s">ಈ ಫೋನ್ ಅನ್ನು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="off_go">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+</resources>

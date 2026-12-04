@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">కనెక్షన్ లేదు</string>
+    <string name="off_s">ఈ ఫోన్‌ని ఇంటర్నెట్‌కి కనెక్ట్ చేసి, ఆపై మళ్లీ ప్రయత్నించండి.</string>
+    <string name="off_go">మళ్లీ ప్రయత్నించండి</string>
+</resources>

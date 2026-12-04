@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Không có kết nối</string>
+    <string name="off_s">Hãy kết nối điện thoại này với Internet rồi thử lại.</string>
+    <string name="off_go">Thử lại</string>
+</resources>

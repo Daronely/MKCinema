@@ -4,6 +4,25 @@
 <meta charset="utf-8">
 <style id="mk-3121-quiet">/* 3.12.1 quiet parse: the screens behind the start cover are not styled or laid out while the page is still being read (each script that changes a class on the page used to restyle all of them). Measuring still works: the browser computes on request. Off on one device: localStorage mkc:parseShow=1 */
 html.mk-parsing body>:not(#bootCover):not(#mkFast):not(#mkFastBar):not(script):not(style){content-visibility:hidden}</style>
+<script id="mk-3143-live-globals">
+/* 3.14.3: several checks look for the app's main objects as window.P, window.S, window.Health, window.Nav, window.CFG,
+   window.I18N, but those are declared with const, which never puts them on window, so the checks were always false.
+   That switched off the Android app's sound repair (3.8.3/3.9.2), the "film plays with no sound" count (3.7.2), the old
+   TV count and some TV focus fixes. Read-only window names fix all of them. Rollback: localStorage mkc:lgOff=1 */
+(function () {
+  try { if (localStorage.getItem('mkc:lgOff') === '1') return; } catch (e) {}
+  var get = {
+    P: function () { return P; }, S: function () { return S; }, Health: function () { return Health; },
+    Nav: function () { return Nav; }, CFG: function () { return CFG; }, I18N: function () { return I18N; }
+  };
+  Object.keys(get).forEach(function (k) {
+    try {
+      if (Object.prototype.hasOwnProperty.call(window, k)) return;
+      Object.defineProperty(window, k, { configurable: true, enumerable: false, get: function () { try { return get[k](); } catch (e) { return undefined; } } });
+    } catch (e) {}
+  });
+})();
+</script>
 <script id="mk-3121-quiet-js">(function(){var d=document,h=d.documentElement;try{if(localStorage.getItem('mkc:parseShow')==='1')return}catch(e){}if(d.readyState!=='loading')return;h.classList.add('mk-parsing');d.addEventListener('DOMContentLoaded',function(){h.classList.remove('mk-parsing')})})();</script>
 <script id="mk-3119-dom-compat">/* 3.11.9 older TV WebViews (before Chrome 86) have no replaceChildren */(function(){function rc(){var n=this;while(n.lastChild)n.removeChild(n.lastChild);for(var i=0;i<arguments.length;i++){var a=arguments[i];n.appendChild(a&&a.nodeType?a:document.createTextNode(String(a)))}}[window.Element,window.Document,window.DocumentFragment].forEach(function(C){if(C&&C.prototype&&!C.prototype.replaceChildren)try{Object.defineProperty(C.prototype,"replaceChildren",{value:rc,writable:true,configurable:true})}catch(e){}})})();</script>
 <script id="mk-3121-old-webview">/* 3.12.1 older TV WebViews (before Chrome 88): their CSS lacks inset, :is()/:where(), padding-inline and friends, so
@@ -12685,7 +12704,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.14.2';
+const APP_VERSION = '3.14.3';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -77822,6 +77841,136 @@ html.mk-pl-cover #app,html.mk-pl-cover #detail{content-visibility:hidden}</style
 })();
 </script>
 <!-- mk-3125-ctr:end -->
+<script id="mk-3143-net-fit">
+/* 3.14.3 Connection fit: on a slow connection (weak mobile data, busy Wi-Fi) the automatic pick takes a copy the
+   connection can carry, the way streaming services pick a lighter stream, instead of the biggest file.
+   - Speed: the system's own estimate when it is below 9.5 Mbps (navigator.connection.downlink), otherwise a short
+     1.5 MB test in the background when a title page opens (at most every 10 minutes, never while a film plays, never
+     with Data Saver on). A copy that stalls lowers the estimate for the next pick.
+   - Pick: only among the copies the app would pick anyway (same language rules, same filters). Copies whose bit rate
+     (file size / running time, or a guess from the resolution) fits in 70% of the speed come first; if none fits,
+     the lightest one. Fast connections: nothing changes.
+   Rollback: localStorage mkc:nfOff=1 */
+(function () {
+  try { if (localStorage.getItem('mkc:nfOff') === '1') return; } catch (e) {}
+  var NF = window.MkNetFit = { est: 0, at: 0, type: '', src: '', probing: false, lastProbe: 0, said: null };
+  var cn = function () { try { return navigator.connection || null; } catch (e) { return null; } };
+  var ctype = function () { var c = cn(); return c ? String(c.type || c.effectiveType || '') : ''; };
+  var H = function (k, m) { try { Health.add(k, m || 5); } catch (e) {} };
+  var playing = function () { try { return !document.getElementById('player').hidden; } catch (e) { return false; } };
+  NF.set = function (mbps, src) { if (!(mbps > 0)) return; NF.est = mbps; NF.at = Date.now(); NF.type = ctype(); NF.src = src; };
+  NF.read = function () {
+    var c = cn();
+    if (c && c.saveData) { NF.set(1.5, 'save'); return; }
+    if (c && c.downlink > 0 && c.downlink < 9.5) { if (!(NF.src === 'stall' && Date.now() - NF.at < 600000 && NF.est < c.downlink)) NF.set(c.downlink, 'dl'); return; }
+    if (c && /^(wifi|ethernet)$/.test(c.type || '') && c.downlink >= 9.5 && NF.src !== 'stall') { NF.est = 0; NF.src = 'fast'; NF.at = Date.now(); }
+  };
+  /* the system cannot say more than "at least 10 Mbps": a short test tells 12 from 300 */
+  NF.probe = function () {
+    var c = cn(), now = Date.now();
+    if (NF.probing || playing() || now - NF.lastProbe < 600000 || (c && c.saveData)) return;
+    if (c && /^(wifi|ethernet)$/.test(c.type || '') && c.downlink >= 9.5) return;
+    if (NF.at && now - NF.at < 600000 && NF.type === ctype() && NF.src !== 'fast') return;
+    NF.probing = true; NF.lastProbe = now;
+    var ac = typeof AbortController === 'function' ? new AbortController() : null, t0 = performance.now(), bytes = 0, first = 0;
+    var stop = setTimeout(function () { try { ac && ac.abort(); } catch (e) {} }, 3500);
+    fetch('https://speed.cloudflare.com/__down?bytes=1500000&r=' + now, ac ? { cache: 'no-store', signal: ac.signal } : { cache: 'no-store' }).then(function (r) {
+      var rd = r.body.getReader();
+      var pump = function () { return rd.read().then(function (x) { if (x.done) return; if (!first) first = performance.now(); bytes += x.value.length; return pump(); }); };
+      return pump();
+    }).catch(function () {}).then(function () {
+      clearTimeout(stop); NF.probing = false;
+      var s = (performance.now() - (first || t0)) / 1000;
+      if (bytes > 200000 && s > 0.05) { var m = bytes * 8 / s / 1e6; NF.set(m, 'probe'); H('note:netfit_probe:' + NF.bucket(m), 3); }
+    });
+  };
+  NF.bucket = function (m) { return m < 3 ? '0-3' : m < 6 ? '3-6' : m < 10 ? '6-10' : m < 25 ? '10-25' : '25+'; };
+  NF.speed = function () { NF.read(); return NF.est > 0 && Date.now() - NF.at < 1800000 ? NF.est : 0; };
+  /* bit rate of a copy in Mbps: file size over running time, else a guess from the resolution and kind */
+  NF.rate = function (s) {
+    var t = s && s._tel; if (!t) return 0;
+    var v = 0; try { v = SrcMore.mbps(s); } catch (e) { v = 0; }
+    if (v > 0) return v;
+    var txt = String((s.name || '') + ' ' + (s.title || '') + ' ' + (s.description || ''));
+    var remux = /remux|bluray|blu-ray|bdrip|uhd\s*bd/i.test(txt) && !/web|hdtv/i.test(txt);
+    return ({ '4K UHD': remux ? 60 : 20, '1440p': 12, '1080p': remux ? 30 : 7, '720p': 3.5, SD: 1.5 }[t.res]) || 7;
+  };
+  NF.order = function (list, cap) {
+    var fit = [], heavy = [];
+    list.forEach(function (s) { (NF.rate(s) <= cap ? fit : heavy).push(s); });
+    heavy.sort(function (a, b) { return NF.rate(a) - NF.rate(b); });
+    return { fit: fit, heavy: heavy };
+  };
+  var init = function () {
+    /* other features wrap engine.pickBest on the object itself (language rules, kept picks): this goes around all of them */
+    if (typeof engine === 'undefined' || !engine || typeof engine.pickBest !== 'function') return;
+    var pb = engine.pickBest;
+    engine.pickBest = function (streams, opts) {
+      var sp = 0; try { sp = NF.speed(); } catch (e) { sp = 0; }
+      if (!(sp > 0 && sp < 40) || !Array.isArray(streams) || streams.length < 2) return pb.apply(this, arguments);
+      var cap = sp * 0.7, o = NF.order(streams, cap), r = null;
+      if (o.fit.length) r = pb.call(this, o.fit, opts);
+      /* nothing fits: the lightest copy that the usual rules accept (asked one by one, lightest first, because the
+         rules inside re-sort a list by quality) */
+      for (var i = 0; !r && i < o.heavy.length && i < 12; i++) r = pb.call(this, [o.heavy[i]], opts);
+      var was = pb.apply(this, arguments);
+      if (!r) r = was;
+      try { if (r !== was) NF.said = r; H('note:netfit:' + NF.bucket(sp) + ':' + (r !== was ? (o.fit.indexOf(r) >= 0 ? 'lighter' : 'lightest') : 'same'), 5); } catch (e) {}
+      return r;
+    };
+    try {
+      var cand = Failover.candidates.bind(Failover);
+      Failover.candidates = function (failed) {
+        var list = cand(failed), sp = NF.speed();
+        if (!(sp > 0 && sp < 40) || list.length < 2) return list;
+        var o = NF.order(list, sp * 0.7); return o.fit.concat(o.heavy);
+      };
+      /* a copy that stalled is more than this connection carries right now */
+      var nx = Failover.next.bind(Failover);
+      Failover.next = function (failed, reason) {
+        try { if (/stall|slow to start|3\.5 s/i.test(String(reason || '')) && failed) { var r = NF.rate(failed), cur = NF.speed() || 999; if (r > 0) { NF.set(Math.min(cur, r * 0.8), 'stall'); H('note:netfit_stall', 5); } } } catch (e) {}
+        return nx.apply(this, arguments);
+      };
+    } catch (e) {}
+    try { var c = cn(); if (c && c.addEventListener) c.addEventListener('change', function () { NF.at = 0; NF.lastProbe = 0; NF.read(); }); } catch (e) {}
+    try { var od = openDetail; openDetail = function () { var r = od.apply(this, arguments); setTimeout(function () { NF.read(); NF.probe(); }, 1200); return r; }; } catch (e) {}
+    NF.read();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script id="mk-3143-skip-keep">
+/* 3.14.3 An intro skipped before the first picture stays skipped. On a slow connection the film's details arrive
+   while the first pick is still being checked; the automatic skip then moves to the end of the intro, and the check
+   put the film back to its start (P.mkWant), so the film loaded twice and the intro played anyway. The skip now
+   becomes the start point, and its "Watch intro" button counts its 6 s from the first picture.
+   Rollback: localStorage mkc:skipKeepOff=1 */
+(function () {
+  try { if (localStorage.getItem('mkc:skipKeepOff') === '1') return; } catch (e) {}
+  var init = function () {
+    if (typeof Skip === 'undefined' || typeof Skip.go !== 'function') return;
+    var go = Skip.go, pend = false;
+    Skip.go = function (auto) {
+      var before = 0; try { before = video.currentTime || 0; } catch (e) {}
+      var r = go.apply(this, arguments);
+      try {
+        var to = video.currentTime || 0, fresh = video.played && video.played.length === 0;
+        if (auto && before < 2 && to > before + 2 && (fresh || before < 0.5) && typeof P.mkWant === 'number' && P.mkWant < to) {
+          P.mkWant = to; pend = true;
+          try { Health.add('note:skip_keep', 5); } catch (e) {}
+        }
+      } catch (e) {}
+      return r;
+    };
+    video.addEventListener('playing', function () {
+      if (!pend) return; pend = false;
+      try { var A = window.MkAutoSkip; if (A && A.undo) A.undo.until = performance.now() + 6000; } catch (e) {}
+    });
+    video.addEventListener('loadstart', function () { pend = false; });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 <script id="mk-3124-feature-sweep">/* 3.12.4 feature sweep fixes (silent) */
 (function () {
   'use strict';

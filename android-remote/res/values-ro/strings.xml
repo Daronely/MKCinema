@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Nicio conexiune</string>
+    <string name="off_s">Conectați acest telefon la internet, apoi încercați din nou.</string>
+    <string name="off_go">Încearcă din nou</string>
+</resources>

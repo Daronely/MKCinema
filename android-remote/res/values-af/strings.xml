@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Geen verbinding nie</string>
+    <string name="off_s">Koppel hierdie foon aan die internet en probeer dan weer.</string>
+    <string name="off_go">Probeer weer</string>
+</resources>

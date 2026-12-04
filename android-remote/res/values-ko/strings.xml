@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">연결되지 않음</string>
+    <string name="off_s">이 휴대전화를 인터넷에 연결한 후 다시 시도해 보세요.</string>
+    <string name="off_go">다시 시도하세요</string>
+</resources>

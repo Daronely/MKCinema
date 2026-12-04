@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Hakuna muunganisho</string>
+    <string name="off_s">Unganisha simu hii kwenye intaneti, kisha ujaribu tena.</string>
+    <string name="off_go">Jaribu tena</string>
+</resources>

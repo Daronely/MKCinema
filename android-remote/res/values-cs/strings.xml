@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Žádné spojení</string>
+    <string name="off_s">Připojte tento telefon k internetu a zkuste to znovu.</string>
+    <string name="off_go">Zkuste to znovu</string>
+</resources>

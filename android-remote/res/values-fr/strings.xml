@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Aucune connexion</string>
+    <string name="off_s">Connectez ce téléphone à Internet, puis réessayez.</string>
+    <string name="off_go">Essayer à nouveau</string>
+</resources>

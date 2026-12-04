@@ -29,7 +29,7 @@
   <a href="CHANGELOG.md">What's new</a>
 </p>
 
-<p align="center"><img src="docs/screenshots/app-home.webp" width="100%" alt="MKCinema Home with the featured banner and Top 10 films today"></p>
+<p align="center"><a href="https://mkcinema.app/clips/tour.mp4"><img src="docs/readme/tour.webp" width="100%" alt="A 20-second tour of MKCinema: Home, Who's watching with 36 original characters, player themes"></a><br><sub>20-second tour · <a href="https://mkcinema.app/clips/tour.mp4">watch it in full quality</a></sub></p>
 
 ## Plays what browsers can't
 

@@ -26,8 +26,10 @@ adb install -r -g "$APK" > /dev/null
 adb logcat -c
 adb shell setprop log.tag.MKCPlayer DEBUG
 openfilm() { adb shell am start -W -a android.intent.action.VIEW -d http://10.0.2.2:8000/test.mkv -t video/x-matroska -n com.mkcinema.app/.OpenActivity; }
-log() { adb logcat -d -s MKCPlayer:* MKCinema:* mpv:* AndroidRuntime:E > "$OUT/logcat.txt" || true; }
-wait_for() { for _ in $(seq 1 60); do log; grep -q "$1" "$OUT/logcat.txt" && return 0; sleep 2; done; echo "timed out waiting for: $1"; cat "$OUT/logcat.txt"; return 1; }
+log() { adb logcat -d -s MKCPlayer:* MKCinema:* mpv:* AndroidRuntime:E libc:F DEBUG:F > "$OUT/logcat.txt" || true; }
+wait_for() { for _ in $(seq 1 60); do log; grep -q "$1" "$OUT/logcat.txt" && return 0; sleep 2; done; echo "timed out waiting for: $1"; tail -150 "$OUT/logcat.txt"; stacks; return 1; }
+# when the app stops answering, the stacks of every thread go to the log (where mpv is waiting)
+stacks() { adb root > /dev/null 2>&1 || true; sleep 3; P=$(adb shell pidof com.mkcinema.app | tr -d '\r'); echo "stacks of pid $P"; { adb shell "debuggerd -b $P" 2>&1 | grep -q sysTid || sleep 5; adb shell "debuggerd -b $P" 2>&1; } | grep -v "^$\|libart.so\|<anonymous\|framework.jar\|libwebviewchromium\|boot-framework\|boot.oat\|libandroid_runtime" | head -4000 || true; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 # 1.17.17: true while the player screen is the one in front
 player_up() { adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" | grep -q PlayerActivity; }
@@ -98,3 +100,41 @@ Y=$(ffmpeg -loglevel error -i "$OUT/under-playing.png" -vf "signalstats,metadata
 echo "screenshot average brightness: $Y"
 python3 -c "import sys; sys.exit(0 if float('${Y:-0}') > 40 else 1)" || { echo "MKCinema Player under the web player: mpv played but the screen is black"; exit 1; }
 echo "MKCinema Player under the web player: played, both languages and the subtitle listed, switched live"
+
+# 1.19.3: the player under the page in TV mode (the decoder draws straight onto the screen, like on TVs). A Blu-ray
+# picture subtitle (PGS) must show: mpv takes over drawing while it is on, and hands the picture back for a text one.
+# The TV test film is a plain blue picture, so the subtitle's magenta box is the only magenta on screen.
+printf '1\n00:00:00,500 --> 00:01:40,000\nHello, this is a test\n' > "$OUT/tv.srt"
+python3 "$(dirname "$0")/make-pgs.py" "$OUT/tv.sup"
+ffmpeg -loglevel error -y -f lavfi -i "color=c=0x305070:size=1280x720:rate=24" -f lavfi -i sine=frequency=440:sample_rate=48000 \
+  -i "$OUT/tv.srt" -i "$OUT/tv.sup" -t 90 -map 0:v -map 1:a -map 2:s -map 3:s -c:v libx264 -preset veryfast -pix_fmt yuv420p \
+  -c:a aac -c:s:0 srt -c:s:1 copy -metadata:s:a:0 language=eng -metadata:s:s:0 language=eng -metadata:s:s:1 language=eng "$OUT/www/tv.mkv"
+ffprobe -v error -show_entries stream=index,codec_name -of compact "$OUT/www/tv.mkv"
+magenta() { # share of the screen that is the subtitle's magenta, from a raw screenshot (RGBA after a 12 or 16 byte header)
+  adb exec-out screencap > "$OUT/$1.raw"
+  python3 - "$OUT/$1.raw" <<'PY'
+import struct, sys
+b = open(sys.argv[1], 'rb').read(); w, h, f = struct.unpack('<III', b[:12]); off = len(b) - w * h * 4
+n = sum(1 for i in range(off, len(b), 4 * 7) if b[i] > 170 and b[i + 1] < 100 and b[i + 2] > 170)
+print('%.4f' % (n / (w * h / 7)))
+PY
+}
+tvwait() { wait_for "$1"; }
+adb shell am force-stop com.mkcinema.app || true
+adb logcat -c || true
+# this film comes from a server that answers byte ranges, as real links do: the picture track comes back at the
+# same second after a switch only when mpv can seek in the file
+python3 "$(dirname "$0")/range-server.py" "$OUT/www" 8001 > /dev/null 2>&1 & rsrv=$!
+trap 'kill $srv $rsrv 2>/dev/null || true' EXIT
+adb shell am start -W -n com.mkcinema.app/.MainActivity --es underTest http://10.0.2.2:8001/tv.mkv --ez underTestTv true
+tvwait "under-tv: shot before\|under-tv: FAIL"
+BEFORE=$(magenta tv-before); shot tv-before; echo "magenta before the picture subtitle: $BEFORE"
+tvwait "under-tv: shot now\|under-tv: FAIL"
+sleep 1; AFTER=$(magenta tv-picture-sub); shot tv-picture-sub; echo "magenta with the picture subtitle: $AFTER"
+tvwait "under-tv: PASS\|under-tv: FAIL"
+sleep 1; shot tv-text-sub; log
+grep "under-tv\|under:" "$OUT/logcat.txt"
+grep -q "under-tv: PASS" "$OUT/logcat.txt" || { echo "TV mode: picture subtitles failed"; cat "$OUT/logcat.txt"; exit 1; }
+python3 -c "import sys; b, a = float('${BEFORE:-1}'), float('${AFTER:-0}'); sys.exit(0 if a > 0.004 and a > b * 5 + 0.002 else 1)" \
+  || { echo "TV mode: the picture subtitle is not on screen (magenta $BEFORE -> $AFTER)"; grep -v "Input packet\|statusline\|ao/\|af:\|ad:\|demux\|lavf\|cache" "$OUT/logcat.txt" | tail -400; exit 1; }
+echo "MKCinema Player in TV mode: the picture subtitle showed, the film kept playing, and the TV's decoder took the picture back"

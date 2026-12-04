@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
     static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.19.2";
+    static final String VER = "1.19.3";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
         if (tv) TvWake.listen(this); // 1.18.1: Live TV channel when the TV wakes (only when the person turned it on)
 
         if (b != null) web.restoreState(b);
-        else if (debugTest() != null) { web.loadUrl("about:blank"); UnderPlayer.selfTest(this, debugTest()); } // emulator test only
+        else if (debugTest() != null) { web.loadUrl("about:blank"); if (getIntent().getBooleanExtra("underTestTv", false)) UnderPlayer.selfTestTv(this, debugTest()); else UnderPlayer.selfTest(this, debugTest()); } // emulator test only
         else web.loadUrl(startUrl(getIntent()));
         if (b == null) channelLink(getIntent()); // 1.18.1: opened by a channel button or shortcut
     }

@@ -262,6 +262,10 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
             long t0 = android.os.SystemClock.uptimeMillis();
             // 1.19.1: the picture output lets go of the surface first (the screen may take it away 1.5 s after Back),
             // then mpv stops and frees the surface handle itself; no detachSurface (see release)
+            // 1.19.3: the picture track goes off first, so the decoder ends from its steady state. vo=null alone made
+            // mpv start a new decoder for the null output, and destroy() right after that sometimes never came back
+            // (the emulator test: "mpv closed in" missing 3 runs of 11), which leaves a thread holding a decoder
+            try { x.setPropertyString("vid", "no"); } catch (Throwable ignored) { }
             try { x.setPropertyString("vo", "null"); } catch (Throwable ignored) { }
             try { x.destroy(); } catch (Throwable ignored) { }
             android.util.Log.i("MKCPlayer", "mpv closed in " + (android.os.SystemClock.uptimeMillis() - t0) + " ms");

@@ -20,6 +20,12 @@ All notable changes to MKCinema. The web app version and the native app versions
 - Player settings keep their place when you pick an option.
 - MKCinema player: when a film's sound doesn't start, it switches to stereo and tries again, and remembers what worked for that audio format.
 
+## Android app 1.19.3 (Blu-ray subtitles on TVs)
+
+- MKCinema player on TVs: Blu-ray, DVD and DVB picture subtitles in MKV files now show. Picking one switches how the film is drawn (a short blink, the sound plays on); text subtitles switch it back.
+- MKCinema player: reports Dolby Vision profile 5 files, so the app can pick a copy of the film whose colors show correctly.
+- MKCinema player: closing a film lets go of the TV's decoder more reliably.
+
 ## Android app 1.19.2 (faster start)
 
 - MKCinema player on phones and TVs: MKV films from the beginning start sooner, and resumed films show their first picture about a second sooner, starting on the picture just before where you stopped.

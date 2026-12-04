@@ -1,0 +1,43 @@
+
+/* 3.13 Wallpaper: the person's own picture behind Home and the pages. Never behind video, never over the banner. */
+#mkWall{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;background:#000 center/cover no-repeat;opacity:0;transition:opacity .6s ease;contain:strict}
+#mkWall:after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,var(--wd,.55))}
+html.mk-wall #mkWall{opacity:1}
+html.mk-wall body{background:transparent}
+html.mk-wall.lite #mkWall,html.mk-wall body:not(.fx) #mkWall{transition:none}
+/* the banner ends where it always did; under it, black melts into the picture instead of a hard line */
+html.mk-wall #hero:after{content:'';position:absolute;left:0;right:0;top:100%;height:clamp(72px,16vh,170px);background:linear-gradient(#000,rgba(0,0,0,.55) 45%,rgba(0,0,0,0));pointer-events:none;z-index:-1}
+html.mk-wall .row-title,html.mk-wall .row-head,html.mk-wall .foot{text-shadow:0 1px 3px rgba(0,0,0,.7)}
+/* TV Spotlight Home: once the remote moves down into the rows, the focused film's picture gives way to the wallpaper;
+   the banner at the top is untouched. Off switch: localStorage mkc:wallTvSpot=1 keeps the film picture. */
+html.tv.mk-wall:not(.wall-spot).pv-rows #heroBg{opacity:0!important;transition:opacity .4s ease}
+/* the Wallpaper panel */
+.wp-wrap{display:grid;gap:14px}
+.wp-pv{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000 center/cover no-repeat;border:1px solid rgba(var(--kffffff-c,255,255,255),.08)}
+.wp-pv:after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,var(--wd,.55))}
+.wp-pv .wp-hero{position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,#1a1a1c,#000);z-index:1}
+.wp-pv .wp-hero:after{content:'';position:absolute;left:0;right:0;top:100%;height:22%;background:linear-gradient(#000,rgba(0,0,0,0))}
+.wp-pv .wp-hero b{position:absolute;left:6%;bottom:22%;width:30%;height:9%;border-radius:3px;background:rgba(var(--kffffff-c,255,255,255),.75)}
+.wp-pv .wp-hero i{position:absolute;left:6%;bottom:9%;width:14%;height:8%;border-radius:20px;background:rgba(var(--kffffff-c,255,255,255),.9)}
+.wp-pv .wp-row{position:absolute;left:6%;right:0;top:62%;height:34%;display:flex;gap:2.4%;z-index:1}
+.wp-pv .wp-row span{flex:0 0 13%;height:100%;border-radius:4px;background:linear-gradient(160deg,#3a3a40,#17171a);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.wp-pv .wp-row:before{content:'';position:absolute;left:0;top:-9%;width:18%;height:5%;border-radius:2px;background:rgba(var(--kffffff-c,255,255,255),.8)}
+.wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.wp-th{position:relative;aspect-ratio:16/10;min-height:58px;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#111 center/cover no-repeat;padding:0;cursor:pointer;color:var(--ink)}
+.wp-th.on{border-color:var(--brand,#d8c29a)}
+.wp-th.none{display:flex;align-items:center;justify-content:center;font-size:calc(12px * var(--ts,1));background:#000;border-color:rgba(var(--kffffff-c,255,255,255),.14)}
+.wp-th.none.on{border-color:var(--brand,#d8c29a)}
+.wp-th .wp-ok{position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--brand,#d8c29a);color:#000;display:none;align-items:center;justify-content:center}
+.wp-th.on .wp-ok{display:flex}
+.wp-th .wp-ok svg{width:13px;height:13px}
+.wp-grp h3{margin:0 0 8px;font-size:calc(13px * var(--ts,1));font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.wp-grp .ls-chips{display:flex;flex-wrap:wrap;gap:6px}
+#wallPanel .wp-grp .chip.on{color:var(--n000000,#000);background:var(--nececee,#ececee);border-color:var(--nececee,#ececee)}
+.wp-acts{display:flex;flex-wrap:wrap;gap:8px}
+.wp-note{margin:0;font-size:calc(12.5px * var(--ts,1));color:var(--mute)}
+.wp-ctl{display:grid;grid-template-columns:1fr;gap:12px}
+html.tv .wp-ctl{gap:10px}
+.x8-modal.wp-modal{max-width:640px}
+html.tv .x8-modal.wp-modal{max-width:760px;max-height:92vh;overflow-y:auto}
+html.tv .wp-pv{aspect-ratio:auto;height:24vh}
+.wp-ph{display:block;width:100%;max-height:40vh;object-fit:contain;border-radius:10px;background:#000;margin:10px 0}

@@ -16,7 +16,7 @@ const SamsungKeys = {
       case 'play': if (video.paused) togglePlay(); break;
       case 'pause': if (!video.paused) togglePlay(); break;
       case 'stop': back(); return;
-      default: seekBy(a === 'ff' ? step() : -step()); seekFx(a === 'ff' ? 1 : -1);
+      default: seekBy(a === 'ff' ? step() : -step(-1)); seekFx(a === 'ff' ? 1 : -1);
     }
     wakeHud();
   },

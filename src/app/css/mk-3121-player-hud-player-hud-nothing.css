@@ -1,0 +1,9 @@
+
+/* 3.12.1 player HUD: nothing overlaps while the controls show. Rollback on a device: localStorage mkc:hud4Off=1 */
+html:not(.mk-hud4off) #player #rxInfo .hud-title{max-width:none!important}
+html:not(.mk-hud4off) #player .mk-pbdg{flex-wrap:nowrap;overflow:hidden;min-width:0}
+html:not(.mk-hud4off) #player .mk-pbdg .pb{flex:none}
+html:not(.mk-hud4off) #player .mk-pbdg .pb.mk-hf-off{display:none}
+html:not(.mk-hud4off) #player #pTitle.mk-hf-wrap{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+@media (orientation:landscape) and (max-height:600px){html:not(.mk-hud4off) body.mk-player-on #toasts{top:calc(12px + env(safe-area-inset-top,0px))}}
+html:not(.mk-hud4off).mk-rx #player.pc-panel .skip-btn{opacity:0!important;pointer-events:none!important}

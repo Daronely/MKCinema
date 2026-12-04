@@ -254,7 +254,7 @@ async function renderForYouRow(rows) {
   const tune = sec.querySelector('[data-fy-tune]'); if (tune) tune.onclick = () => openQuickPick();
   if (!Taste.ready()) {
     fillRail(sec, `<div class="fy-cta"><div class="fy-orb"><i data-lucide="sparkles"></i></div><div><b>Picks made for you</b><p>Choose at least 3 shows, movies or genres you love. MKCinema builds this row from them, right on your device.</p></div><button class="btn btn-prime" type="button" data-fy-start data-nav><i data-lucide="wand-sparkles"></i>Pick my favorites</button></div>`);
-    sec.querySelector('[data-fy-start]').onclick = () => openQuickPick(); return;
+    /*mk-3122*/ if (!sec._fyStart) { sec._fyStart = 1; sec.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('[data-fy-start]')) openQuickPick(); }); } return;
   }
   try {
     const list = await Recs.forYou();

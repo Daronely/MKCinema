@@ -14,7 +14,7 @@ save=(o,n="Gone")=>{const cut=Date.now()-90*DAY,e=Object.entries(o).filter(([k,t
 dead=(u,o,ad)=>{const k=hash(u);return(+o[k]||0)>(+ad[k]||0)},
 max=(n,g)=>{if(!g||typeof g!="object"||Array.isArray(g))return;const o=load(n);let ch=!1;Object.entries(g).forEach(([k,t])=>{+t>(+o[k]||0)&&(o[k]=+t,ch=!0)});ch&&save(o,n)};
 // addons this device has loaded or been told to remove in this session
-const seen=new Set,gone=new Set,mark=(s,u)=>{s.add(u);s.add(norm(u))};
+const seen=new Set,gone=new Set,fresh=new Set,mark=(s,u)=>{s.add(u);s.add(norm(u))};
 E.addons.forEach(a=>a&&a.baseUrl&&mark(seen,a.baseUrl));
 let first=!!E.booting||!(typeof S<"u"&&S.booted);
 const mt=E.mount;E.mount=function(u){try{mark(seen,u)}catch{}return mt.apply(this,arguments)};
@@ -22,11 +22,11 @@ const ph=E.placeholder;E.placeholder&&(E.placeholder=function(u){try{mark(seen,u
 const rm=E.remove;
 E.remove=function(u){try{mark(gone,u);const a=this.addons.find(x=>x.baseUrl===u);if(uid()&&(own(a)||!a&&strs(Store.get("addons",[])).some(x=>x===u||norm(x)===norm(u)))){const o=load();o[hash(u)]=now();save(o)}}catch{}return rm.apply(this,arguments)};
 const ins=E.install;
-E.install=function(u){try{gone.delete(u);gone.delete(norm(u));if(!this.booting&&!inRemote&&uid()){const ad=load("Add");ad[hash(u)]=now();save(ad,"Add")}}catch{}return ins.apply(this,arguments)};
+E.install=function(u){try{gone.delete(u);gone.delete(norm(u));this.booting||fresh.add(norm(u));if(!this.booting&&!inRemote&&uid()){const ad=load("Add");ad[hash(u)]=now();save(ad,"Add")}}catch{}return ins.apply(this,arguments)};
 const ps=E.persist;
 E.persist=function(){if(!this.booting)try{const st=strs(Store.get("addons",[]));
  // 1. a sync that landed while this device was still loading its old list wins over that list
- if(first){first=!1;const w=both(st);this.addons=this.addons.filter(a=>!own(a)||w.has(a.baseUrl)||w.has(norm(a.baseUrl)))}
+ if(first){first=!1;const w=both(st);this.addons=this.addons.filter(a=>!own(a)||w.has(a.baseUrl)||w.has(norm(a.baseUrl))||fresh.has(norm(a.baseUrl)))}
  // 2. an addon from the account that could not load here yet stays in the list instead of being dropped
  const have=both(this.addons.filter(own).map(a=>a.baseUrl));
  st.forEach(u=>{if(!have.has(u)&&!have.has(norm(u))&&!seen.has(u)&&!seen.has(norm(u))&&!gone.has(u)&&!gone.has(norm(u)))this.placeholder(u,u.replace(/^https?:\/\//,""),"Could not load yet",!1)})

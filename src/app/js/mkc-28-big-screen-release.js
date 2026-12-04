@@ -153,7 +153,7 @@ const TvCast = {
       b.addEventListener('click', (e) => {
         const a = e.target.closest('[data-tvc]'); if (!a || !this.ctl) return; const r = this.remote, k = a.dataset.tvc;
         if (k === 'play') this.ctl.playOrPause();
-        if (k === 'back' || k === 'fwd') { r.currentTime = Math.max(0, r.currentTime + (k === 'back' ? -step() : step())); this.ctl.seek(); }
+        if (k === 'back' || k === 'fwd') { r.currentTime = Math.max(0, r.currentTime + (k === 'back' ? -step(-1) : step())); this.ctl.seek(); }
         if (k === 'mute') this.ctl.muteOrUnmute();
         if (k === 'stop') this.stop();
       });
@@ -163,7 +163,7 @@ const TvCast = {
   paint() {
     const b = $('#tvcBar'); if (!b || b.hidden || !this.remote) return; const r = this.remote;
     b.innerHTML = `<i data-lucide="cast" class="tvc-ic"></i><div class="tvc-t"><small>Playing on ${esc(this.device || 'your TV')}</small><b>${esc(this.title)}</b><span class="tnum">${fmtTime(r.currentTime || 0)}${r.duration ? ` / ${fmtTime(r.duration)}` : ''}</span></div>
-      <button class="ibtn" type="button" data-nav data-tvc="back" aria-label="Back ${step()} seconds"><i data-lucide="rotate-ccw"></i></button>
+      <button class="ibtn" type="button" data-nav data-tvc="back" aria-label="Back ${step(-1)} seconds"><i data-lucide="rotate-ccw"></i></button>
       <button class="ibtn" type="button" data-nav data-tvc="play" aria-label="Play or pause"><i data-lucide="${r.isPaused ? 'play' : 'pause'}"></i></button>
       <button class="ibtn" type="button" data-nav data-tvc="fwd" aria-label="Forward ${step()} seconds"><i data-lucide="rotate-cw"></i></button>
       <button class="ibtn" type="button" data-nav data-tvc="mute" aria-label="Mute the TV"><i data-lucide="${r.isMuted ? 'volume-x' : 'volume-2'}"></i></button>
@@ -480,7 +480,7 @@ const Channels = {
     const q = normTitle(this.st.q);
     let list = this.pick ? (this._view = this.pick(d, l, favs, q)) : d.channels.filter((c) => (this.st.group === '★' ? favs.has(this.key(c)) : !this.st.group || c.group === this.st.group) && (!q || normTitle(c.name).includes(q)));
     const total = list.length, per = IS_TV ? 40 : 80; list = list.slice(0, per * this.st.page);
-    const PX = IS_TV ? 7 : 8, now = Date.now(), t0 = Math.floor((now - 30 * 60000) / (30 * 60000)) * 30 * 60000 + (this.st.off || 0) * 3600e3, span = 180, t1 = t0 + span * 60000, x = (t) => ((t - t0) / 60000) * PX;
+    const PX = (IS_TV ? 7 : 8) * 3 / (window.MkEpgH ? MkEpgH() : 3), now = Date.now(), t0 = Math.floor((now - 30 * 60000) / (30 * 60000)) * 30 * 60000 + (this.st.off || 0) * 3600e3, span = (window.MkEpgH ? MkEpgH() : 3) * 60, /* 3.13.1 guide zoom */ t1 = t0 + span * 60000, x = (t) => ((t - t0) / 60000) * PX;
     const hmF = this._hmF && this._hmF.l === appLocale() ? this._hmF : (this._hmF = { l: appLocale(), f: new Intl.DateTimeFormat(appLocale(), { hour: '2-digit', minute: '2-digit' }) }), hmM = hmF.m != null ? hmF.m : (hmF.m = /[\u0590-\u08ff]/.test(hmF.f.format(0)) ? '\u200e' : ''), hm = (t) => hmF.f.format(t) + hmM;
     const times = Array.from({ length: span / 30 }, (_, i) => `<span style="width:${30 * PX}px">${hm(t0 + i * 30 * 60000)}</span>`).join('');
     /* 3.10.5: a "Show more" page adds its rows under the ones already there; a redraw nobody asked for (the guide arriving)
@@ -1143,7 +1143,7 @@ const Tools = {
 
   /* ---- keys you choose ---- */
   ACTIONS: [
-    ['play', 'Play or pause', () => togglePlay()], ['back', 'Back', () => seekBy(-step())], ['fwd', 'Forward', () => seekBy(step())],
+    ['play', 'Play or pause', () => togglePlay()], ['back', 'Back', () => seekBy(-step(-1))], ['fwd', 'Forward', () => seekBy(step())],
     ['volUp', 'Volume up', () => { video.volume = clamp(video.volume + 0.05, 0, 1); toast(`Volume ${Math.round(video.volume * 100)}%`, 'info', 900, 'vol'); }],
     ['volDown', 'Volume down', () => { video.volume = clamp(video.volume - 0.05, 0, 1); toast(`Volume ${Math.round(video.volume * 100)}%`, 'info', 900, 'vol'); }],
     ['full', 'Full screen', () => toggleFull()], ['subs', 'Next subtitles', () => cycleSub()], ['audio', 'Next audio track', () => cycleAudio()],
@@ -3970,8 +3970,10 @@ try { video.setAttribute('autopictureinpicture', ''); } catch (e) { /* none */ }
       /* 3.11 social steady: the same people in the same order only change words and talk rings in place, so a highlighted or
          half-pressed button in a row (Remove, Make host) is never swapped out under the finger or the TV remote by a ping */
       const info = rows.map((r) => {
-        const note = r.state === 'self' ? (this.lastDrift != null && !this.isHost() ? `${Math.round(Math.abs(this.lastDrift) * 1000)} ms off` : 'You') : r.state === 'direct' ? `Direct${r.rtt ? ` · ${r.rtt} ms` : ''}` : r.state === 'relay' ? 'Via relay' : 'Connecting…';
-        const sub = `${note}${r.st && typeof PartyPlus !== 'undefined' ? ` · ${PartyPlus.stLabel(r.st)}` : ''}`;
+        // one text line made of several words: each word is translated here (the page translator only knows whole lines)
+        const T = (x) => { try { return typeof I18N !== 'undefined' && I18N.t ? I18N.t(x) : x; } catch (e) { return x; } };
+        const note = r.state === 'self' ? (this.lastDrift != null && !this.isHost() ? T(`${Math.round(Math.abs(this.lastDrift) * 1000)} ms off`) : T('You')) : r.state === 'direct' ? `${T('Direct')}${r.rtt ? ` · ${r.rtt} ms` : ''}` : r.state === 'relay' ? T('Via relay') : T('Connecting…');
+        const sub = `${note}${r.st && typeof PartyPlus !== 'undefined' ? ` · ${T(PartyPlus.stLabel(r.st))}` : ''}`;
         const tags = `${r.id === this.hostId ? '<span class="pm-host">Host</span>' : ''}${typeof PartyGuest !== 'undefined' ? PartyGuest.tags(r.id, r.you) : ''}`;
         return { r, sub, tags, core: `${r.id}\n${r.name}\n${tags}` };
       });

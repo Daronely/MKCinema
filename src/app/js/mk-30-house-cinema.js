@@ -71,12 +71,12 @@ const Hold2x = {
   init() {
     const pl = $('#player'); if (!pl) return;
     let t = 0, on = false, rate = 1, eat = 0, pill = null;
-    const show = (v) => { if (!pill) { pill = document.createElement('div'); pill.className = 'mk-x2'; pill.setAttribute('aria-live', 'polite'); $('#stage').appendChild(pill); } pill.innerHTML = `<i data-lucide="fast-forward"></i>${v ? '2× speed' : ''}`; if (v) icons(); pill.classList.toggle('on', v); };
+    const show = (v) => { if (!pill) { pill = document.createElement('div'); pill.className = 'mk-x2'; pill.setAttribute('aria-live', 'polite'); $('#stage').appendChild(pill); } pill.innerHTML = `<i data-lucide="fast-forward"></i>${v ? ((Number(CFG.holdRate) === 3 ? 3 : 2) === 3 ? '3× speed' : '2× speed') : ''}`; /* 3.13 hold speed */ if (v) icons(); pill.classList.toggle('on', v); };
     const stop = () => { clearTimeout(t); t = 0; if (!on) return; on = false; try { video.playbackRate = rate; } catch (e) { /* ok */ } show(false); eat = performance.now(); };
     pl.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse' || e.button !== 0 || e.target !== video || CFG.hold2x === false || P.locked || video.paused) return;
       if (P.stream && (P.stream.ytId || (P.ctx && P.ctx.meta && P.ctx.meta._iptv))) return;
-      clearTimeout(t); t = setTimeout(() => { if (video.paused) return; on = true; rate = video.playbackRate || 1; try { video.playbackRate = 2; } catch (x) { return; } show(true); }, 450);
+      clearTimeout(t); t = setTimeout(() => { if (video.paused) return; on = true; rate = video.playbackRate || 1; try { video.playbackRate = (Number(CFG.holdRate) === 3 ? 3 : 2); } catch (x) { return; } show(true); }, 450);
     }, true);
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => pl.addEventListener(ev, stop, true));
     window.addEventListener('blur', stop);

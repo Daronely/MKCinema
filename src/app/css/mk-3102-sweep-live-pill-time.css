@@ -12,8 +12,8 @@ html.mk-rx #player #rxTime:has(#pLive:not([hidden])) :is(#pxCur,.rx-sl,#pxEnd){d
 }
 /* 3.10.2 #5 short sideways screens: a message that pops up while a centred window is open goes to the top, not over the window's buttons */
 @media (orientation:landscape) and (max-height:560px){
-  body:not(.mk-player-on):has(> .layer-ov.center:not([hidden])) #toasts{top:calc(4px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:min(780px,calc(100% - 32px))!important}
-  body:not(.mk-player-on):has(> .layer-ov.center:not([hidden])) #toasts>*{padding-top:5px!important;padding-bottom:5px!important;font-size:13px!important;line-height:1.25!important}
+  /*mk-3125-ctr*/ html.mk-ctr-open body:not(.mk-player-on) #toasts{top:calc(4px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:min(780px,calc(100% - 32px))!important}
+  html.mk-ctr-open body:not(.mk-player-on) #toasts>*{padding-top:5px!important;padding-bottom:5px!important;font-size:13px!important;line-height:1.25!important}
 }
 /* 3.10.2 #3 track names wrap between words */
 #subMenu :is(.av-a,.av-s) button span{overflow-wrap:break-word;word-break:normal;-webkit-hyphens:auto;hyphens:auto}

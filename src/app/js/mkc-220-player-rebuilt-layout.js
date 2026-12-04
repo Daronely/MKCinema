@@ -399,7 +399,7 @@ const PxGestures = {
       g = { id: e.pointerId, x: e.clientX, y: e.clientY, r, left: e.clientX - r.left < r.width / 2, mode: '', t0: pNow(), rate: video.playbackRate, holdT: 0 };
       g.holdT = setTimeout(() => {
         if (!g || g.mode || video.paused) return;
-        g.mode = 'hold'; video.playbackRate = 2; say(`${PxUtil.svg('<path d="M13 19 22 12 13 5v14ZM2 19l9-7-9-7v14Z" fill="currentColor"/>')}2× speed`); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { /* no vibration */ }
+        g.mode = 'hold'; video.playbackRate = (Number(CFG.holdRate) === 3 ? 3 : 2); say(`${PxUtil.svg('<path d="M13 19 22 12 13 5v14ZM2 19l9-7-9-7v14Z" fill="currentColor"/>')}${(Number(CFG.holdRate) === 3 ? 3 : 2) === 3 ? '3× speed' : '2× speed'}`); /* 3.13 hold speed */ try { navigator.vibrate && navigator.vibrate(8); } catch (x) { /* no vibration */ }
       }, 480);
     }, { passive: true });
     st.addEventListener('pointermove', (e) => {

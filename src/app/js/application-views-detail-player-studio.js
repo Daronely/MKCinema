@@ -850,7 +850,7 @@ const AudioPref = {
     return { langs: out, multi: /\b(multi|multi audio|dual|dual audio)\b/.test(T) };
   },
   ok(s) {
-    const want = CFG.audioOnly; if (!want || want === 'any' || !s._tel || s._tel.isTrailer || s._tel.kind === 'yt') return true;
+    const want = /*mk-3122*/ window.MkAnimeAudio ? MkAnimeAudio.want() : CFG.audioOnly; if (!want || want === 'any' || !s._tel || s._tel.isTrailer || s._tel.kind === 'yt') return true;
     const { langs, multi } = this.langs(s);
     return !langs.size || langs.has(want) || multi || (!!CFG.srAudio && CFG.srAudio !== 'any' && langs.has(CFG.srAudio));
   },
@@ -933,7 +933,7 @@ function renderStreamsPanel() {
   box.innerHTML = `
     <div class="status-line">${st.pending ? '<span class="spin"></span>' : '<i data-lucide="radar"></i>'}<span>${st.pending ? `Asking ${total} addon${total === 1 ? '' : 's'} in parallel · ${st.answered} answered` : `${total} addon${total === 1 ? '' : 's'} answered`} · ${D.streams.length} stream${D.streams.length === 1 ? '' : 's'}</span></div>
     ${CFG.browserOnly && D.streams.length ? `<div class="status-line bo-line"><i data-lucide="globe"></i><span>Only sources that play here: ${D.streams.length - visibleStreams(D.streams).length} source${D.streams.length - visibleStreams(D.streams).length === 1 ? '' : 's'} that won’t play here are hidden. Change it in Settings › Playback.</span></div>` : ''}
-    ${(() => { const n = D.streams.filter((x) => !AudioPref.ok(x)).length; return n ? `<div class="status-line bo-line"><i data-lucide="languages"></i><span>${n} source${n === 1 ? '' : 's'} dubbed in other languages ${n === 1 ? 'is' : 'are'} hidden (only ${esc(langName(CFG.audioOnly))} audio). Change it in Settings › Playback.</span></div>` : ''; })()}
+    ${(() => { const n = D.streams.filter((x) => !AudioPref.ok(x)).length; return n ? `<div class="status-line bo-line"><i data-lucide="languages"></i><span>${n} source${n === 1 ? '' : 's'} dubbed in other languages ${n === 1 ? 'is' : 'are'} hidden (only ${esc(langName(/*mk-3122*/ window.MkAnimeAudio ? MkAnimeAudio.want() : CFG.audioOnly))} audio). Change it in Settings › Playback.</span></div>` : ''; })()}
     ${st.errors.length ? `<div class="status-line" style="color:var(--bad)"><i data-lucide="alert-triangle"></i><span>${esc(st.errors.slice(0, 3).join(' · '))}</span></div>` : ''}
     <div class="chips" style="margin-bottom:10px">${filterChips(D.streams, D.filter)}</div>
     <div class="streams">${list.map((s) => streamRowHTML(s, D.streams.indexOf(s), { best: s === best })).join('') || (st.pending ? skeletons(0) + '<div class="empty">Waiting for addons…</div>' : '<div class="empty">No streams for this filter. Install more stream addons from the addon manager.<button type="button" class="linkish" data-nav data-trouble="nostreams">Why no streams?</button></div>')}</div>`;
@@ -1342,7 +1342,7 @@ function loadUrl(stream, startAt) {
   Failover.arm(stream);
   const hlsLike = !stream._local && /\.m3u8(\?|$)/i.test(stream.url);
   if (P._onMeta) video.removeEventListener('loadedmetadata', P._onMeta);
-  const onMeta = P._onMeta = () => { P._onMeta = null; if (P.stream && P.stream !== stream) return; if (startAt && isFinite(video.duration) && startAt < video.duration - 5) video.currentTime = startAt; video.playbackRate = CFG.speed || 1; const go = () => video.play().catch(() => wakeHud(true)); if (window.MkSubWait) MkSubWait.go(go); else go(); if (!P.hls) setTimeout(addEmbeddedSubs, 300); };
+  const onMeta = P._onMeta = () => { P._onMeta = null; if (P.stream && P.stream !== stream) return; if (startAt && isFinite(video.duration) && startAt < video.duration - 5) video.currentTime = startAt; video.playbackRate = CFG.speed || 1; /* 3.13.7 intro skip at start: an automatic skip that covers the start happens before the first frame plays */ try { if (!window.__mkSkOff && typeof Skip !== 'undefined' && Skip.m && !P.locked) Skip.tick(video.currentTime); } catch (e) { /* plays as before */ } const go = () => video.play().catch(() => wakeHud(true)); if (window.MkSubWait) MkSubWait.go(go); else go(); if (!P.hls) setTimeout(addEmbeddedSubs, 300); };
   video.addEventListener('loadedmetadata', onMeta, { once: true });
   if (hlsLike && window.Hls && Hls.isSupported()) {
     const hls = P.hls = new Hls({ enableWorker: true, startPosition: startAt || -1, maxBufferLength: 40, backBufferLength: 60, capLevelToPlayerSize: !IS_TV });
@@ -1524,11 +1524,11 @@ video.addEventListener('ended', () => {
 video.addEventListener('volumechange', () => { if (P.ducking || Rescue.userMuted != null) return; $('#pMute').innerHTML = `<i data-lucide="${video.muted || video.volume === 0 ? 'volume-x' : 'volume-2'}"></i>`; $('#pVol').value = video.muted ? 0 : video.volume; icons(); Store.set('volume', video.volume); });
 video.volume = CFG.rememberVolume ? Store.get('volume', 1) : 1;
 const togglePlay = () => { if (video.srcObject || video.currentSrc) (video.paused ? video.play().catch(() => {}) : video.pause()); };
-const step = () => Number(CFG.seekStep) || 10;
+const step = (d) => (d < 0 && Number(CFG.seekBack)) || Number(CFG.seekStep) || 10; /* 3.13 back step */
 const seekBy = (s) => { if (window.MkLiveDvr && MkLiveDvr.seek(s)) { wakeHud(); return; } if (isFinite(pDur())) { pSeek(pNow() + s); wakeHud(); } };
 $('#pPlay').onclick = togglePlay; $('#pmPlay').onclick = togglePlay;
-$('#pBack').onclick = () => seekBy(-step()); $('#pFwd').onclick = () => seekBy(step());
-$('#pmBack').onclick = () => { seekBy(-step()); seekFx(-1); }; $('#pmFwd').onclick = () => { seekBy(step()); seekFx(1); };
+$('#pBack').onclick = () => seekBy(-step(-1)); $('#pFwd').onclick = () => seekBy(step());
+$('#pmBack').onclick = () => { seekBy(-step(-1)); seekFx(-1); }; $('#pmFwd').onclick = () => { seekBy(step()); seekFx(1); };
 /* Picture: aspect ratio (VLC-style forced ratios) and zoom */
 const ASPECTS = [['fit', 'Fit'], ['crop', 'Crop bars'], ['fill', 'Fill'], ['stretch', 'Stretch'], ['16:9', '16:9'], ['4:3', '4:3'], ['21:9', '21:9']];
 P.aspect = 'fit'; P.zoom = 1;
@@ -1573,7 +1573,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 })();
 function seekFx(dir) {
   const fx = $('#seekFx'); fx.hidden = false; fx.className = `seek-fx ${dir < 0 ? 'l' : 'r'}`; void fx.offsetWidth; fx.style.animation = 'none'; void fx.offsetWidth; fx.style.animation = '';
-  fx.innerHTML = `<i data-lucide="${dir < 0 ? 'rewind' : 'fast-forward'}"></i>${dir < 0 ? '−' : '+'}${step()}s`; icons();
+  fx.innerHTML = `<i data-lucide="${dir < 0 ? 'rewind' : 'fast-forward'}"></i>${dir < 0 ? '−' : '+'}${step(dir)}s`; icons();
   clearTimeout(P.fxT); P.fxT = setTimeout(() => { fx.hidden = true; }, 650);
 }
 /* Mouse: click plays or pauses, double-click goes fullscreen.
@@ -1588,7 +1588,7 @@ function seekFx(dir) {
     if (!$('#subMenu').hidden || !$('#optMenu').hidden) { $('#subMenu').hidden = true; $('#optMenu').hidden = true; wakeHud(); return; }
     if (!touch) { if (e.target === video) togglePlay(); return; }
     const r = $('#player').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, zone = x < 1 / 3 ? -1 : x > 2 / 3 ? 1 : 0, now = performance.now();
-    if (zone && zone === lastZone && now - lastTap < 350) { clearTimeout(tapT); lastTap = now; seekBy(zone * step()); seekFx(zone); return; }
+    if (zone && zone === lastZone && now - lastTap < 350) { clearTimeout(tapT); lastTap = now; seekBy(zone * step(zone)); seekFx(zone); return; }
     lastTap = now; lastZone = zone; clearTimeout(tapT);
     tapT = setTimeout(() => { if (wasIdle) wakeHud(); else hud.classList.add('idle'); }, zone ? 280 : 0);
   });
@@ -1619,6 +1619,7 @@ $('#pFull').onclick = toggleFull;
     const d = pDur(), t = p * d, delta = t - pNow();
     $('#sTip').style.left = `${clamp(p * 100, 4, 96)}%`;
     $('#sTip').textContent = !isFinite(d) ? 'LIVE' : drag && Math.abs(delta) >= 1 ? `${fmtTime(t)}  ${delta < 0 ? '−' : '+'}${fmtTime(Math.abs(delta))}` : fmtTime(t);
+    if (window.MkChapTip && isFinite(d)) MkChapTip(t, $('#sTip')); /* 3.13.5 chapter names */
   };
   const show = (p) => { MkSeekPaint.cur(p); tip(p); };
   seek.addEventListener('pointerdown', (e) => {
@@ -2553,7 +2554,7 @@ function handleKey(e) {
     if (k === 'Enter' && !onCtl && !Skip.visible()) { e.preventDefault(); if (a && a !== document.body) a.blur(); togglePlay(); wakeHud(); return; }
   }
   if (playerOpen && !drawer) {
-    const map = { ' ': togglePlay, k: togglePlay, j: () => seekBy(-step()), l: () => seekBy(step()), ArrowLeft: () => seekBy(-HoldSeek.step(e)), ArrowRight: () => seekBy(HoldSeek.step(e)), g: () => setSubDelay(P.subDelay - .25), h: () => setSubDelay(P.subDelay + .25), v: cycleSub, b: cycleAudio, '[': () => nudgeSpeed(-.25), ']': () => nudgeSpeed(.25), '=': () => nudgeSpeed(0), o: () => $('#pOpts').click(), ArrowUp: () => { video.volume = clamp(video.volume + .1, 0, 1); }, ArrowDown: () => { video.volume = clamp(video.volume - .1, 0, 1); }, f: toggleFull, m: () => { video.muted = !video.muted; }, n: playNext, s: () => openDrawer('src'), e: () => !$('#pEpsBtn').hidden && openDrawer('ep'), c: () => $('#pSubs').click(), a: () => DSP.toggle(), p: () => Party.openPanel(), Backspace: back };
+    const map = { ' ': togglePlay, k: togglePlay, j: () => seekBy(-step(-1)), l: () => seekBy(step()), ArrowLeft: () => seekBy(-HoldSeek.step(e)), ArrowRight: () => seekBy(HoldSeek.step(e)), g: () => setSubDelay(P.subDelay - .25), h: () => setSubDelay(P.subDelay + .25), v: cycleSub, b: cycleAudio, '[': () => nudgeSpeed(-.25), ']': () => nudgeSpeed(.25), '=': () => nudgeSpeed(0), o: () => $('#pOpts').click(), ArrowUp: () => { video.volume = clamp(video.volume + .1, 0, 1); }, ArrowDown: () => { video.volume = clamp(video.volume - .1, 0, 1); }, f: toggleFull, m: () => { video.muted = !video.muted; }, n: playNext, s: () => openDrawer('src'), e: () => !$('#pEpsBtn').hidden && openDrawer('ep'), c: () => $('#pSubs').click(), a: () => DSP.toggle(), p: () => Party.openPanel(), Backspace: back };
     // browser shortcuts (Ctrl, Cmd or Alt held) are left alone, and letters work with Caps Lock on
     const kk = k.length === 1 ? k.toLowerCase() : k, mod = e.ctrlKey || e.metaKey || e.altKey;
     if (!mod && map[kk] && !(k === ' ' && e.target.tagName === 'BUTTON' && e.target !== document.body)) { e.preventDefault(); map[kk](); wakeHud(); return; }

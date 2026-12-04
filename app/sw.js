@@ -7,7 +7,7 @@
    CDN libraries with an exact version in the URL, and font files, are kept for good. Font stylesheets, interface
    languages and the app's own artwork and data files are served from the cache and refreshed in the background.
    Addons, streams, debrid, accounts and everything else always go straight to the network and are never stored. */
-const VERSION = 'mkc-3.12.3';
+const VERSION = 'mkc-3.14.2';
 const PINNED = /^https:\/\/(?:(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)\/\S*?(?:@|\/)\d+\.\d+\.\d+(?:\/|$)|fonts\.gstatic\.com\/)/;
 const REFRESHED = /^https:\/\/fonts\.googleapis\.com\//;
 const LOCAL = /\/(?:engine\/mkv-engine\.js|captions\/auto-captions\.js|addons\/directory\.json|i18n\/[a-z]{2}\.json|kids\/ages\.json|universes(?:-home)?\.json|browse-home\.json|browse\/[\w-]+\.json|networks\.json|(?:net|net\/ch|rate|anime)\/[\w-]+\.(?:svg|webp|png)|manifest\.webmanifest|remote\.webmanifest|icon-[\w-]+\.png|apple-touch-icon\.png)$/;
@@ -42,7 +42,23 @@ async function keep(c, page, res, v) {
   const headers = new Headers(res.headers); headers.delete('content-encoding'); headers.delete('content-length');
   await c.put(page, new Response(body, { status: 200, headers }));
   await c.put(META + page, new Response(JSON.stringify({ v: ver, at: Date.now(), nov: noVersion }), { headers: { 'content-type': 'application/json' } }));
+  await keepLazy(c, body);
   return ver;
+}
+/* 3.12.1 split start: the parts of the page loaded after Home (lz/<name>.<hash>.js, tools/lazy-split.mjs) are stored with
+   the page, so it still opens offline. Names carry a content hash, so a stored file never goes stale; files the new
+   page no longer names are dropped. */
+const LAZY = /\/lz\/[\w.-]+\.[0-9a-f]{10}\.js$/;
+// a missing file comes back as the app page (status 200) on Cloudflare Pages: never store that as a script
+const JS = (r) => /javascript/i.test(r.headers.get('content-type') || '');
+async function keepLazy(c, body) {
+  try {
+    const names = [...new Set((body.match(/lz\/[\w.-]+\.[0-9a-f]{10}\.js/g) || []))];
+    const want = new Set(names.map((n) => new URL(n, self.registration.scope).href));
+    const have = await c.keys();
+    await Promise.allSettled(have.filter((r) => LAZY.test(new URL(r.url).pathname) && !want.has(r.url)).map((r) => c.delete(r)));
+    await Promise.allSettled([...want].map(async (u) => { if (await c.match(u)) return; const r = await fetch(u); if (r.ok && JS(r)) await c.put(u, r); }));
+  } catch (e) { /* the files are fetched when first needed instead */ }
 }
 /* Background check: fetch the page again only when version.json names another version than the stored copy */
 function check(page, force) {
@@ -120,6 +136,17 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate' && url.origin === location.origin) {
     const page = pageFor(url.pathname);
     if (page) e.respondWith(serve(page, e));
+    return;
+  }
+  // split start files: named by content, the stored copy is always right
+  if (url.origin === location.origin && LAZY.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(VERSION), hit = await c.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      const r = await fetch(req);
+      if (r.ok && JS(r) && !url.search) c.put(req, r.clone()).catch(() => {});
+      return r;
+    })());
     return;
   }
   // exact-version CDN files and font files never change: the stored copy is used without asking again

@@ -1159,7 +1159,7 @@ body.touch-ui .ep.spoil .th img,body.touch-ui .un-th.spoil img{filter:brightness
 .py-reacts button{width:40px;height:40px;border-radius:calc(var(--r-m) * 1.2);font-size:calc(20px * var(--ts,1));background:rgba(var(--kffffff-c,255,255,255),.05);border:1px solid var(--line-soft)}
 .py-reacts button:active{transform:scale(.92)}
 .py-chat{min-height:120px;max-height:34vh;overflow-y:auto;display:grid;gap:6px;align-content:start;padding:8px;border-radius:var(--r-m);background:var(--n050505,#050505);border:1px solid var(--line-soft)}
-.py-chat p{margin:0;font-size:calc(13px * var(--ts,1));line-height:1.4}.py-chat p b{margin-right:6px;font-weight:600}.py-chat p.me b{color:var(--gold)}
+.py-chat p{margin:0;font-size:calc(13px * var(--ts,1));line-height:1.4;word-break:break-word;overflow-wrap:anywhere;min-width:0}.py-chat p b{margin-right:6px;font-weight:600}.py-chat p.me b{color:var(--gold)}
 .py-chat .py-sys{color:var(--dim);font-size:calc(12px * var(--ts,1))}
 .py-say{display:flex;gap:6px}.py-say .inp{flex:1}
 .reacts{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}

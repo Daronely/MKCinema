@@ -1,7 +1,7 @@
 
 'use strict';
 /* ---------------- 2.62 Top 10 you can filter ----------------
-   Owner (2026-11-08): the Top 10 should stand out more and offer other Top 10s: where, which category, which network.
+   the owner (2026-11-08): the Top 10 should stand out more and offer other Top 10s: where, which category, which network.
    Pressing Series (or Films) should open a home of its own with that Top 10 and the same filters, years should be a
    filter everywhere, and Peak Cinema belongs near the top with a real invitation.
    - Where: Worldwide (Cinemeta's popularity, as before) or a country. A country lists what is popular on the

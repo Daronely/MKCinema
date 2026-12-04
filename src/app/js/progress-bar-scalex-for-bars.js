@@ -65,7 +65,7 @@
     const jump = (t) => { const d = pDur(); if (!isFinite(d) || !(d > 0)) return; pSeek(Math.min(Math.max(0, t), Math.max(0, d - 1))); wakeHud(); MkSeekPaint.aria(true); };
     seek.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const st = step(), map = { ArrowLeft: -st, ArrowDown: -st, ArrowRight: st, ArrowUp: st, PageDown: -60, PageUp: 60 };
+      const st = step(), sb = step(-1), map = { ArrowLeft: -sb, ArrowDown: -sb, ArrowRight: st, ArrowUp: st, PageDown: -60, PageUp: 60 };
       let t = null;
       if (e.key in map) t = pNow() + map[e.key];
       else if (e.key === 'Home') t = 0;

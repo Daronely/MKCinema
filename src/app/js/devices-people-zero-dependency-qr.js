@@ -336,7 +336,7 @@ const Remote = {
       case 'search': this.typeIn(); break;
       case 'menu': if (playing) $('#pOpts').click(); break;
       case 'playpause': if (playing) { togglePlay(); wakeHud(); } else if (!$('#trailer').hidden) this.press(' '); break;
-      case 'rew': case 'ff': if (playing) { seekBy(k === 'ff' ? step() : -step()); seekFx(k === 'ff' ? 1 : -1); } break;
+      case 'rew': case 'ff': if (playing) { seekBy(k === 'ff' ? step() : -step(-1)); seekFx(k === 'ff' ? 1 : -1); } break;
       case 'volup': case 'voldown': this.cmd(k); break;
       default: break;
     }
@@ -397,7 +397,7 @@ const Remote = {
     const cur = () => (P.ducking ? Duck.base : video.volume);
     switch (c) {
       case 'toggle': togglePlay(); break;
-      case 'back': seekBy(-step()); seekFx(-1); break;
+      case 'back': seekBy(-step(-1)); seekFx(-1); break;
       case 'fwd': seekBy(step()); seekFx(1); break;
       case 'seek': { const t = Number(v), d = pDur(); if (isFinite(t) && isFinite(d)) { pSeek(clamp(t, 0, Math.max(0, d - 1))); seekFx(t >= pNow() ? 1 : -1); } break; }
       case 'vol': setVol(Number(v) / 100); break;
@@ -726,6 +726,15 @@ const Party = {
   code: '', me: { id: rid(), name: '' }, bus: null, peers: new Map(), hostId: '', chat: [], applying: false, mic: null, speaking: new Set(), offsets: new Map(), hbT: 0, pingT: 0, vadT: 0, rateT: 0, actx: null,
   name() { return CFG.partyName || (Account.user ? Account.name().split('@')[0] : '') || `Guest ${this.me.id.slice(0, 4).toUpperCase()}`; },
   isHost() { return this.hostId === this.me.id; },
+  /* 3.12.1 party rejoin: realHost = the host this screen was given (creator, hand-over or the room's answer), elected = the
+     current host was picked here because that host went quiet. prOn() false = mkc:prOff rollback */
+  realHost: '', elected: false, reAt: null,
+  prOn() { try { return localStorage.getItem('mkc:prOff') !== '1'; } catch (e) { return true; } },
+  reHello(from) {
+    if (!this.bus || !this.prOn()) return; this.reAt = this.reAt || new Map();
+    const now = Date.now(); if (now - (this.reAt.get(from) || 0) < 4000) return; this.reAt.set(from, now);
+    this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost(), _to: from });
+  },
   // 2.78: someone without an account joined from a link (shown as Guest, never made the host)
   guestFlag() { return typeof Account !== 'undefined' && !Account.user ? 1 : 0; },
   openPanel() {
@@ -736,7 +745,7 @@ const Party = {
   async join(code, creating) {
     code = String(code || '').trim().toUpperCase(); if (code.length !== 6) { toast('Party codes have 6 characters', 'err'); return; }
     if (this.code) this.leave(true);
-    this.code = code; this.hostId = creating ? this.me.id : ''; this.chat = []; this.peers.clear(); this.offsets.clear();
+    this.code = code; this.hostId = creating ? this.me.id : ''; this.realHost = this.hostId; this.elected = false; this.chat = []; this.peers.clear(); this.offsets.clear();
     this.bus = new Bus(`party-${code}`, (m) => this.onMsg(m), this.me.id);
     this.render(); this.pill();
     const ok = await this.bus.connect();
@@ -774,6 +783,8 @@ const Party = {
     const from = m._from; if (!from || from === this.me.id) return;
     if (typeof PartyPlus !== 'undefined' && PartyPlus.drop(m, from)) return;
     const seen = this.peers.get(from); if (seen) seen.seen = Date.now();
+    // someone still in the room that this screen dropped (quiet for 20 s): say hello so both list each other again
+    else if (!/^(hello|bye|deny|kick|pinNeed|admit|lock)$/.test(m.t)) this.reHello(from);
     switch (m.t) {
       case 'hello': {
         if (typeof PartyGuest !== 'undefined' && PartyGuest.gate(m, from)) break;
@@ -781,7 +792,9 @@ const Party = {
         m.name = String(m.name || 'Guest').slice(0, 40);
         this.peerFor(from, m.name).seen = Date.now();
         // the room's creator is its host; a claim counts only while no host is here, so nobody can take over
-        if (m.host && from !== this.hostId && !this.isHost() && !(this.hostId && this.peers.has(this.hostId))) { this.hostId = from; this.render(); }
+        if (m.host && from !== this.hostId && !this.isHost() && !(this.hostId && this.peers.has(this.hostId))) { this.hostId = from; this.realHost = from; this.elected = false; this.render(); }
+        // the host this screen lost is back: the stand-in picked meanwhile (maybe this screen) hands back
+        else if (m.host && from !== this.hostId && this.elected && from === this.realHost && this.prOn()) { const was = this.isHost(); this.hostId = from; this.elected = false; this.sysLine(`${m.name} is the host now`); this.render(); try { Health.add('note:party_rejoin', 5); } catch (e) { /* counts off */ } if (was) video.playbackRate = CFG.speed || 1; }
         if (!m.reply) this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), reply: true, host: this.isHost(), _to: from });
         if (this.isHost() && P.ctx) setTimeout(() => this.broadcastState('welcome'), 600);
         this.sysLine(`${m.name} joined`); break;
@@ -790,7 +803,7 @@ const Party = {
       case 'bye': { const n = (this.peers.get(from) || {}).name; this.dropPeer(from); this.sysLine(`${n || 'Someone'} left`); this.electHost(); break; }
       // playback follows the host only, with sane values: members (or anyone who knows the code) can't drive the room
       case 'state': if (from === this.hostId && this.stateOk(m)) { if (typeof PartyLine !== 'undefined') PartyLine.lastSt = m; this.applyState(m); } break;
-      case 'host': if (from === this.hostId && typeof m.to === 'string' && (m.to === this.me.id || this.peers.has(m.to))) { this.hostId = m.to; this.sysLine(m.to === this.me.id ? 'You are the host now' : `${(this.peers.get(m.to) || {}).name || 'Someone'} is the host now`); this.render(); if (this.isHost() && P.ctx) this.broadcastState('host'); } break;
+      case 'host': if (from === this.hostId && typeof m.to === 'string' && (m.to === this.me.id || this.peers.has(m.to))) { this.hostId = m.to; this.realHost = m.to; this.elected = false; this.sysLine(m.to === this.me.id ? 'You are the host now' : `${(this.peers.get(m.to) || {}).name || 'Someone'} is the host now`); this.render(); if (this.isHost() && P.ctx) this.broadcastState('host'); } break;
       case 'chat': { const nm = (this.peers.get(from) || {}).name || String(m.name || 'Guest').slice(0, 40); this.chat.push({ name: nm, text: String(m.text).slice(0, 400), at: Date.now() }); if (typeof PartyPlus !== 'undefined') PartyPlus.alert(`${nm}: ${String(m.text).slice(0, 120)}`); this.renderChat(); if (!$('#player').hidden && !$('#partyDrawer').classList.contains('open')) toast(`${nm}: ${String(m.text).slice(0, 80)}`, 'info', 3000); break; }
       case 'react': this.float(m.e); break;
       case 'goto': if (from === this.hostId && typeof m.id === 'string' && /^[\w:.-]{2,120}$/.test(m.id) && /^(movie|series)$/.test(m.type)) {
@@ -909,7 +922,10 @@ const Party = {
   mediaChanged() {
     // a new title or episode starts its own dialogue line-up (reference subtitles, map and nudge)
     if (typeof PartyLine !== 'undefined' && P.ctx) { const k = `${P.ctx.meta.id}|${P.ctx.video ? P.ctx.video.id : ''}`; if (k !== PartyLine.vkey) { PartyLine.vkey = k; PartyLine.ref = ''; PartyLine.map = null; PartyLine.mapFor = ''; if (!this.applying) PartyLine.manual = 0; } }
-    if (this.code && !this.applying && this.isHost()) setTimeout(() => this.broadcastState('media'), 800);
+    // the same title or episode reloaded here (another audio language, copy or quality) is not news: its 'media' line
+    // went out at 0:00 before the reload reached its place, and every guest jumped to the start and back
+    const mk = P.ctx ? `${P.ctx.meta.id}|${P.ctx.video ? P.ctx.video.id : ''}` : '', same = this.prOn() && !!mk && mk === this.mediaKey; this.mediaKey = mk;
+    if (this.code && !this.applying && this.isHost() && !same) setTimeout(() => this.broadcastState('media'), 800);
   },
   local(ev) {
     if (!this.code || this.applying || !P.ctx || Rescue.active && ev === 'seeked') return;

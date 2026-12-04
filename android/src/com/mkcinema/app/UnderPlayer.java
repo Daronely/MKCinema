@@ -64,10 +64,16 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     String hwdec() { return tv && !picSubs ? "mediacodec" : "mediacodec-copy"; }
     void output(MPVLib x) {
         try {
-            if (hasSurface) x.setPropertyString("vo", "null");
-            x.setPropertyString("hwdec", hwdec());
-            if (hasSurface) x.setPropertyString("vo", vo());
-        } catch (Throwable e) { note("picture output switch failed: " + e.getMessage()); }
+            note("output: vo null"); x.setPropertyString("vo", "null");
+            note("output: hwdec " + hwdec()); x.setPropertyString("hwdec", hwdec());
+        } catch (Throwable e) { note("picture output switch failed: " + e.getMessage()); return; }
+        // the TV's decoder has drawn on this surface, so the new picture output gets a fresh one: the surface view goes
+        // away for a frame and comes back, and surfaceCreated hands mpv the new surface with vo() (as after Home)
+        h.post(() -> {
+            if (sv == null || !shown) return;
+            note("output: new surface"); sv.setVisibility(View.GONE);
+            h.postDelayed(() -> { if (sv != null && shown) { sv.setVisibility(View.VISIBLE); fit(); } }, 32);
+        });
     }
 
     static final String[] WATCHED = { "time-pos", "duration", "pause", "paused-for-cache", "seeking", "eof-reached", "idle-active",
@@ -530,6 +536,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             x.attachSurface(hd.getSurface());
             android.graphics.Rect r = hd.getSurfaceFrame(); if (r.width() > 0) x.setPropertyString("android-surface-size", r.width() + "x" + r.height());
             x.setOptionString("force-window", "yes"); x.setPropertyString("vo", vo());
+            if (picSubs || tv) note("output: surface up, vo " + vo() + " hwdec " + prop("hwdec"));
         } catch (Throwable ignored) { }
         hasSurface = true; // 1.19.1: only now, so a film opening meanwhile waits until the picture can really go somewhere
         wake();

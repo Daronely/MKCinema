@@ -72,7 +72,7 @@ try { WebCap.probe(); } catch (e) { /* stays 1080p first */ }
         if (!Array.isArray(out) || !WebCap.on() || (WebCap.cap && WebCap.cap.hevc) || CFG.maxQuality === '1080' || CFG.maxQuality === '720') return out;
         const i = out.findIndex((r) => r && r.key === 'maxQuality');
         if (i < 0) return out;
-        const note = { html: () => '<div class="set-row mk-webcap-note"><div><small>In the MKCinema player, Smart Play starts with 1080p, because most 4K files won’t play in a browser. 4K is used when it is the only choice. VLC and the TV player use your full setting.</small></div></div>' };
+        const note = { html: () => '<div class="set-row mk-webcap-note"><div><small>In the MKCinema player, Smart Play starts with 1080p, because most 4K files won’t play in a browser. 4K is used when it is the only choice. The TV player uses your full setting.</small></div></div>' };
         return [...out.slice(0, i + 1), note, ...out.slice(i + 1)];
       };
     }

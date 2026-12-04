@@ -320,7 +320,7 @@ const Diagnostic = {
     return `${old ? `<p class="sub">Last run ${esc(new Date(r.at).toLocaleString(appLocale()))}.</p>` : ''}
       <div class="dg-grid">${rows.map(([a, v]) => `<div><span>${esc(a)}</span><b class="${/^no|not smooth/.test(v) ? 'dg-no' : ''}">${esc(v)}</b></div>`).join('')}</div>
       ${slow.length ? `<p class="dg-warn"><b>Slow or unreachable addons:</b> ${slow.map((a) => esc(`${a.name}${a.ms ? ` (${(a.ms / 1000).toFixed(1)} s)` : ''}`)).join(', ')}. They slow down every source list; consider removing them in Addons.</p>` : ''}
-      ${c.hevc && !c.hevc.ok && !IS_TV ? `<p class="dg-warn">This ${TOUCH_UI ? 'device' : 'browser'} cannot decode HEVC (x265). Those sources play in VLC (Settings › Playback › Play streams in), or turn on Only sources that play here to hide them.</p>` : ''}
+      ${c.hevc && !c.hevc.ok && !IS_TV ? `<p class="dg-warn">This ${TOUCH_UI ? 'device' : 'browser'} cannot decode HEVC (x265). Turn on Only sources that play here to hide those sources.</p>` : ''}
       ${old ? '' : rec.length ? `<h4 class="dg-h">Suggested for this ${IS_TV ? 'TV' : 'device'}</h4><div class="dg-rec">${rec.map((x, i) => `<button type="button" class="dg-opt on" data-nav data-rec="${i}" role="switch" aria-checked="true"><i class="dg-box"></i><span><b>${esc(x.label)}</b><small>${esc(x.why)}</small></span></button>`).join('')}</div>
         <div class="actions"><button class="btn btn-prime" type="button" data-nav id="dgApply"><i data-lucide="check"></i>Apply to this ${IS_TV ? 'TV' : 'device'}</button></div>` : '<p class="dg-ok"><i data-lucide="check-circle-2"></i>Your settings already suit this device.</p>'}`;
   },
@@ -976,7 +976,7 @@ const MkvSubs = {
     const f = this.file, t = s._mkv; if (!f || !t) return;
     this.stop(); const ctl = this.ctl = new AbortController();
     const list = f.cues.filter((c) => c.track === t.num);
-    if (!list.length) { toast('This file has no subtitle index, so its subtitles can only be read by VLC or mpv. Try a downloaded subtitle instead.', 'err', 7000, 'mkvsub'); P.curSub = -1; renderSubMenu(); return; }
+    if (!list.length) { toast('This file has no subtitle index, so its own subtitles can’t be read here. Try a downloaded subtitle instead.', 'err', 7000, 'mkvsub'); P.curSub = -1; renderSubMenu(); return; }
     t.lines = t.lines || new Map();
     let tt = null, push;
     if (t.ass && AssR.enabled()) {

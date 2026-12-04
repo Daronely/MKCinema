@@ -1,0 +1,7 @@
+
+/* 3.12.2 settled art: a title page picture or title logo whose framing / colour treatment is not known yet stays
+   unseen until it is (short cap), then fades in once, already right. Nothing is re-framed or re-coloured on screen. */
+html.mk-as #detailPanel .d-hero>img.bg.mk-as-wait,html.mk-as .hero-logo.mk-as-wait{opacity:0!important}
+html.mk-as #heroLogoWrap>.hero-logo{transition:opacity .35s ease-out}
+/* a logo drawn in a dim colour (navy, dark grey, deep green) on a dark picture: same colour, lifted so it reads */
+.hero-logo.logo-dim,.pk-det-logo.logo-dim,#pLoadArt img.logo-dim{filter:brightness(1.75) drop-shadow(0 4px 18px rgba(var(--k000000-c,0,0,0),.65))!important}

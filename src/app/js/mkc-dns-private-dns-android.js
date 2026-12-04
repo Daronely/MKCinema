@@ -53,14 +53,20 @@ const MkDns = {
       html: 'This computer’s app starts using your choice after a restart. It takes a few seconds.', yes: 'Restart now', no: 'Later', timeout: 30000 });
     if (ok) { try { await MKDesktop.dns.restart(); } catch (e) { toast('Close and open MKCinema to use Private DNS.', 'info', 5000); } }
   },
-  async check() {
+  async check(btn) {
     const st = this.st || {};
-    toast('Checking Private DNS…', 'info', 2000, 'dnscheck');
+    if (btn && btn.disabled) return; if (btn) btn.disabled = true;
+    toast('Checking Private DNS…', 'info', 9000, 'dnscheck');
+    // 3.10.5: the Android check holds the page until the DNS service answers, so let the message paint first
+    await new Promise((z) => requestAnimationFrame(() => setTimeout(z, 60)));
     let r = {};
-    try { r = this.droid() ? JSON.parse(MKAndroid.dnsTest('') || '{}') : await MKDesktop.dns.test(); } catch (e) { r = {}; }
-    const n = r.name || this.name(st);
-    if (r.ok) toast(`Private DNS works: ${n} answered in ${Math.max(1, Math.round(r.ms || 0))} ms`, 'ok', 4200, 'dnscheck');
-    else toast(`Couldn’t reach ${n}. MKCinema uses your network’s DNS until it can.`, 'err', 5200, 'dnscheck');
+    try {
+      try { r = this.droid() ? JSON.parse(MKAndroid.dnsTest('') || '{}') : await MKDesktop.dns.test(); } catch (e) { r = {}; }
+      const n = r.name || this.name(st);
+      if (r.ok) toast(`Private DNS works: ${n} answered in ${Math.max(1, Math.round(r.ms || 0))} ms`, 'ok', 4200, 'dnscheck');
+      else toast(`Couldn’t reach ${n}. MKCinema uses your network’s DNS until it can.`, 'err', 5200, 'dnscheck');
+      if (!r.ok) try { Health.add('note:dns_check_fail', 5); } catch (x) { /* no counts */ } // 3.10.5: a failing check was invisible
+    } finally { if (btn) btn.disabled = false; }
   },
   rows() {
     if (!this.can()) return [];
@@ -70,7 +76,7 @@ const MkDns = {
     const r = [{ key: 'privDns', label: 'Private DNS', help: 'The app and its player look up addons, services and video hosts over an encrypted connection (DNS over HTTPS) instead of your internet provider’s DNS. Your provider can’t read or change those lookups, and it helps when its DNS is slow or can’t find a service. If the service can’t be reached, your network’s DNS is used, so nothing stops. It is not a VPN.',
         type: 'select', options: [['off', 'Off (your network’s DNS)'], ['cloudflare', 'Cloudflare'], ['quad9', 'Quad9'], ['google', 'Google'], ['custom', 'Your own address']], get: () => mode, set: (v) => this.pick(v) }];
     if (mode === 'custom') r.push({ key: 'privDnsUrl', label: 'DNS-over-HTTPS address', help: 'The address your DNS service gives for DNS over HTTPS, such as https://dns.example/dns-query', type: 'text', get: () => s.url || '', set: (v) => { if (v) this.save({ mode: 'custom', url: v }); } });
-    if (mode !== 'off' && (mode !== 'custom' || s.url)) r.push({ key: 'privDnsCheck', label: 'Check Private DNS', help: 'Asks the DNS service for one address and says how long it took.', type: 'button', text: 'Check', icon: 'shield-check', run: () => this.check() });
+    if (mode !== 'off' && (mode !== 'custom' || s.url)) r.push({ key: 'privDnsCheck', label: 'Check Private DNS', help: 'Asks the DNS service for one address and says how long it took.', type: 'button', text: 'Check', icon: 'shield-check', run: (b) => this.check(b) });
     if (this.desk() && s.restart) r.push({ key: 'privDnsRestart', label: 'Restart to apply', help: 'MKCinema on this computer starts using your choice after a restart.', type: 'button', text: 'Restart now', icon: 'rotate-ccw', run: () => this.offerRestart() });
     return r;
   },

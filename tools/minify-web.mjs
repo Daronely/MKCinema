@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-/* MKCinema deploy-time minifier.
+/* MKCinema deploy-time minifier (audit OPT-02 / OPT-19).
    Minifies the inline <script> and <style> blocks of index.html and remote.html IN PLACE, in a DEPLOY COPY of the web
-   folder. Never run it on app/ itself: the repository keeps the readable source.
+   folder. Never run it on /mnt/project-files/mkcinema: the patch scripts need the readable source.
 
-     cp -r app /tmp/web && node tools/minify-web.mjs /tmp/web [--dry-run]
-
-   CI (.github/workflows/web.yml) runs it on every change to app/ and smoke-tests the minified build.
+     node /mnt/project-files/tools/minify-web.mjs <deploy-copy-folder> [--dry-run]
 
    - esbuild (pinned 0.24.0) is installed once into a scratch folder (os.tmpdir()/mkc-minify-esbuild-0.24.0) with npm.
    - Whitespace, syntax and local-name minification only. Top-level names are kept, because the classic scripts share
-     globals with each other, with inline onclick/onload attributes and with plugins. No syntax is lowered (no target).
+     globals with each other, with inline onclick/onload attributes and with plugins.
+   - Scripts are lowered to JS_TARGET (chrome69: 2018-2020 Samsung/LG TVs and old Fire TV WebViews). Without a target
+     esbuild writes esnext and its minifier turns `a != null ? a : b` into `a ?? b`, so one minified block stopped
+     every engine before Chromium 80 (3.11.1-3.12.0). Override with MKC_JS_TARGET=esnext only to compare sizes.
    - Licence comments are kept ("/*!" comments, @license, @preserve, and comments that name a licence or copyright).
    - Any parse error, or a minified block that would end the <script> early, aborts with exit code 1 and writes nothing.
    - A file that is already minified is left alone (the script is safe to run twice).
@@ -22,13 +23,14 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const ESBUILD = '0.24.0';
+const JS_TARGET = process.env.MKC_JS_TARGET || 'chrome69';
 const MARK = '<!-- minified by tools/minify-web.mjs -->';
 const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
 const dir = args.find((a) => !a.startsWith('--'));
 if (!dir) { console.error('usage: node minify-web.mjs <deploy-copy-folder> [--dry-run]'); process.exit(2); }
 const root = path.resolve(dir);
-if (/\/mnt\/project-files\/mkcinema\/?$/.test(root) || fs.existsSync(path.join(root, '..', '.git'))) { console.error('refusing to minify the source folder; pass a deploy copy'); process.exit(2); }
+if (/\/mnt\/project-files\/mkcinema\/?$/.test(root)) { console.error('refusing to minify the shared source folder; pass a deploy copy'); process.exit(2); }
 
 function loadEsbuild() {
   const home = path.join(os.tmpdir(), `mkc-minify-esbuild-${ESBUILD}`);
@@ -56,22 +58,44 @@ const keepStubs = (code) => {
 };
 const looksMinified = (code) => { const lines = code.split('\n'); return code.length > 2000 && lines.length < code.length / 2000; };
 
+/* Style hoisting (2.73.3, TV speed): the page has ~100 <style> blocks spread through <body>. Each one that arrives after
+   content exists makes the browser re-style the content already built, which on a TV box cost about a third of the
+   start-up style work. Every top-level <style> after <body> is moved, in the same order, to just after the <body> tag.
+   Cascade order between stylesheets is unchanged (all of them already came after <head>), and nothing is built yet when
+   they are added. <style> inside <template>/<noscript> is left alone (it must not become active). */
+/* 3.11 fix: the open/close counts used to include text inside <script> blocks and comments, so one script string with an
+   unbalanced "<svg" or "<template" made every later <style> look inert and stay where it was (37 blocks on 3.10.4).
+   Now only real tags count: script/style contents and comments are skipped. */
+function inertMap(html) {
+  const tok = /<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<(\/?)(template|noscript|textarea|svg)\b[^>]*?(\/?)>/gi;
+  const depth = { template: 0, noscript: 0, textarea: 0, svg: 0 }, marks = []; let m, was = false;
+  while ((m = tok.exec(html))) {
+    if (!m[3]) continue;
+    const t = m[3].toLowerCase();
+    if (m[2]) depth[t] = Math.max(0, depth[t] - 1); else if (!m[4]) depth[t]++;
+    const now = depth.template > 0 || depth.noscript > 0 || depth.textarea > 0 || depth.svg > 0;
+    if (now !== was) { marks.push([m[2] ? m.index : tok.lastIndex, now]); was = now; }
+  }
+  return (i) => { let v = false; for (const [at, st] of marks) { if (at > i) break; v = st; } return v; };
+}
 function minifyHtml(name, html) {
-  let out = '', pos = 0, js = [0, 0], css = [0, 0], blocks = 0, skipped = 0;
+  let out = '', pos = 0, js = [0, 0], css = [0, 0], blocks = 0, skipped = 0, hoisted = []; const inertAt = inertMap(html);
+  const bodyTag = /<body\b[^>]*>/i.exec(html), bodyAt = bodyTag ? bodyTag.index + bodyTag[0].length : -1;
   const open = /<(script|style)\b([^>]*)>/gi;
   for (;;) {
     open.lastIndex = pos; const m = open.exec(html); if (!m) break;
     const tag = m[1].toLowerCase(), bodyStart = m.index + m[0].length;
     const end = html.toLowerCase().indexOf(`</${tag}`, bodyStart); if (end < 0) throw new Error(`${name}: <${tag}> at ${m.index} is never closed`);
     const body = html.slice(bodyStart, end);
-    out += html.slice(pos, bodyStart);
+    const hoist = tag === 'style' && bodyAt > 0 && m.index > bodyAt && !inertAt(m.index);
+    if (hoist) out += html.slice(pos, m.index); else out += html.slice(pos, bodyStart);
     let res = body;
     const line = html.slice(0, m.index).split('\n').length;
     if (body.trim() && !(tag === 'script' && (/\bsrc\s*=/i.test(m[2]) || !isJs(m[2])))) {
       if (looksMinified(body)) skipped++;
       else {
         try {
-          const r = esbuild.transformSync(tag === 'script' ? keepStubs(keepLegal(body)) : keepLegal(body), { loader: tag === 'script' ? 'js' : 'css', minify: true, legalComments: 'inline', charset: 'utf8', logLevel: 'silent', ...(tag === 'script' && /type\s*=\s*["']?module/i.test(m[2]) ? { format: 'esm' } : {}) });
+          const r = esbuild.transformSync(tag === 'script' ? keepStubs(keepLegal(body)) : keepLegal(body), { loader: tag === 'script' ? 'js' : 'css', ...(tag === 'script' ? { target: JS_TARGET } : {}), minify: true, legalComments: 'inline', charset: 'utf8', logLevel: 'silent', ...(tag === 'script' && /type\s*=\s*["']?module/i.test(m[2]) ? { format: 'esm' } : {}) });
           res = r.code.replace(/\n$/, '');
         } catch (e) {
           const msg = (e.errors && e.errors[0]) ? `${e.errors[0].text} (block line ${e.errors[0].location && e.errors[0].location.line})` : e.message;
@@ -83,9 +107,11 @@ function minifyHtml(name, html) {
       }
       const acc = tag === 'script' ? js : css; acc[0] += Buffer.byteLength(body); acc[1] += Buffer.byteLength(res);
     }
-    out += res; pos = end;
+    if (hoist) { const close = html.indexOf('>', end) + 1; hoisted.push(m[0] + res + html.slice(end, close)); pos = close; }
+    else { out += res; pos = end; }
   }
   out += html.slice(pos);
+  if (hoisted.length) { const at = out.search(/<body\b[^>]*>/i); const e = out.indexOf('>', at) + 1; out = out.slice(0, e) + '\n' + hoisted.join('\n') + out.slice(e); console.log(`  ${name}: ${hoisted.length} <style> blocks moved to the start of <body>`); }
   return { out, js, css, blocks, skipped };
 }
 

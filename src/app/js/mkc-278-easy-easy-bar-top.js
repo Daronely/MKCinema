@@ -85,7 +85,7 @@
       if (it.party) h += `<button type="button" role="menuitem" data-nav class="ezb-big" data-mk="#openParty"><span class="ezb-ic">${ic('users')}</span><span><b>Start a watch party</b><small>Watch together, in sync</small></span><span class="ezb-go">${ic('chevron-right')}</span></button>`;
       it.tools.forEach((b) => { h += row(`#${b.id}`, iconOf(b), textOf(b)); });
       if (it.places.length) { h += '<hr><div class="ezb-lab">Explore</div>'; it.places.forEach((t) => { h += row(`view:${t.dataset.view}`, iconOf(t), textOf(t)); }); }
-      if (it.rails && it.wall && innerWidth > 760) {
+      if (it.rails && it.wall && innerWidth > 760 && !TOUCH_UI) { /*mk-311-home*/
         const wall = it.wall.classList.contains('on');
         h += `<hr><div class="ezb-lab">Home style</div><div class="ezb-seg" role="group" aria-label="Home style"><button type="button" data-nav data-mk="#vRails" aria-pressed="${!wall}">Rails</button><button type="button" data-nav data-mk="#vWall" aria-pressed="${wall}">IMAX</button></div>`;
       }
@@ -333,10 +333,10 @@
       const w = this.when(g), hit = this.channelFor(g), c1 = `#${g.away.color}`, c2 = `#${g.home.color}`;
       const live = g.state === 'in';
       return `<div class="lh-feat" style="--c1:${esc(c1)};--c2:${esc(c2)}">
-        <div class="lh-team"><span class="lh-logo-wrap">${this.logo(g.away, 'lh-logo')}</span><small>${esc(g.away.loc)}</small><b>${esc(g.away.name)}</b><em>${live ? esc(g.away.score) : esc(g.away.rec)}</em></div>
+        <div class="lh-team"><span class="lh-logo-wrap">${this.logo(g.away, 'lh-logo')}</span>${g.away.loc && !String(g.away.name || '').toLowerCase().startsWith(String(g.away.loc).toLowerCase()) ? `<small>${esc(g.away.loc)}</small>` : ''}<b>${esc(g.away.name)}</b><em>${live ? esc(g.away.score) : esc(g.away.rec)}</em></div>
         <div class="lh-mid"><span class="lh-league">${esc(g.short)}</span><span class="lh-k">${live ? '<i class="lh-dot"></i>Live now' : 'Starts in'}</span><b class="lh-count">${esc(w.big)}</b><span class="lh-when">${esc(w.small)}</span>
           <div class="lh-acts">${hit ? `<button type="button" class="btn btn-bolt lh-watch" data-nav data-lhwatch><i data-lucide="play"></i>Watch on ${esc(hit.net)}</button>` : g.nets.length ? `<span class="lh-on">Airs on ${esc(g.nets.slice(0, 3).join(', '))}</span>` : ''}</div></div>
-        <div class="lh-team"><span class="lh-logo-wrap">${this.logo(g.home, 'lh-logo')}</span><small>${esc(g.home.loc)}</small><b>${esc(g.home.name)}</b><em>${live ? esc(g.home.score) : esc(g.home.rec)}</em></div>
+        <div class="lh-team"><span class="lh-logo-wrap">${this.logo(g.home, 'lh-logo')}</span>${g.home.loc && !String(g.home.name || '').toLowerCase().startsWith(String(g.home.loc).toLowerCase()) ? `<small>${esc(g.home.loc)}</small>` : ''}<b>${esc(g.home.name)}</b><em>${live ? esc(g.home.score) : esc(g.home.rec)}</em></div>
         ${g.venue ? `<span class="lh-venue">${esc(g.venue)}</span>` : ''}</div>`;
     },
     row(g, i) {

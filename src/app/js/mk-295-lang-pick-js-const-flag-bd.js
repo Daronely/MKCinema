@@ -38,7 +38,7 @@ keyOn=document.documentElement.classList.contains("tv");pick(sel);
 requestAnimationFrame(()=>{el&&el.classList.add("on");const b=el&&el.querySelector(`.mlp-t[data-l="${sel}"]`);b&&mark(b)})}
 window.LangPick={open,close};
 // First open on this device, signed in or out: ask before anything else.
-function first(){try{if(ls(KEY))return;if(!window.__mkFresh){ls(KEY,"1");return}if(CFG.uiLang&&CFG.uiLang!=="auto"){ls(KEY,"1");return}if(/access_token=|[?&]code=|[?&]error_description=/.test(location.hash+location.search))return;if(/[?&]kiosk=|[?&]embed=/.test(location.search))return}catch{return}try{window.MKPrompt&&MKPrompt.take("lang")}catch{}open("first")}
+function first(){try{if(ls(KEY))return;if(!window.__mkFresh){ls(KEY,"1");return}if(CFG.uiLang&&CFG.uiLang!=="auto"){ls(KEY,"1");return}if(window.__mkHelper)return;if(/access_token=|[?&]code=|[?&]error_description=/.test(location.hash+location.search))return;if(/[?&]kiosk=|[?&]embed=/.test(location.search))return}catch{return}try{window.MKPrompt&&MKPrompt.take("lang")}catch{}open("first")}
 first();
 // A Language button on the create-account / sign-in card, so the choice is right there too.
 function chip(){const card=document.querySelector("#setBody .acct-card #acc-email");if(!card||document.getElementById("acc-lang"))return;const c=card.closest(".acct-card"),cur=current(),row=document.createElement("div");row.className="mlp-acc";row.innerHTML=`<button type="button" class="btn btn-ghost btn-sm" id="acc-lang"><img src="${flag(cur)}" alt="" width="20" height="20"><b translate="no">${native(cur).replace(/</g,"&lt;")}</b></button><small>Language</small>`;const h=c.querySelector("h4");h?h.insertAdjacentElement("afterend",row):c.prepend(row);row.querySelector("button").onclick=()=>open("change")}

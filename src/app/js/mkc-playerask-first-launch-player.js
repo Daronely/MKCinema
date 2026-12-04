@@ -18,10 +18,10 @@ const PlayerAsk = {
       ? { pick: 'native', why: 'The TV player uses your TV’s own video hardware, so MKV, HEVC, HDR and Dolby Vision play smoothly.' }
       : { pick: 'builtin', bo: true, why: 'TV browsers cannot install other players, so turn on Only sources that play here below.' };
     if (PLATFORM === 'ios') return (window.ManagedMediaSource || window.MediaSource) && CFG.engine !== false
-      ? { pick: 'builtin', why: 'Safari on iPhone and iPad plays MP4, HLS and most MKV files right here. If one will not start, VLC is free and one tap away.' }
+      ? { pick: 'builtin', why: 'Safari on iPhone and iPad plays MP4, HLS and most MKV files right here. If one will not start, Smart Play moves to the next source.' }
       : { pick: 'builtin', bo: true, why: 'Browsers cannot open some MKV and HEVC files. Smart Play moves to a source that plays.' }; /* 2.95.5 player pick */
     if (PLATFORM === 'android' && !this.hevc()) return { pick: 'builtin', bo: true, why: 'Browsers cannot open some MKV and HEVC files. Smart Play moves to a source that plays.' };
-    return { pick: 'builtin', why: 'This browser plays most streams. If one will not start, Smart Play moves to the next source, and VLC is always one tap away.' };
+    return { pick: 'builtin', why: 'This browser plays most streams. If one will not start, Smart Play moves to the next source.' };
   },
   cur() {
     if (this.native()) return CFG.tvPlayer === 'web' ? 'builtin' : 'native';
@@ -34,7 +34,7 @@ const PlayerAsk = {
   NOTE: {
     android: 'If the app is not installed yet, the Play Store opens.',
     ios: 'Safari asks before it switches apps.',
-    desktop: 'VLC and mpv on a computer have no web link, so pick the playlist file and it opens in your default player.',
+    desktop: 'MKCinema saves a small playlist file that opens in your default player.',
   },
   html() {
     const r = this.rec(), cur = this.cur(), nat = this.native();
@@ -43,7 +43,7 @@ const PlayerAsk = {
       ? [opt('native', 'TV player', 'Uses your TV’s own video hardware. MKCinema still picks the source, sends your subtitles and remembers where you stopped.'),
         opt('builtin', 'MKCinema player', 'Keeps subtitle styling and X-Ray, but plays fewer kinds of files than the TV player.')]
       : [opt('builtin', 'MKCinema player', 'Plays right here, with watch party and skip intro. Some MKV or HEVC files may not play.'),
-        ...(IS_TV ? [] : [opt('ext', 'Another player app', 'Opens streams in VLC. VLC is free and plays nearly everything.')])];
+        ...(IS_TV || !playersHere().length ? [] : [opt('ext', 'Another player app', 'Opens streams in the player app you already use. Most play nearly every file.')])];
     const app = this.appId();
     const apps = IS_TV ? '' : `<div class="pc-apps"${cur === 'ext' ? '' : ' hidden'}><span class="pc-lab">Open streams in</span><div class="pc-chips" role="radiogroup" aria-label="Player app">${playersHere().map((p) => `<button type="button" class="pc-chip" role="radio" data-app="${p.id}" aria-checked="${p.id === app}">${esc(p.name)}</button>`).join('')}</div><small class="pc-note">${this.NOTE[PLATFORM === 'android' || PLATFORM === 'ios' ? PLATFORM : 'desktop']}</small><div class="pc-get">${vlcButtons()}</div></div>`;
     const bo = nat ? '' : `<div class="pc-bo"${cur === 'builtin' ? '' : ' hidden'}><div class="pc-txt"><b>Only sources that play here</b><small>Hides files this browser can’t play. Fewer sources, but they all work.</small>${r.bo ? '<em class="pc-rec">Best for this device</em>' : ''}</div><button type="button" class="pc-sw" role="switch" aria-checked="${!!CFG.browserOnly}" aria-label="Only sources that play here"><i aria-hidden="true"></i></button></div>`;

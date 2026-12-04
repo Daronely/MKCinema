@@ -40,9 +40,9 @@
           let bg = ''; if (on) { bg = tc.backgroundColor; if (/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) { for (const p of ['::before', '::after']) { const pc = getComputedStyle(t, p); if (pc.content !== 'none' && !/rgba\(0, 0, 0, 0\)/.test(pc.backgroundColor)) bg = pc.backgroundColor; else if (pc.content !== 'none' && pc.backgroundImage !== 'none') bg = pc.backgroundImage; } } if (/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) bg = '#ece7dc'; }
           out.push({ k: 'txt', ...r, t: t.textContent.trim().slice(0, 30), f: font(tc), c: tc.color, ce: 1, r: tc.borderRadius, bg }); });
       }
-      document.querySelectorAll('#homeRows .row-title').forEach((t) => { const r = R(t); if (!seen(r) || !shown(t)) return; const c = getComputedStyle(t); out.push({ k: 'txt', ...r, t: t.textContent.trim().slice(0, 60), f: font(c), c: c.color, ls: c.letterSpacing === 'normal' ? '' : c.letterSpacing }); });
+      (window.MkOnRows ? MkOnRows('.row-title') : document.querySelectorAll('#homeRows .row-title')).forEach((t) => { const r = R(t); if (!seen(r) || !shown(t)) return; const c = getComputedStyle(t); out.push({ k: 'txt', ...r, t: t.textContent.trim().slice(0, 60), f: font(c), c: c.color, ls: c.letterSpacing === 'normal' ? '' : c.letterSpacing }); });
       let pics = 0;
-      document.querySelectorAll('#homeRows img').forEach((i) => {
+      (window.MkOnRows ? MkOnRows('img') : document.querySelectorAll('#homeRows img')).forEach((i) => {
         const r = R(i); if (!seen(r) || r.w < 40 || !src(i) || !i.complete || !shown(i)) return;
         const card = i.closest('.card, .net-tile, .uni-card') || i; if (i !== card && R(i).w < R(card).w * 0.6) { out.push({ k: 'img', ...r, src: src(i), fit: 'contain' }); return; }
         out.push({ k: 'img', ...r, src: src(i), r: getComputedStyle(card).borderRadius }); pics++;
@@ -54,7 +54,7 @@
     } catch (e) { return false; }
   };
   let tries = 0;
-  const later = (ms) => setTimeout(() => { if (!take() && ++tries < 6) later(4000); }, ms);
+  const later = (ms) => setTimeout(() => (window.MkIdle || ((f) => f()))(() => { if (!take() && ++tries < 6) later(4000); }), ms);
   const wait = setInterval(() => { if (!de.classList.contains('booting')) { clearInterval(wait); later(3500); } }, 300);
   // a different account or profile must never see the last one's Home
   try { if (typeof Account !== 'undefined' && Account.signedOut) { const so = Account.signedOut; Account.signedOut = function () { clear(); return so.apply(this, arguments); }; } } catch (e) { /* no accounts */ }

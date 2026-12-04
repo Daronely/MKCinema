@@ -1,0 +1,12 @@
+/* 3.11.1 the Hide menu bar arrow sits inside the bar, not above it */
+html.mk-pill:not(.mk-pill-down) #mkPillTog{left:auto!important;margin-left:0!important;right:calc(max(14px,env(safe-area-inset-right,0px)) + 6px)!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important;width:40px!important;height:40px!important;border-radius:var(--mkp-ri,12px)!important;background:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.mk-pill:not(.mk-pill-down) #mkPillTog:before{inset:-4px}
+html.mk-pill:not(.mk-pill-down) #mkPillTog svg{opacity:.7}
+html.mk-pill.mk-pill-down:not(.mkp-aside) body:not(.layer-open) #mkPillTog{transform:none!important}
+html.mk-pill.mk-pill-down #mkPillTog{left:auto!important;margin-left:0!important;right:max(22px,env(safe-area-inset-right,0px))!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+html.mk-pill #mkPill #mkPillSearch{padding-left:36px}
+html.mk-pill #mkPill #mkPillMenu{padding-right:36px}
+/* small phones: the words stay, the two small icons give the arrow its room */
+@media (max-width:379px){html.mk-pill #mkPill #mkPillSearch svg,html.mk-pill #mkPill #mkPillMenu svg{display:none}}
+html.mk-pill.mk-pad:not(.mk-pill-down) #mkPillTog{right:calc(50% - var(--mkp-padw) / 2 + 6px)!important;bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
+html.mk-pill.mk-pad.mk-pill-down #mkPillTog{right:calc(50% - var(--mkp-padw) / 2 + 8px)!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}

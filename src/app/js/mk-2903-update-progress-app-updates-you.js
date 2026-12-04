@@ -16,10 +16,13 @@
       el.innerHTML = html; document.body.appendChild(el); return el;
     },
     label() { return `${IS_TV ? 'TV app' : 'Android app'}${this.ver ? ` ${esc(this.ver)}` : ''}`; },
+    /* 3.10.5: Later on a ready update waits 3 days for that version (it used to come back at every app start) */
+    snoozed(ver) { try { const [v, at] = String(localStorage.getItem('mk-updLaterApp') || '').split('|'); return v === String(ver || this.ver || 'app') && Date.now() - Number(at) < 3 * 864e5; } catch (e) { return false; } },
+    snooze() { try { localStorage.setItem('mk-updLaterApp', `${this.ver || 'app'}|${Date.now()}`); } catch (e) { /* private mode */ } try { Health.add('upd_snooze', 5); } catch (e) { /* no counts */ } },
     /* the download has started: a bar with a progress line (real numbers on app 1.17.4+) */
     show(ver, manual) {
       this.ver = ver || this.ver; this.manual = !!manual; this.seen = false; this.at = Date.now();
-      if (!manual && this.hid && this.hid === this.ver && !this.t) return;
+      if (!manual && ((this.hid && this.hid === this.ver && !this.t) || this.snoozed(ver))) return;
       const live = has('updateProgress');
       const sub = live ? 'Starting the download…' : manual ? 'The installer opens when it is done.' : 'Install appears here when it is done.';
       const el = this.mount(`<div><b>Downloading ${this.label()}</b><small id="updSub">${sub}</small><span class="upd-prog${live ? '' : ' ind'}"><i id="updLine"></i></span></div><div class="inrow"><button class="btn btn-ghost btn-sm" type="button" data-nav id="updLater">Hide</button></div>`);
@@ -58,15 +61,16 @@
     ready() {
       this.stop();
       if (!has('updateInstall')) return;
+      if (!this.manual && this.snoozed()) return; // 3.10.5
       const el = this.mount(`<div><b>${this.label()} is ready to install</b><small>${this.asked ? 'Install it now. Your settings stay.' : 'Install it now. Your settings stay. Or it installs by itself after you leave the app.'}</small><span class="upd-prog"><i style="transform:scaleX(1)"></i></span></div><div class="inrow"><button class="btn btn-prime btn-sm" type="button" data-nav id="updGo">Install</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="updLater">Later</button></div>`);
       el.classList.remove('upd-dl');
-      document.getElementById('updLater').onclick = () => { el.remove(); try { Nav.settle(); } catch (e) { /* no remote */ } };
+      document.getElementById('updLater').onclick = () => { this.snooze(); el.remove(); try { Nav.settle(); } catch (e) { /* no remote */ } };
       document.getElementById('updGo').onclick = () => {
         el.remove(); try { Nav.settle(); } catch (e) { /* no remote */ }
         let ok = false; try { ok = MKAndroid.updateInstall(); } catch (e) { ok = false; }
         toast(ok ? 'Opening the installer…' : 'The update could not install. Use Settings › Updates to update', ok ? 'info' : 'err', 6000);
       };
-      if (IS_TV) setTimeout(() => { if (el.isConnected) try { Nav.focus(document.getElementById('updGo'), true); } catch (e) { /* no remote */ } }, 60);
+      if (IS_TV) setTimeout(() => { if (el.isConnected && (typeof Updater === 'undefined' || Updater.tvFree())) try { Nav.focus(document.getElementById('updGo'), true); } catch (e) { /* no remote */ } }, 60);
     },
     init() {
       if (!has('updateAuto') && !has('update')) return;

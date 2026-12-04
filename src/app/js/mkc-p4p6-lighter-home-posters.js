@@ -76,6 +76,7 @@ const HomeLazy = {
   },
   far(sec) {
     if (!sec || !sec.isConnected || S.view !== 'home' || !sec.closest('#homeRows')) return false;
+    /*mk-3121 tm*/ if (this.tmPark !== false && document.documentElement.classList.contains('tm-v-home')) return true;
     const r = sec.getBoundingClientRect(); return r.height > 0 && r.top > innerHeight * 3;
   },
   build(sec) {
@@ -87,10 +88,21 @@ const HomeLazy = {
     if (typeof SimpleHome !== 'undefined' && SimpleHome.tidy) SimpleHome.tidy();
     if (typeof KidsAge !== 'undefined' && typeof Seats !== 'undefined' && Seats.kids && Seats.kids()) KidsAge.prune();
   },
+  /*mk-311-home*/
+  park(sec) {
+    if (!this.on || !this.io || this.noPark || !sec || sec._lazy) return false;
+    const rail = sec.querySelector('.rail'); if (!rail || !rail.firstElementChild) return false;
+    const frag = document.createDocumentFragment(); while (rail.firstChild) frag.appendChild(rail.firstChild);
+    rail.innerHTML = skeletons(6);
+    sec._lazy = { html: null, fill: (s) => { const r = s.querySelector('.rail'); if (r) r.replaceChildren(frag); if (typeof queueWall === 'function') queueWall(); } };
+    this.wait.add(sec); this.io.observe(sec); return true;
+  },
   init() {
     if (!this.on) return;
     this.io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) this.build(e.target); }), { rootMargin: '0px 0px 200% 0px' });
     const fr = fillRail;
+    /*mk-311-home*/ try { if (localStorage.getItem('mkc:fullRows') === '1') this.noPark = true; } catch (e) { /* storage off */ }
+    /*mk-3121 tm*/ try { if (localStorage.getItem('mkc:tmParkOff') === '1') this.tmPark = false; } catch (e) { /* storage off */ }
     fillRail = function (sec, html, empty) {
       if (sec && sec._lazy) { sec._lazy.html = html; sec._lazy.empty = empty; return; }
       if (HomeLazy.far(sec)) {

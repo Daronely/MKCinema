@@ -1,0 +1,5 @@
+
+/* 3.11: Play shows it heard the press while the first sources come in (opacity only) */
+#dSmart.mk-wait > svg,#dSmart.mk-wait > i,#esPlay.mk-wait > svg,#esPlay.mk-wait > i{animation:mk311Wait 1s ease-in-out infinite}
+@keyframes mk311Wait{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#dSmart.mk-wait > svg,#dSmart.mk-wait > i,#esPlay.mk-wait > svg,#esPlay.mk-wait > i{animation:none;opacity:.6}}

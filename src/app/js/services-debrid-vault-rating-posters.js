@@ -70,7 +70,7 @@ const Vault = {
   services() { const v = this.cfg(); if (v.off) return []; return [...new Set([...(v.order || []), 'ad', 'pm', 'rd', 'tb'])].filter((k) => DEBRID[k] && v[k]); },
   cachedBy: new Map(),
   label(k = this.service()) { return k ? DEBRID[k].label : ''; },
-  save(k, key) { const v = this.cfg(); const o = (v.order || []).filter((x) => x !== k); if (key) { v[k] = key.trim(); o.push(k); } else delete v[k]; v.order = o; Store.set('vault', v); engine.clearCache(); this.cached.clear(); },
+  save(k, key) { const v = this.cfg(); const o = (v.order || []).filter((x) => x !== k); if (key) { v[k] = key.trim(); o.push(k); } else delete v[k]; v.order = o; Store.set('vault', v); engine.clearCache(); this.cached.clear(); if (window.MkCloudSrc) MkCloudSrc.keyChanged(); },
   async call(url, { method = 'GET', headers = {}, body, timeout = 15000 } = {}) {
     let r; const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout);
     try { r = await fetch(url, { method, headers, body, signal: ctl.signal }); }
@@ -547,7 +547,7 @@ const Simkl = {
         });
         done();
         if (ok) { toast(this.cfg().user ? `Connected to Simkl as ${this.cfg().user}` : 'Connected to Simkl', 'ok'); if (!$('#settings').hidden) renderSettingsBody(); }
-      } catch (e) { done(); if (st && st.isConnected) st.textContent = e.message; else toast(e.message, 'err'); }
+      } catch (e) { done(); const m = window.mkNetMsg ? mkNetMsg(e) : e.message; if (st && st.isConnected) st.textContent = m; else toast(m, 'err'); }
     };
     run('#smk-in', async () => toast(`Added ${await this.importList()} titles from Simkl`, 'ok')); run('#smk-out', async () => toast(`Sent ${await this.exportList()} titles to Simkl`, 'ok'));
     run('#smk-x', async () => { await this.out(); renderSettingsBody(); });

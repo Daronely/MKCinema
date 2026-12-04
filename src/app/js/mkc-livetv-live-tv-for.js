@@ -124,7 +124,8 @@
   };
   C.xtime = xtime;
   C.parseXMLTV = function (text, channels) {
-    text = String(text || '');
+    const pre = text && typeof text === 'object' && text.mkScan ? text : null;   /* 3.10.6 live-steady */
+    text = pre ? '' : String(text || '');
     // the guide's own channels: every display name, by exact and by cleaned-up name
     const ids = new Set(), exact = new Map(), keyed = new Map();
     const chRe = /<channel\b[^>]*\bid\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/channel>/g; let m;
@@ -133,13 +134,14 @@
       const dnRe = /<display-name[^>]*>([\s\S]*?)<\/display-name>/g; let n;
       while ((n = dnRe.exec(m[2]))) { const dn = unx(n[1]); if (!dn) continue; const e = look(dn), k = chKey(dn); if (e && !exact.has(e)) exact.set(e, id); if (k && !keyed.has(k)) keyed.set(k, id); }
     }
+    if (pre) pre.ch.forEach(([id, ns]) => { ids.add(id); ns.forEach(([e, k]) => { if (e && !exact.has(e)) exact.set(e, id); if (k && !keyed.has(k)) keyed.set(k, id); }); });
     // each channel: its tvg-id, else its name; a "+1" channel with no guide of its own uses the main one an hour later
     const map = new Map(), want = new Map();
     const add = (id, c, extra) => { if (!want.has(id)) want.set(id, []); want.get(id).push({ c, off: ((Number(c.shift) || 0) * 60 + extra) * 60000 }); };
     channels.forEach((c) => {
       const tid = String(c.tvgId || '').trim().toLowerCase();
       if (tid && (ids.has(tid) || !ids.size)) return add(tid, c, 0);
-      const e = look(c.name), k = chKey(c.name);
+      const xk = c._xk && c._xk[0] === c.name ? c._xk : (c._xk = [c.name, look(c.name), chKey(c.name)]), e = xk[1], k = xk[2];
       const id = (e && exact.get(e)) || (k && keyed.get(k));
       if (id) return add(id, c, 0);
       if (k && k.endsWith('+1')) { const main = keyed.get(k.slice(0, -2)); if (main) return add(main, c, 60); }
@@ -158,6 +160,14 @@
         const k = this.key(t.c); if (!map.has(k)) map.set(k, []); map.get(k).push({ title, desc, start, end, sub });
       }
     }
+    if (pre) for (const [cid, s0, e0, title, desc, sub, nw] of pre.pg) {
+      const to = want.get(cid); if (!to) continue;
+      for (const t of to) {
+        const start = s0 + t.off, end = e0 + t.off; if (!(end > lo && start < hi)) continue;
+        const k = this.key(t.c), o = { title, desc, start, end, sub }; if (nw === true || nw === false) o.nw = nw;
+        if (!map.has(k)) map.set(k, []); map.get(k).push(o);
+      }
+    }
     map.forEach((l) => { l.sort((x, y) => x.start - y.start); for (let i = l.length - 1; i > 0; i--) if (l[i].start === l[i - 1].start) l.splice(i, 1); });
     return map;
   };
@@ -173,7 +183,7 @@
 
   C.loadEpg = function (l, d, fresh) {
     d.epgBusy = true; d.epgAt = Date.now();
-    this.cached(l.id, 'epg', fresh, () => this.texts(d.epgUrl)).then((x) => { d.epg = this.parseXMLTV(x, d.channels); d.epgError = ''; if (S.view === 'tv' && (S.tvFilter === `iptv:${l.id}` || S.tvFilter === 'iptv:all') && (this.st.mode || 'live') === 'live') this.renderGuide(); }).catch((e) => { d.epgError = e.message; }).then(() => { d.epgBusy = false; });
+    this.cached(l.id, 'epg', fresh, () => this.texts(d.epgUrl)).then((x) => (this.scanXMLTV ? this.scanXMLTV(x, d.channels) : x)).then((x) => { d.epg = this.parseXMLTV(x, d.channels); d.epgError = ''; if (S.view === 'tv' && (S.tvFilter === `iptv:${l.id}` || S.tvFilter === 'iptv:all') && (this.st.mode || 'live') === 'live') (this.bgGuide ? this.bgGuide() : this.renderGuide()); }).catch((e) => { d.epgError = e.message; try { Health.add('note:epg_fail', 5); } catch (x) { /* counts off */ } }).then(() => { d.epgBusy = false; });
   };
 
   /* ---------- loading: keep films and episodes apart, number the channels ---------- */
@@ -220,7 +230,8 @@
       [...sel.options].forEach((o) => { if (o.value && o.value !== '★' && hg.has(this.gkey(l.id, o.value)) && o.value !== this.st.group) o.remove(); });
       const fav = [...sel.options].find((o) => o.value === '★');
       const nRec = this.recentKeys().filter((k) => k.startsWith(`${l.id}|`)).length;
-      const nHid = d.channels.filter((c) => hid.has(this.key(c)) || hg.has(this.gkey(l.id, c.group))).length;
+      const hsig = `${l.id}|${[...hid].join('\n')}|${[...hg].join('\n')}`, hm = d._nh;   // 3.10.7: counted once until something is hidden or shown
+      const nHid = hm && hm.a === d.channels && hm.n === d.channels.length && hm.s === hsig && window.MkLs3 && MkLs3.on() ? hm.v : (d._nh = { a: d.channels, n: d.channels.length, s: hsig, v: d.channels.filter((c) => hid.has(this.key(c)) || hg.has(this.gkey(l.id, c.group))).length }).v;
       const mk = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (this.st.group === v) o.selected = true; return o; };
       const after = fav || sel.options[0];
       if (nRec) after.after(mk('⟲', `⟲ Recently watched · ${nRec}`));

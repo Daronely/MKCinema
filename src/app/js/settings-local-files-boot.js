@@ -214,12 +214,12 @@ const pct = (v) => `${v}%`;
 const EXT_HELP = {
   android: 'Opens the stream in an installed Android app, the same way Stremio does. If the app is missing, the Play Store opens.',
   ios: 'Opens the stream in an installed app through its link. Safari asks before it switches apps.',
-  mac: 'VLC for Mac has no web link, so pick VLC to copy the stream link (in VLC press ⌘N, paste, then Open), or the .m3u playlist.',
-  windows: 'VLC has no web link on Windows, so the .m3u playlist opens in VLC (or whichever player handles .m3u files).',
-  linux: 'VLC has no web link on Linux, so MKCinema saves an .m3u playlist that VLC opens.',
+  mac: 'MKCinema saves a small playlist file that opens in your default player.',
+  windows: 'MKCinema saves a small playlist file that opens in your default player.',
+  linux: 'MKCinema saves a small playlist file that opens in your default player.',
 };
 const SECTIONS = [
-  { id: 'account', icon: 'circle-user-round', label: 'Account', intro: 'Sign in with Supabase to keep your library, progress, addons and settings in sync across devices.', bind: () => Account.bind(), rows: () => [
+  { id: 'account', icon: 'circle-user-round', label: 'Account', intro: 'Sign in to keep your library, progress, addons and settings in sync across devices.', bind: () => Account.bind(), rows: () => [
     { html: () => Account.panelHTML() },
     { key: 'importStremio', label: 'Import from Stremio', help: 'Copies your Stremio library, watch progress, watched history and addons into MKCinema. Your Stremio password is used once and never saved.', type: 'button', text: 'Import from Stremio', icon: 'download', run: () => openStremioImport() },
     { key: 'cloudSync', label: 'Cloud sync', help: 'Uploads your watchlist, progress, addons and settings to your account a few seconds after they change.', type: 'toggle' },
@@ -259,7 +259,7 @@ const SECTIONS = [
     { key: 'maxQuality', label: 'Highest quality for Smart Play', help: 'Streams above this are ranked lower, useful on slow connections.', type: 'select', options: [['4k', '4K UHD'], ['1080', '1080p'], ['720', '720p']] },
     { key: 'preferFormat', label: 'Preferred format', type: 'select', options: [['any', 'No preference'], ['hls', 'HLS (adaptive)'], ['mp4', 'Direct file (MP4)']] },
     { key: 'resume', label: 'Resume where you left off', type: 'toggle' },
-    { key: 'browserOnly', label: 'Only sources that play here', help: 'For devices where you cannot install VLC or another player. Lists only sources this browser can play with working picture and sound (H.264 or a codec this device supports, AAC/Opus sound), and torrents only through your debrid service. Fewer sources, but the ones you see play right here.', type: 'toggle' },
+    { key: 'browserOnly', label: 'Only sources that play here', help: 'Lists only sources this browser can play with working picture and sound (H.264 or a codec this device supports, AAC/Opus sound), and torrents only through your debrid service. Fewer sources, but the ones you see play right here.', type: 'toggle' },
     { key: 'audioOnly', label: 'Audio language', help: 'Hides sources dubbed only in other languages, so Smart Play and auto-switch never pick them. Releases that name no language, or MULTi and Dual Audio releases, stay listed. When a file has several languages, this one plays first where this device allows it.', type: 'select', options: [['eng', 'English'], ['spa', 'Spanish'], ['fre', 'French'], ['ger', 'German'], ['ita', 'Italian'], ['por', 'Portuguese'], ['hin', 'Hindi'], ['any', 'Any language']] },
     { key: 'failover', label: 'Switch sources automatically', help: 'If a source has not started after 10 s, errors, or stalls for 12 s, the next best one takes over at the same spot.', type: 'toggle' },
     { key: 'skipIntro', label: 'Skip Intro button', help: 'Shows for 8 s when an intro is known: from chapters in the file, AniSkip for anime, or your own skips on earlier episodes. Enter or gamepad A presses it.', type: 'toggle' },
@@ -306,7 +306,7 @@ const SECTIONS = [
   ] },
   { id: 'debrid', icon: 'zap', label: 'Debrid', intro: 'Use your own debrid account to play torrent results instantly. Signed in, your keys travel with your account, locked with your password, so they load on every device you sign in on. They are never in setup codes unless you tick that box, never shared, and only ever sent to that service (or through your own MKCinema server if your browser blocks the service).', rows: () => [
     { html: () => (typeof DebridPhone !== 'undefined' ? DebridPhone.row() : '') }, /* 3.6.0 dkphone */
-    { html: () => { const has = engine.addons.some((a) => a.enabled !== false && !a.builtin && (engine.supports(a, 'stream', 'movie', 'tt0111161') || engine.supports(a, 'stream', 'series', 'tt0903747'))); return `<div class="set-row" id="dk-need"><div><b>${has ? 'Works with your stream addons' : 'You also need a stream addon'}</b><small>Your debrid account does not find sources by itself. Stream addons find them, and your debrid account turns them into fast, direct streams.</small>${has ? '' : '<small>No stream addon is installed yet, so nothing will show up to play. Add one from the addon manager.</small>'}</div>${has ? '' : '<div class="set-ctl"><button class="btn btn-prime btn-sm" type="button" id="dk-addons"><i data-lucide="puzzle"></i>Manage addons</button></div>'}</div>`; } },
+    { html: () => { const has = engine.addons.some((a) => a.enabled !== false && !a.builtin && (engine.supports(a, 'stream', 'movie', 'tt0111161') || engine.supports(a, 'stream', 'series', 'tt0903747'))); return `<div class="set-row" id="dk-need"><div><b>${has ? 'Works with your stream addons' : typeof Vault !== 'undefined' && Vault.service() ? 'Add a stream addon to play any title' : 'You also need a stream addon'}</b><small>Your debrid account does not find sources by itself. Stream addons find them, and your debrid account turns them into fast, direct streams.</small>${has ? '' : (typeof Vault !== 'undefined' && Vault.service() ? '<small>Without one, what is already in your debrid account still plays: it shows up on its title page and in two Home rows. A stream addon lets every title play.</small>' : '<small>No stream addon is installed yet, so nothing will show up to play. Add one from the addon manager.</small>')}</div>${has ? '' : `<div class="set-ctl">${typeof Vault !== 'undefined' && Vault.service() ? '<button class="btn btn-ghost btn-sm" type="button" id="dk-cloud"><i data-lucide="cloud"></i>Open your cloud</button>' : ''}<button class="btn btn-prime btn-sm" type="button" id="dk-addons"><i data-lucide="puzzle"></i>Manage addons</button></div>`}</div>`; } }, /* 3.12 cloud */
     { html: () => `${Object.entries(DEBRID).map(([k, d]) => `<div class="set-row"><div><b>${d.label}${Vault.services().includes(k) ? ' <span class="tag-s g">in use</span>' : ''}</b><small>Key from ${esc(d.help)}</small><small class="dk-st" id="dk-st-${k}"></small></div><div class="set-ctl"><input class="inp mono" type="password" data-dk="${k}" style="width:min(240px,100%)" ${SecretFill.attr(Vault.cfg()[k])} placeholder="API key" autocomplete="off" spellcheck="false" aria-label="${d.label} key"><button class="btn btn-ghost btn-sm" type="button" data-dt="${k}">Test</button></div></div>`).join('')}` },
     { html: () => Account.unlockHTML() },
     { key: 'syncKeys', label: 'Sync keys with my account', help: 'Debrid, RPDB, OMDb, TMDB and fanart keys, your custom poster URL, addon links that contain a key and TV playlist logins load wherever you sign in, locked with your password. Off keeps them, and addon links that contain a key, on this device only.', type: 'toggle', set: (v) => { CFG.syncKeys = v; saveCfg(); Account.schedule(); } },
@@ -314,6 +314,7 @@ const SECTIONS = [
   ], bind: () => {
     Account.bindUnlock();
     { const b = $('#dk-addons'); if (b) b.addEventListener('click', () => { closeLayer('settings'); $('#openAddons').click(); }); }
+    { const b = $('#dk-cloud'); if (b) b.addEventListener('click', () => { closeLayer('settings'); MyCloud.open(); }); } /* 3.12 cloud */
     $$('[data-dk]').forEach((i) => i.addEventListener('change', () => { Vault.save(i.dataset.dk, i.value); const lb = i.closest('.set-row') && i.closest('.set-row').querySelector('b'); if (lb) lb.innerHTML = `${DEBRID[i.dataset.dk].label}${Vault.services().includes(i.dataset.dk) ? ' <span class="tag-s g">in use</span>' : ''}`; toast(i.value ? `${DEBRID[i.dataset.dk].label} key saved${Account.keysSync() ? ' and synced to your account' : Account.needsUnlock() ? ' on this device. Unlock synced keys to sync it' : ' on this device'}` : 'Key removed', 'ok'); }));
     $$('[data-dt]').forEach((b) => b.addEventListener('click', async () => { const k = b.dataset.dt, st = $(`#dk-st-${k}`); st.textContent = 'Checking…'; try { st.textContent = `✓ ${await Vault.test(k)}`; } catch (e) { st.textContent = `✗ ${e.message}`; } }));
   } },
@@ -329,7 +330,7 @@ const SECTIONS = [
     const flow = (svc, stId) => async () => {
       const st = $(stId);
       try { await svc.connect((code, url) => { st.innerHTML = `Go to <a href="${esc(safeHref(url) || '#')}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//, ''))}</a> and enter <b class="mono">${esc(code)}</b>. Waiting…`; }); toast('Connected', 'ok'); renderSettingsBody(); }
-      catch (e) { st.textContent = e.message; }
+      catch (e) { st.textContent = window.mkNetMsg ? mkNetMsg(e) : e.message; }
     };
     const run = (id, fn) => { const b = $(id); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { toast(e.message, 'err'); } b.disabled = false; }; };
     run('#trk-go', flow(Trakt, '#trk-st')); Simkl.bind(run);
@@ -360,11 +361,11 @@ const SECTIONS = [
     ...HOME_ROWS.map(([k, l]) => ({ key: `hl-${k}`, label: l, type: 'toggle', get: () => Layout.shows(k), set: (v) => { const h = Layout.get().hidden.filter((x) => x !== k); if (!v) h.push(k); Layout.set({ hidden: h }); } })),
     ...(typeof HomeCards !== 'undefined' ? HomeCards.rows() : []),
   ] },
-  { id: 'sound', icon: 'volume-2', label: 'Sound', intro: IS_TV ? 'On a TV, MKCinema opens straight to Home, so the remote is ready right away. The interface makes no sounds.' : 'MKCinema opens straight to Home. Sound here covers the welcome tour and Interface sounds only.', rows: () => IS_TV ? [] : [
+  { id: 'sound', icon: 'volume-2', label: 'Sound', intro: 'MKCinema opens straight to Home. Sound here covers the welcome tour and Interface sounds only.', rows: () => IS_TV ? [] : [
     { key: 'sound', label: 'Sound', type: 'toggle', get: () => !sfx.muted, set: (v) => { if (v === sfx.muted) toggleMute(); } },
     { key: 'sfxVolume', label: 'Volume', type: 'range', min: 0, max: 100, step: 5, fmt: pct, live: true },
   ] },
-  { id: 'keys', icon: 'keyboard', label: 'Shortcuts', intro: 'Player keys follow VLC where it makes sense. A gamepad works too: D-pad moves, A selects, B goes back, Y opens sources or search, LB/RB switch tabs or skip 30 s.', rows: () => [{ html: () => `<div class="kbd-grid">${[
+  { id: 'keys', icon: 'keyboard', label: 'Shortcuts', intro: 'A gamepad works too: D-pad moves, A selects, B goes back, Y opens sources or search, LB/RB switch tabs or skip 30 s.', rows: () => [{ html: () => `<div class="kbd-grid">${[
     ['Ctrl/⌘ K or /', 'Search titles, addons and commands'], ['Arrows', 'Move between items (seek and volume in the player)'], ['Enter', 'Open or play'], ['Esc / Backspace', 'Back'],
     ['Space or K', 'Play / pause'], ['J / L', `Back / forward ${CFG.seekStep}s`], ['F', 'Fullscreen'], ['M', 'Mute'], ['N', 'Next episode'], ['S / E', 'Sources / episodes drawer'],
     ['C', 'Subtitle menu'], ['V', 'Cycle subtitles'], ['G / H', 'Subtitle delay −/+ 0.25s'], ['B', 'Cycle audio track'], ['[ / ] / =', 'Slower / faster / normal speed'], ['O', 'Speed, quality and audio menu'], ['A', 'Audio menu'], ['P', 'Watch party'], ['Enter / A button', 'Skip intro, when shown'],
@@ -479,7 +480,7 @@ addEventListener('drop', (e) => { if (!e.dataTransfer || !e.dataTransfer.files.l
 const _playbackFailed = playbackFailed;
 playbackFailed = function (stream, reason) {
   if (stream && stream._local && !$('#player').hidden && P.stream === stream) {
-    showMsg('Your browser cannot decode this file', `${esc(reason)}. Browsers play H.264, VP9 and AV1 video with AAC, MP3 or Opus audio. Files with HEVC (x265) video or AC3, DTS or TrueHD audio, common in MKV releases, need a desktop player such as VLC.`, '<button class="btn btn-ghost" type="button" data-act="close"><i data-lucide="x"></i>Close</button>');
+    showMsg('Your browser cannot decode this file', `${esc(reason)}. Browsers play H.264, VP9 and AV1 video with AAC, MP3 or Opus audio.`, '<button class="btn btn-ghost" type="button" data-act="close"><i data-lucide="x"></i>Close</button>');
     return;
   }
   return _playbackFailed(stream, reason);

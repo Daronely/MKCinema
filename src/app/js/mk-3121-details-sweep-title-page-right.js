@@ -90,7 +90,7 @@
       let n = 0; try { const tgt = detailStreamTarget(); n = tgt ? engine.addons.filter((a) => own(a) && a.enabled !== false && engine.supports(a, 'stream', tgt.type, tgt.id)).length : 0; } catch (e) { n = 0; }
       return n && errs >= n ? 'down_title' : null;
     }
-    const want = typeof CFG !== 'undefined' && CFG.audioOnly;
+    const want = typeof CFG !== 'undefined' && (/*mk-3122*/ window.MkAnimeAudio ? MkAnimeAudio.want() : CFG.audioOnly);
     if (want && want !== 'any' && typeof AudioPref !== 'undefined') {
       const other = streams.filter((s) => !AudioPref.ok(s));
       if (other.length && other.length === streams.filter((s) => !(typeof CFG !== 'undefined' && CFG.hideP2P && s._tel && s._tel.kind === 'p2p')).length) return 'lang';
@@ -104,7 +104,7 @@
       s.textContent = 'Check your internet connection, then try again. If it keeps happening, the addon may be down for a while.';
       a.innerHTML = btn('mkRevive', 'rotate-cw', 'Try again', 1) + btn('add', 'puzzle', 'Addons') + btn('x', '', 'Not now');
     } else if (why === 'lang') {
-      let name = String(CFG.audioOnly); try { name = tr(langName(CFG.audioOnly) || name); } catch (e) { /* code stays */ }
+      const aw = /*mk-3122*/ window.MkAnimeAudio ? MkAnimeAudio.want() : CFG.audioOnly; let name = String(aw); try { name = tr(langName(aw) || name); } catch (e) { /* code stays */ }
       t.textContent = 'Not in your audio language yet';
       s.textContent = `Sources were found, but none of them is in ${name}. Only your audio language plays, so nothing starts in another language by mistake.`;
       a.innerHTML = btn('again', 'rotate-cw', 'Try again', 1) + btn('mkAudio', 'languages', 'Audio language') + btn('x', '', 'Not now');

@@ -14,7 +14,7 @@ const Tour240 = {
         ['text-search', 'Find a line', 'Type words someone says and play from that moment.'],
       ]],
       ['Discover', [
-        ['sparkles', 'Your Picks', 'Recommendations made on this device. Your taste never leaves it.'],
+        ['sparkles', 'Your Picks', 'Recommendations made on this device. Your taste never leaves it.'], ['history', 'Because you watched', 'Home picks based on the last title you finished.'],
         ['orbit', 'Universes', 'Franchises from Marvel to Middle-earth, in release order.'],
         ['clapperboard', 'Anime and Sports', 'Their own sections, filled by your addons.'],
       ]],

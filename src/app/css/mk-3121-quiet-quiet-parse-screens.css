@@ -1,0 +1,2 @@
+/* 3.12.1 quiet parse: the screens behind the start cover are not styled or laid out while the page is still being read (each script that changes a class on the page used to restyle all of them). Measuring still works: the browser computes on request. Off on one device: localStorage mkc:parseShow=1 */
+html.mk-parsing body>:not(#bootCover):not(#mkFast):not(#mkFastBar):not(script):not(style){content-visibility:hidden}

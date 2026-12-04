@@ -754,6 +754,36 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @supports not (container-type:size){#surface .dpad{width:min(100%,300px)}}
 #menu:has(#fhBtn:not([hidden])) #mHelp{display:none}
 </style>
+<style id="rm-3124css">/* 3.12.4 remote sweep */
+.toast{top:calc(var(--sat) + 70px)}
+.nx{display:flex;gap:8px;margin-top:10px;animation:rise .35s var(--ease) both}
+.nx[hidden]{display:none}
+.nx button{flex:1;min-width:0;height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:600 14px/1 var(--f-display);display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx button svg{width:18px;height:18px;flex:none}
+.nx button.go{background:var(--plat);color:#0a0a0b;border-color:transparent}
+.nx button.no{flex:0 0 auto}
+.nx button span{overflow:hidden;text-overflow:ellipsis}
+.now .k.live{color:#ff6b5b}
+.avs-h{font:600 11px/1.3 var(--f-display);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:14px 2px 8px}
+.avs-l{display:flex;flex-direction:column;gap:6px}
+.avs-l button{display:flex;align-items:center;gap:12px;min-height:46px;padding:9px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font:500 15px/1.25 var(--f-body);text-align:left;width:100%}
+.avs-l button.on{border-color:rgba(217,212,199,.55);background:rgba(217,212,199,.12);color:var(--champ)}
+.avs-l button svg{width:18px;height:18px;flex:none;color:var(--mute)}
+.avs-l button.on svg{color:var(--champ)}
+.avs-l button[disabled]{opacity:.75}
+.avs-l button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#avs{max-height:78vh;max-height:78dvh;overflow-y:auto;overscroll-behavior:contain}
+.avs-note{font-size:13px;color:var(--dim);margin:4px 2px 0}
+.pw .pw-re{margin-top:10px}
+.pair-scan{margin-top:12px;width:100%;height:52px;border-radius:999px;border:1px solid var(--line-hi);background:rgba(255,255,255,.04);color:var(--ink);font:600 15px/1 var(--f-display);display:flex;align-items:center;justify-content:center;gap:10px}
+.pair-scan[hidden]{display:none}
+.pair-steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.pair-steps li{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}
+.pair-steps .n{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 12px/1 var(--f-display);color:#0a0a0b;background:var(--plat)}
+#scan .cam{position:relative;width:100%;aspect-ratio:1;max-height:56vh;border-radius:22px;overflow:hidden;background:#000;border:1px solid var(--line)}
+#scan video{width:100%;height:100%;object-fit:cover;display:block}
+#scan .frame{position:absolute;inset:18%;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85)}
+</style>
 </head>
 <body>
 <div class="amb"></div>
@@ -920,6 +950,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="acts"><button class="btn btn-ghost" type="button" id="kbDone">Done</button><button class="btn btn-prime" type="button" id="kbGo"><svg class="i"><use href="#i-enter"/></svg><span id="kbGoT">Search</span></button></div>
 </div>
 
+<!-- 3.12.4 --><div class="sheet" id="avs" role="dialog" aria-label="Audio &amp; subtitles">
+  <div class="grab"></div>
+  <h3>Audio &amp; subtitles</h3>
+  <div class="avs-h">Audio</div><div class="avs-l" id="avsA"></div>
+  <div class="avs-h">Subtitles</div><div class="avs-l" id="avsS"></div>
+  <p class="avs-note">Changes on the TV straight away.</p>
+</div>
+<div class="sheet" id="scan" role="dialog" aria-label="Scan your TV’s code">
+  <div class="grab"></div>
+  <h3>Scan your TV’s code</h3>
+  <div class="cam"><video id="scanV" playsinline muted></video><i class="frame"></i></div>
+  <p class="kbnote" id="scanNote">Point this phone at the code on your TV.</p>
+</div><!-- /3.12.4 -->
 <!-- menu -->
 <div class="sheet menu" id="menu" role="dialog" aria-label="Remote menu">
   <div class="grab"></div>
@@ -4416,6 +4459,253 @@ const IOSApp = {
   },
 };
 IOSApp.start();
+/* ---------- 3.12.4 remote sweep ----------
+   - Presses made while the connection comes back (phone just unlocked, Wi-Fi switch) wait up to 2.5 s and are sent the
+     moment it is back, instead of being lost. A phone that was hidden for 15 s or more reopens its connection at once.
+   - A code no TV answers says so after 12 s (it used to wait for the TV forever).
+   - Audio and subtitles: the film's lists from the TV, pick one here. Skip intro / recap / ending, the next-episode
+     card and channel up/down show here when the TV shows them.
+   - Scan the TV's code from this page (phones whose browser can read QR codes).
+   - The remote speaks the phone's language (or the one picked in MKCinema on this phone), from i18n/r/<code>.json.
+   Rollback on one phone: localStorage mkc:rm.rsOff = 1 (the page then works as before). */
+const RS = { off: !!Store.get('rsOff', false), q: [], hidAt: 0, pairAt: 0, heard: false, noTv: false };
+if (!RS.off) {
+  /* presses while reconnecting */
+  const send0 = R.send.bind(R);
+  R.send = function (msg) {
+    if (this.link && msg && /^(key|cmd|text|enter)$/.test(msg.t) && /^(sec|legacy|plain)$/.test(this.mode) && !this.link.alive()) {
+      if (msg.t === 'text') RS.q = RS.q.filter((x) => x.m.t !== 'text');
+      RS.q.push({ m: msg, at: Date.now() }); if (RS.q.length > 4) RS.q.shift();
+      return;
+    }
+    return send0(msg);
+  };
+  RS.flush = () => {
+    if (!RS.q.length || !R.link || !R.link.alive()) return;
+    const now = Date.now(), l = RS.q.filter((x) => now - x.at < 2500); RS.q = [];
+    l.forEach((x) => R.send(x.m));
+  };
+  const hello0 = R.hello.bind(R);
+  R.hello = function () { const r = hello0(); if (RS.q.length && /^(sec|legacy|plain)$/.test(this.mode)) setTimeout(RS.flush, 0); return r; };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { RS.hidAt = Date.now(); return; }
+    const away = RS.hidAt ? Date.now() - RS.hidAt : 0; RS.hidAt = 0;
+    // a socket that slept 15 s or more often looks open but is dead: start a fresh one now instead of after a lost press
+    if (away >= 15000 && R.link && R.link.alive()) R.link.kick();
+  });
+  /* a code nobody answers */
+  const connect0 = R.connect.bind(R);
+  R.connect = function () { RS.pairAt = Date.now(); RS.heard = false; RS.noTv = false; return connect0.apply(this, arguments); };
+  if (R.code) RS.pairAt = Date.now();
+  const unseal0 = R.unseal.bind(R);
+  R.unseal = function (m) { if (m && /^(x|st|pair-tv|pair-no|unpaired|gone)$/.test(m.t)) { RS.heard = true; if (RS.noTv) { RS.noTv = false; Pw.paint(); this.paintState(); } } return unseal0(m); };
+  const paintPw0 = Pw.paint.bind(Pw);
+  Pw.paint = function () {
+    paintPw0();
+    let re = $('#pwRe');
+    if (!re) { const pw = $('#pw'); if (!pw) return; pw.insertAdjacentHTML('beforeend', '<button type="button" class="pw-re" id="pwRe" hidden>Type the code again</button>'); re = $('#pwRe'); re.onclick = () => { buzz(8); const c = R.code; closeSheet(true); R.leave(); Pair.show(c); }; }
+    const none = RS.noTv && (R.mode === 'pair' || R.mode === 'plainpair');
+    re.hidden = !none;
+    if (none) { $('#pwT').textContent = 'No TV answered this code'; $('#pwS').textContent = 'Check the 6 characters in Settings › Devices › Phone remote on your TV. MKCinema needs to be open there.'; $('#pwN').hidden = true; }
+  };
+  const paintState0 = R.paintState.bind(R);
+  R.paintState = function () {
+    paintState0();
+    if (RS.noTv && (this.mode === 'pair' || this.mode === 'plainpair')) { const st = $('#tvState'); if (st.textContent !== 'No TV with this code') st.textContent = 'No TV with this code'; }
+  };
+  setInterval(() => {
+    if (!R.code || RS.heard || RS.noTv || !(R.mode === 'pair' || R.mode === 'plainpair') || R.net !== 'online' || Date.now() - RS.pairAt < 12000) return;
+    RS.noTv = true; Pw.paint(); R.paintState(); buzz([10, 40, 10]);
+  }, 1000);
+
+  /* audio and subtitles, skip, next episode, channels */
+  const Av = {
+    open() { this.paint(); openSheet('avs'); },
+    paint() {
+      const st = R.st || {}, av = st.av || { a: [], s: [] }, A = $('#avsA'), Sx = $('#avsS'); if (!A) return;
+      const ic = (on, i) => `<svg class="i"><use href="#i-${on ? 'check' : i}"/></svg>`;
+      const row = (o, attrs, i) => `<button type="button" class="${o.on ? 'on' : ''}" ${attrs}${o.x ? ' disabled' : ''} aria-pressed="${!!o.on}">${ic(o.on, i)}<span translate="no"></span></button>`;
+      A.innerHTML = av.a.length ? av.a.map((t, k) => row(t, `data-avi="${k}"`, 'head')).join('') : '<p class="avs-note">One sound track in this copy.</p>';
+      $$('#avsA [data-avi]').forEach((b) => { b.querySelector('span').textContent = av.a[Number(b.dataset.avi)].l || 'Audio'; });
+      const subs = [{ i: -1, l: 'Off', on: !av.s.some((x) => x.on) }].concat(av.s);
+      Sx.innerHTML = subs.map((t, k) => row(t, `data-avs="${k}"`, 'cc')).join('');
+      $$('#avsS [data-avs]').forEach((b) => { const t = subs[Number(b.dataset.avs)]; const sp = b.querySelector('span'); sp.textContent = t.l || ''; if (t.i === -1) sp.removeAttribute('translate'); });
+      this.subs = subs;
+    },
+  };
+  $('#avsA').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-avi]'); if (!b || b.disabled) return; const t = ((R.st && R.st.av && R.st.av.a) || [])[Number(b.dataset.avi)]; if (!t) return;
+    buzz(8); R.send({ t: 'cmd', c: 'aud', v: { h: t.h, i: t.i } });
+    $$('#avsA button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  });
+  $('#avsS').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-avs]'); if (!b) return; const t = (Av.subs || [])[Number(b.dataset.avs)]; if (!t) return;
+    buzz(8); R.send({ t: 'cmd', c: 'sub', v: t.i });
+    $$('#avsS button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  });
+  // the CC button opens the lists when the TV sends them (an older TV keeps the old on/off switch)
+  $('#ccBtn').onclick = () => { if (R.st && R.st.av) { buzz(8); Av.open(); return; } R.send({ t: 'cmd', c: 'subs' }); buzz(8); };
+  $('#ccBtn').setAttribute('aria-label', 'Audio & subtitles');
+  { const sy = document.querySelector('symbol[id^="i-"]'); if (sy && !document.getElementById('i-skip')) sy.insertAdjacentHTML('afterend', '<symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></symbol>'); }
+  $('#now').insertAdjacentHTML('afterend', '<div class="nx" id="nxRow" hidden><button type="button" class="go" id="nxGo"><svg class="i"><use href="#i-skip"/></svg><span id="nxT"></span></button><button type="button" class="no" id="nxNo" hidden>Cancel</button></div>'
+    + '<div class="nx" id="chRow" hidden><button type="button" id="chDn"><svg class="i"><use href="#i-down"/></svg><span>Previous channel</span></button><button type="button" id="chUp"><svg class="i"><use href="#i-up"/></svg><span>Next channel</span></button></div>');
+  $('#nxGo').onclick = () => { const st = R.st || {}; buzz(12); if (st.skip) R.send({ t: 'cmd', c: 'skip' }); else if (st.next) R.send({ t: 'cmd', c: 'nextep' }); $('#nxRow').hidden = true; };
+  $('#nxNo').onclick = () => { buzz(6); R.send({ t: 'cmd', c: 'nextno' }); $('#nxRow').hidden = true; };
+  $('#chUp').onclick = () => { buzz(8); R.send({ t: 'cmd', c: 'ch', v: 1 }); };
+  $('#chDn').onclick = () => { buzz(8); R.send({ t: 'cmd', c: 'ch', v: -1 }); };
+  const paintNow0 = R.paintNow;
+  R.paintNow = function () {
+    const r = paintNow0.apply(this, arguments);
+    try {
+      const st = this.st || {}, playing = st.v === 'player';
+      const nx = $('#nxRow'), want = playing && (st.skip || st.next);
+      if (want) {
+        const t = st.skip ? st.skip : st.next.s ? `Next episode in ${st.next.s} s` : 'Next episode';
+        if ($('#nxT').textContent !== t) $('#nxT').textContent = t;
+        $('#nxNo').hidden = !!st.skip || !st.next;
+      }
+      if (nx.hidden === !!want) nx.hidden = !want;
+      const ch = $('#chRow'), wc = playing && !!st.ch; if (ch.hidden === wc) ch.hidden = !wc;
+      if (playing && st.live) { const k = $('#nowK'); if (k.textContent !== 'Live') k.textContent = 'Live'; k.classList.add('live'); } else $('#nowK').classList.remove('live');
+      if (sheet === 'avs') { if (!playing) closeSheet(true); else if (!this.avSig || this.avSig !== JSON.stringify(st.av)) Av.paint(); }
+      this.avSig = JSON.stringify(st.av || null);
+    } catch (e) { /* the old card still paints */ }
+    return r;
+  };
+
+  /* scan the TV's code here */
+  const Scan = {
+    can: () => 'BarcodeDetector' in window && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+    stream: null, t: 0,
+    async open() {
+      let det; try { const f = await BarcodeDetector.getSupportedFormats(); if (!f.includes('qr_code')) throw new Error('no qr'); det = new BarcodeDetector({ formats: ['qr_code'] }); }
+      catch (e) { $('#pairScan').hidden = true; toast('This phone’s browser can’t read codes. Use the camera app or type the code.', 4200); return; }
+      openSheet('scan'); $('#scanNote').textContent = 'Point this phone at the code on your TV.';
+      try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+      catch (e) { $('#scanNote').textContent = 'The camera is off for this page. Allow it, or type the code instead.'; return; }
+      if (sheet !== 'scan') { this.stop(); return; }
+      const v = $('#scanV'); v.srcObject = this.stream; try { await v.play(); } catch (e) { /* shown anyway */ }
+      const tick = async () => {
+        if (sheet !== 'scan' || !this.stream) { this.stop(); return; }
+        try {
+          const r = await det.detect(v);
+          for (const c of r) {
+            let u; try { u = new URL(c.rawValue); } catch (x) { continue; }
+            if (u.origin === location.origin && /^\/remote(\.html)?$/.test(u.pathname) && u.hash.length > 6) { buzz([10, 40, 10]); this.stop(); closeSheet(true); history.replaceState(null, '', u.pathname + u.hash); location.reload(); return; }
+            $('#scanNote').textContent = 'That code isn’t from MKCinema. Scan the one on your TV.';
+          }
+        } catch (e) { /* next frame */ }
+        this.t = setTimeout(tick, 220);
+      };
+      tick();
+    },
+    stop() { clearTimeout(this.t); if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; } const v = $('#scanV'); if (v) v.srcObject = null; },
+  };
+  {
+    const body = $('#pair .pair-body'), go = $('#codeGo');
+    if (body && go) {
+      go.insertAdjacentHTML('afterend', '<button type="button" class="pair-scan" id="pairScan" hidden><svg class="i"><use href="#i-cam"/></svg>Scan the code on your TV</button>');
+      $('#pairScan').hidden = !Scan.can() || (typeof IOSApp !== 'undefined' && IOSApp.ios);
+      $('#pairScan').onclick = () => { buzz(8); Scan.open(); };
+      const p = $('#pair .pair-body > p');
+      if (p && !(typeof IOSApp !== 'undefined' && IOSApp.ios && IOSApp.home)) {
+        p.outerHTML = '<ol class="pair-steps"><li><span class="n">1</span><span>Open MKCinema on your TV</span></li><li><span class="n">2</span><span>Go to Settings › Devices › Phone remote</span></li><li><span class="n">3</span><span>Scan the code with this phone, or type the 6 characters below</span></li></ol>';
+      }
+    }
+    const cs0 = closeSheet;
+    closeSheet = function (q) { const was = sheet; const r = cs0(q); if (was === 'scan') Scan.stop(); return r; };
+  }
+}
+
+/* MK Remote for Android 1.1.0 keeps the screen on only while this answers true (connected, touched in the last 3 min) */
+if (window.MKRemote && typeof IOSApp !== 'undefined') window.MKRemote.awake = () => !document.hidden && !!R.link && !!R.code && Date.now() - IOSApp.touched < 180000;
+
+/* the remote in the phone's language (or the one chosen in MKCinema on this phone) */
+const RmI18n = {
+  LANGS: /^(es|pt|fr|de|it|hi|ta|te|bn|ml|sm|zh|ar|ru|ur|id|ja|mr|tr|vi|ko|fa|tl|sw|pa|gu|th|pl|kn|ha|nl|uk|ro|el|cs|hu|sv|he|ms|ne|my|am|uz|af|zu|xh|hr)$/,
+  RTL: { ar: 1, ur: 1, fa: 1, he: 1 }, ATTRS: ['placeholder', 'aria-label', 'title'], SKIP: '#nowT,#nowS,#tvName,[translate="no"],input,textarea,.ia-code b,#pwN',
+  map: null, pats: null, done: new WeakMap(), adone: new WeakMap(),
+  pick() {
+    let c = ''; try { c = (JSON.parse(localStorage.getItem('mkc:cfg') || '{}') || {}).uiLang || ''; } catch (e) { c = ''; }
+    if (c && c !== 'auto') return c;
+    const al = { fil: 'tl', in: 'id', iw: 'he', bs: 'hr' };
+    return (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']).map((x) => { const b = String(x).toLowerCase().split('-')[0]; return al[b] || b; }).find((x) => x === 'en' || this.LANGS.test(x)) || 'en';
+  },
+  loadPats(obj) {
+    const head = new Map(), tail = new Map(); let n = 0;
+    for (const [en, out] of Object.entries(obj || {})) {
+      const parts = en.split(/\{\d+\}/), lead = parts[0], end = parts[parts.length - 1];
+      const key = lead.length >= 4 ? ['h', lead.slice(0, 4)] : end.length >= 4 ? ['t', end.slice(-4)] : null; if (!key) continue;
+      const re = new RegExp('^' + parts.map((x, j) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (j < parts.length - 1 ? '(.+?)' : '')).join('') + '$');
+      const order = [...en.matchAll(/\{(\d+)\}/g)].map((m) => +m[1]);
+      const fixed = this.tight(en, out).replace(/\{(\d+)\}/g, (_, i) => `{${order.indexOf(+i)}}`);
+      const M = key[0] === 'h' ? head : tail; if (!M.has(key[1])) M.set(key[1], []); M.get(key[1]).push([re, fixed]); n++;
+    }
+    this.pats = n ? { head, tail } : null;
+  },
+  // machine translation puts spaces around the gaps ("{0} ." / "« {0} »"): close them up where English has none
+  tight(en, out) {
+    let r = String(out); const fr = this.code === 'fr';
+    for (const m of String(en).matchAll(/\{\d+\}/g)) {
+      const ph = m[0], at = m.index, before = en[at - 1] || '', rest = en.slice(at + ph.length), after = rest[0] || '';
+      if (/[.,)%!?”"]/.test(after) || (!fr && /[:;]/.test(after))) r = r.split(`${ph} ${after}`).join(ph + after);
+      if (/[“"(@#$]/.test(before)) r = r.split(`${before} ${ph}`).join(before + ph);
+    }
+    return r.replace(/ \.\.\.$/, '…').replace(/\.\.\.$/, '…');
+  },
+  pat(k) {
+    const P = this.pats; if (!P || k.length < 4) return '';
+    for (const [re, out] of [...(P.head.get(k.slice(0, 4)) || []), ...(P.tail.get(k.slice(-4)) || [])]) { const m = re.exec(k); if (m) return out.replace(/\{(\d+)\}/g, (_, i) => (m[+i + 1] == null ? '' : m[+i + 1])); }
+    return '';
+  },
+  t(s) { return (this.map && (this.map.get(s) || this.pat(s))) || s; },
+  skip(el) { return !el || !!el.closest(this.SKIP); },
+  // one-word labels that mean something else on their own ("Type" became "kind", "Pair" became "two of a kind")
+  FIX: { Type: 'Keyboard', Pair: 'Connect' },
+  // the remote's own words in places that otherwise show titles from the TV
+  OWN: { 'Your TV': 1, 'Waiting for your TV': 1, 'Keep MKCinema open on the TV': 1 },
+  // menu paths read the way the TV shows them in this language
+  path(t) { return t.replace(/Settings › Devices › (Phone remote|Couch match|Family Helper)/g, (x, last) => ['Settings', 'Devices', last].map((w) => this.map.get(w) || w).join(' › ')); },
+  node(n) {
+    const v = n.nodeValue; if (!v || v === this.done.get(n)) return;
+    const k = v.trim(); if (!k || k.length > 400 || !/[A-Za-z]/.test(k)) return;
+    const t0 = this.map.get(this.FIX[k] || k) || this.pat(k); if (!t0 || t0 === k) return; const t = this.path(t0);
+    const p = n.parentElement; if (this.skip(p) && !(this.OWN[k] && p && p.closest('#nowT,#nowS,#tvName'))) return;
+    const nv = v.replace(k, t); this.done.set(n, nv); n.nodeValue = nv;
+    if (this.RTL[this.code] && !p.hasAttribute('data-rtl')) p.setAttribute('data-rtl', '');
+  },
+  attrs(el) {
+    if (el.nodeType !== 1) return;
+    for (const a of this.ATTRS) {
+      const v = el.getAttribute(a); if (!v) continue; const seen = this.adone.get(el); if (seen && seen[a] === v) continue;
+      const t = this.map.get(v.trim()) || this.pat(v.trim()); if (!t || t === v) continue;
+      if (this.skip(/^(INPUT|TEXTAREA)$/.test(el.tagName) ? el.parentElement : el)) continue;
+      el.setAttribute(a, t); this.adone.set(el, { ...(seen || {}), [a]: t });
+    }
+  },
+  walk(root) {
+    if (!root) return; if (root.nodeType === 3) { this.node(root); return; }
+    if (root.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(root.tagName)) return;
+    this.attrs(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) this.node(n);
+    root.querySelectorAll('[placeholder],[aria-label],[title]').forEach((el) => this.attrs(el));
+  },
+  async init() {
+    try { if (localStorage.getItem('mkc:rm.i18nOff') === '1') return; } catch (e) { /* storage off */ }
+    const c = this.code = this.pick(); if (c === 'en') return;
+    document.documentElement.lang = c === 'pt' ? 'pt-BR' : c;
+    try { const d = await (await fetch(`i18n/r/${c}.json`)).json(); this.map = new Map(Object.entries(d.strings || {}).map(([en, out]) => [en, typeof out === 'string' && / [.,](\s|$)/.test(out) && !/ [.,](\s|$)/.test(en) ? out.replace(/ ([.,])(?=\s|$)/g, '$1') : out])); this.loadPats(d.patterns); } catch (e) { this.map = null; return; }
+    if (!this.map.size) { this.map = null; return; }
+    if (this.RTL[c]) { const s = document.createElement('style'); s.textContent = '[data-rtl]{unicode-bidi:plaintext}'; document.head.appendChild(s); }
+    // toasts and messages built in script go through the same words
+    const toast0 = toast; toast = function (t, ms) { return toast0(RmI18n.t(String(t)), ms); };
+    this.walk(document.body);
+    new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'childList') m.addedNodes.forEach((n) => this.walk(n)); else if (m.type === 'characterData') this.node(m.target); else this.attrs(m.target); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: this.ATTRS });
+  },
+};
+RmI18n.init();
+/* ---------- /3.12.4 remote sweep ---------- */
 /* ---------- Start ---------- */
 (() => {
   // 2.69.9: the D-pad is the remote everyone starts with (once); the swipe pad stays one tap away in the menu

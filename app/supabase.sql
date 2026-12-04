@@ -1,8 +1,4 @@
--- MKCinema backend, core part: accounts, profiles and logs. Safe to run more than once.
--- SELF-HOSTING: mkcinema_is_owner() below names the owner's account id (fd0f579d-...). Replace it with your own
--- account's id (Authentication > Users in the Supabase dashboard) before running, or owner-only tools stay locked.
--- For a complete self-hosted copy (social hub, notes, Miko's AI counters, status notice and the rest) run
--- supabase-full.sql instead: it is a superset of this file.
+-- MKCinema backend: every database object the app uses. Safe to run more than once.
 -- Run in the Supabase dashboard: SQL Editor > New query > paste > Run.
 -- Then deploy the two relays in supabase/functions (debrid-relay, mal-relay) with "Verify JWT" OFF:
 --   supabase functions deploy debrid-relay --no-verify-jwt

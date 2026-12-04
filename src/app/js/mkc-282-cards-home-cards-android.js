@@ -1,7 +1,7 @@
 
 'use strict';
 /* ---------------- 2.82 Home cards and the Android Continue watching widget ----------------
-   Owner, 2026-11-18: "useful widgets on their home screen. No cheesy stuff."
+   the owner, 2026-11-18: "useful widgets on their home screen. No cheesy stuff."
    HomeWidget: MKCinema for Android 1.17.0 has a home-screen widget (ContinueWidget). The page sends it what is in
    progress when it changes and whenever the app goes to the background (the moment the home screen shows), only while a
    widget is placed. Its Resume comes back as #resume?v=VIDEO_ID (cold start) or MKResumeLink(v) (app open), and plays

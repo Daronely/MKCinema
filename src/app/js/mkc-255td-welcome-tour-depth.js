@@ -1,6 +1,6 @@
 
 /* ---------------- 2.55 Welcome tour, in depth ----------------
-   Owner (2026-11-07): the tour summed everything up on one screen and went to Home. Now every feature gets its own
+   the owner (2026-11-07): the tour summed everything up on one screen and went to Home. Now every feature gets its own
    screen between "Your player" and "From Stremio", in five chapters: Addons & sources, Watching, Discover, Together
    and Yours. Each screen has a small drawn preview of the feature, what it does, three points on how it works and
    where to find it. A contents screen comes first, and "Skip the features" (top bar) jumps to the setup part.
@@ -45,8 +45,8 @@ const TourDeep = {
         pts: [['filter', 'Filter and sort', 'Only HDR or Atmos, biggest or smallest first.'], ['layers', 'No repeats', 'The same file found by several addons is shown once.'], ['sliders-horizontal', 'Your rules', 'Lowest resolution, file size, HDR, audio language and words to block.'], ['tag', 'Badges', 'Pick which quality labels you see, their order and their look.']],
         where: 'Sources on a film page · Settings › Source rules' },
       { id: 'player', ch: 'watch', t: 'A player made for films', art: 'player',
-        lede: 'Edge to edge, with everything in one glass panel: Quick, Playback, Picture, Sound, More and Colours. It remembers your speed for each title and your subtitle timing for each file.',
-        pts: [['skip-forward', 'Skip intro, recap and credits', 'And the next episode is found a few minutes early, so it starts right away.'], ['volume-2', 'Sound that suits the room', 'Clear voices, Night, audio delay and volume up to 200 %.'], ['palette', 'Your colours', 'Choose a highlight colour for the progress bar and buttons, and a see-through, frosted or solid panel.'], ['sliders-vertical', 'Picture and sound, your way', 'An equalizer with presets, and Anime upscaling for sharper lines.'],
+        lede: 'Edge to edge, with everything in one glass panel: Quick, Playback, Picture, Sound, More and Themes. It remembers your speed for each title and your subtitle timing for each file.',
+        pts: [['skip-forward', 'Skip intro, recap and credits', 'And the next episode is found a few minutes early, so it starts right away.'], ['volume-2', 'Sound that suits the room', 'Clear voices, Night, audio delay and volume up to 200 %.'], ['palette', 'Themes', 'Eight themes, from Classic to the jagged Shard, or mix your own progress line, marker, buttons, text style and colour.'], ['sliders-vertical', 'Picture and sound, your way', 'An equalizer with presets, and Anime upscaling for sharper lines.'],
           tv ? ['tv', 'Smooth on a TV', 'In the Android TV app, the TV player uses the TV’s own hardware for MKV, HEVC, HDR and Dolby Vision.'] : ['hand', 'Phone gestures', 'Hold for 2× speed, swipe for brightness and volume, swipe sideways to seek.']],
         where: 'Start anything, then Options' },
       { id: 'subtitles', ch: 'watch', t: 'Subtitles that line up', art: 'subtitles',
@@ -86,7 +86,7 @@ const TourDeep = {
         where: 'Home › Arrange Home' },
       { id: 'subchoices', ch: 'watch', t: 'Chapters and subtitle choices', art: 'subtitles',
         lede: 'Jump to any chapter of a file, and let MKCinema remember how you like subtitles for each film and series.',
-        pts: [['bookmark', 'Chapters', 'Every chapter of the file, one press away in the player.'], ['captions', 'Remembered per title', 'Your subtitle pick, or off, comes back next time.'], ['shuffle', 'Shuffle a series', 'Random episodes, one after another, for shows you know by heart.']],
+        pts: [['bookmark', 'Chapters', 'Hover or drag the progress bar to see each part\'s name, one press away in the player.'], ['captions', 'Remembered per title', 'Your subtitle pick, or off, comes back next time.'], ['shuffle', 'Shuffle a series', 'Random episodes, one after another, for shows you know by heart.']],
         where: 'Player › Options › More, and Settings › Subtitles' },
       { id: 'explore', ch: 'discover', t: 'Discover', art: 'discover',
         lede: 'A page of its own in the menu for films and series you may not know yet. It changes every day.',
@@ -122,7 +122,7 @@ const TourDeep = {
         where: 'Settings › Subtitles, player › Audio, and Settings › Appearance' },
       { id: 'live-plus', ch: 'watch', t: 'Your TV service, all the way in', art: 'live',
         lede: 'Films and episodes from your TV service show up as sources on every title, and the guide finds any show by name.',
-        pts: [['clapperboard', 'Your service in every title', 'A film or episode your Xtream login carries plays from that title’s own page.'], ['search', 'Find a show', 'Type a name in the guide to see when it was on, is on, or will be on.'], ['bell', 'Reminders', 'Remind me on a later show brings a card with Watch when it starts.'], ['text-search', 'Record by a word', 'Every show on a channel with a word in its title records by itself.']],
+        pts: [['clapperboard', 'Your service in every title', 'A film or episode your Xtream login carries plays from that title’s own page.'], ['lock', 'Protected streams', 'DASH and ClearKey streams from your addons and playlists play right here.'], ['search', 'Find a show', 'Type a name in the guide to see when it was on, is on, or will be on.'], ['bell', 'Reminders', 'Remind me on a later show brings a card with Watch when it starts.'], ['text-search', 'Record by a word', 'Every show on a channel with a word in its title records by itself.']],
         where: 'Live TV, a channel’s menu, and Settings › Playback › Live TV' },
       { id: 'multiview', ch: 'watch', t: 'Nine at once', art: 'live',
         lede: 'Split Screen now goes up to nine screens, and the preview wall shows nine channels even when your TV plan allows one.',
@@ -190,8 +190,8 @@ const TourDeep = {
         logos: [['plex', 'Plex'], ['jellyfin', 'Jellyfin'], ['emby', 'Emby']],
         where: 'Library › Downloads · Settings › Media servers' },
       { id: 'looks', ch: 'yours', t: 'Make it look like yours', art: 'looks',
-        lede: 'Dark looks from Marquee to Nitrate, your own Director\'s Cut, and a colour wheel that tints the whole app.',
-        pts: [['type', 'Fonts and text size', 'Nine type styles, and a size that reads well from the sofa.'], ['languages', 'Twelve languages', 'From English and Español to हिन्दी, Tamil and Samoan.'], ['blocks', 'Plugins & themes', 'A reviewed, signed gallery. Every file is checked before it runs.'], ['square', 'True Minimalist mode', 'One card per group, glass tiles, and an optional clock and weather.']],
+        lede: 'Dark looks from Marquee to Nitrate, your own Director\'s Cut, your own wallpaper, and a colour wheel that tints the whole app.',
+        pts: [['type', 'Fonts and text size', 'Nine type styles, and a size that reads well from the sofa.'], ['languages', '31 languages', 'From English and Español to हिन्दी, 日本語 and Kiswahili.'], ['blocks', 'Plugins & themes', 'A reviewed, signed gallery. Every file is checked before it runs.'], ['square', 'True Minimalist mode', 'One card per group, glass tiles, and an optional clock and weather.']],
         where: 'Settings › Appearance' },
       { id: 'ambient', ch: 'yours', t: 'Your own Ambient Mode', art: 'ambient',
         lede: tv ? 'When the TV rests, MKCinema fills it with films in slow 3D, or with your own photos sent from your phone.' : 'When the screen rests, MKCinema fills it with films in slow 3D, or with your own photos from this phone or computer.',

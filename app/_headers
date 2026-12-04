@@ -29,6 +29,10 @@
 /vendor/kokoro-1.2.1/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Split start (tools/lazy-split.mjs): file names carry a content hash and never change
+/lz/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Android app links for the MK Remote app
 /.well-known/assetlinks.json
   Content-Type: application/json

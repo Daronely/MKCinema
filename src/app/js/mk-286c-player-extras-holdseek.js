@@ -9,9 +9,10 @@
 const HoldSeek = {
   n: 0,
   step(e) {
-    if (!e || !e.repeat) { this.n = 0; return step(); }
+    const d = e && /Left|Down|Rewind/i.test(String(e.key || '')) ? -1 : 1; /* 3.13 back step */
+    if (!e || !e.repeat) { this.n = 0; return step(d); }
     this.n++;
-    return this.n > 24 ? 180 : this.n > 12 ? 60 : this.n > 4 ? Math.max(30, step()) : step();
+    return this.n > 24 ? 180 : this.n > 12 ? 60 : this.n > 4 ? Math.max(30, step(d)) : step(d);
   },
 };
 const CropBars = {

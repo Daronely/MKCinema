@@ -8,6 +8,34 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.14.1', date: '2026-12-04', items: [
+    ['new', 'Blu-ray subtitles on TVs', 'Blu-ray, DVD and DVB picture subtitles in MKV files now show on TVs in the MKCinema player (Android app 1.19.3).'],
+    ['better', 'Steadier films on TVs', 'Closing a film is more reliable on TVs, and Dolby Vision films pick a copy whose colors show correctly (Android app 1.19.3).'],
+  ] },
+  { v: '3.14.0', date: '2026-12-04', items: [
+    ['new', 'Protected and DASH streams', 'DASH streams, and streams protected with a key your addon or playlist provides, now play in the built-in player. Channels with protection that can\'t play here now say why.'],
+  ] },
+  { v: '3.13.2', date: '2026-12-04', items: [
+    ['new', 'Chapter names in the player', 'See the chapter\'s name as you move along the progress bar, which chapter you\'re in under the title, and the intro, recap and credits marked on the bar.'],
+    ['new', 'Anime audio', 'Anime gets its own audio choice in Settings › Playback: Japanese with subtitles, the same as your audio language, or any language.'],
+    ['new', 'Refresh and change addon links', 'Each addon now has Refresh, to pick up new catalogs right away, and Change address, to swap in a new link without losing its place.'],
+    ['better', 'Reviews for everyone', 'Viewer reviews on film and series pages now show without setting anything up.'],
+  ] },
+  { v: '3.13.1', date: '2026-12-04', items: [
+    ['new', 'More on every title', 'Titles from other countries show their original name under the heading, each season shows its own poster and story above its episodes, and Home adds a row of picks based on the last thing you finished.'],
+    ['better', 'MKV films start sooner', 'MKV films start sooner in the MKCinema player on phones and TVs (Android app 1.19.2).'],
+    ['better', 'Resume a second sooner', 'Films you resume show their first picture about a second sooner, starting just before where you stopped.'],
+    ['better', 'No stretched first picture on TVs', 'On TVs, wide films take their shape before the first picture, so nothing looks stretched for a moment.'],
+    ['better', 'Phone remote', 'Choose audio and subtitles, skip intros, go to the next channel, and the remote now speaks your language.'],
+  ] },
+  { v: '3.13.0', date: '2026-12-04', items: [
+    ['new', 'Your own wallpaper', 'Put your own picture behind Home and the menus, with dim and blur so text stays easy to read. On a TV, scan a code and send it from your phone. Your pictures stay on your devices and are never stored online.'],
+    ['new', 'Finer player controls', 'Set rewind apart from skip, hold for 2× or 3× speed, and pick a second audio language for when yours isn\'t there. Fake files that aren\'t videos are now kept out of your sources.'],
+    ['new', 'Guide zoom', 'See 2, 3, 4 or 6 hours of your Live TV guide at once. The clock button next to Now switches it, and it\'s remembered.'],
+  ] },
+  { v: '3.12.4', date: '2026-12-04', items: [
+    ['new', 'Player themes', 'Make the player yours: pick a theme (Shard, Pulse, Reel, Circuit, Monolith, Comet or Tide) or mix your own progress line, marker, button shape, text style and colour. Player Settings › Themes. Classic stays exactly as it was.'],
+  ] },
   { v: '3.12.2', date: '2026-12-04', items: [
     ['better', 'Next episode on Android TV', 'Near the end of an episode the TV player shows Next episode with a 10 second countdown when autoplay is on: OK plays it now, Up cancels.'],
     ['better', 'Sound that just plays', 'On Android phones and tablets the MKCinema player plays in stereo, and if a film\'s sound output does not start it retries on its own.'],

@@ -491,7 +491,7 @@ html.pip-mode #video{object-fit:contain}
 .pz-tiles{display:flex;gap:6px;margin-right:auto}
 .pz-tiles b{display:grid;place-items:center;width:40px;height:50px;border-radius:var(--r-m);background:var(--n050505,#050505);border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);font-size:calc(24px * var(--ts,1));font-weight:600;color:var(--ink)}
 .pz-acts{display:flex;gap:8px}
-#pyMembers{display:flex;flex-wrap:wrap;gap:8px}
+#pyMembers{display:flex;flex-wrap:wrap;gap:8px}@media (min-width:561px){#pyMembers{display:grid;grid-template-columns:1fr;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))}#pyMembers .pm-txt{flex:1 1 auto}}
 #pyMembers .pm-row{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(var(--kffffff-c,255,255,255),.04);border:1px solid rgba(var(--kffffff-c,255,255,255),.08)}
 .pm-av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font:700 11.5px/1 var(--f-display);letter-spacing:.02em;color:var(--n0a0a0b,#0a0a0b);background:var(--ink)}
 .pm-av.self{background:var(--gold)}.pm-av.connecting{opacity:.55}.pm-av.relay{background:var(--mute)}

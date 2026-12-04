@@ -249,6 +249,7 @@
         const v = Number(b.dataset.off); this.st.off = v ? Math.max(-6, Math.min(24, (this.st.off || 0) + v)) : 0;
         const want = b.dataset.off; this.renderGuide().then(() => { const n = $(`#epg .lt-time [data-off="${want}"]`); if (n && IS_TV) Nav.focus(n.disabled ? $('#epg .lt-now') : n, true); });
       }));
+      if (window.MkEpgZoom) MkEpgZoom(bar, this); /* 3.13.1 guide zoom */
       icons();
     }
     this.rows();

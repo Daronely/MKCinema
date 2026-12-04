@@ -1,0 +1,8 @@
+
+#addonList .at-edit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#addonList .at-edit input{flex:1 1 260px;min-width:0;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(var(--kffffff-c,255,255,255),.04);color:inherit;font-family:var(--f-mono);font-size:calc(12px * var(--ts,1))}
+#addonList .addon.off.at-editing{opacity:1}#addonList .addon.off.at-editing>:not(.at-edit){opacity:.5}
+#addonList .at-edit small{flex-basis:100%;color:var(--dim,#9aa1b2);font-size:calc(12px * var(--ts,1))}
+#addonList .ibtn.at-spin i,#addonList .ibtn.at-spin svg{animation:atSpin 1s linear infinite}
+@keyframes atSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#addonList .ibtn.at-spin i,#addonList .ibtn.at-spin svg{animation:none}}

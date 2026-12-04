@@ -26,8 +26,9 @@ const PartyGuest = {
     if (this.banned.has(from)) { if (Party.isHost() && Party.bus) Party.bus.send({ t: 'kick', id: from }); return true; }
     if (!Party.isHost() || Party.peers.has(from) || m.voice) return false;
     const n = 1 + [...Party.peers.values()].filter((p) => !p.voice).length;
-    if (!this.open || n >= this.CAP) { Party.bus && Party.bus.send({ t: 'deny', why: this.open ? 'full' : 'locked', _to: from }); return true; }
-    return false;
+    const back = Party.prOn() && this.was && this.was.has(from);   // was in this party before a drop: not a newcomer
+    if ((!this.open && !back) || n >= this.CAP) { Party.bus && Party.bus.send({ t: 'deny', why: this.open ? 'full' : 'locked', _to: from }); return true; }
+    (this.was = this.was || new Set()).add(from); return false;
   },
   onMsg(m, from) {
     switch (m.t) {

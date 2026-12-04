@@ -605,16 +605,17 @@ const Reviews = {
     return list.slice(0, 16);
   },
   async tmdb(tt, kind) {
-    if (!TMDB.key()) return [];
-    const f = await TMDB.find(tt); const hit = f && ((kind === 'tv' ? f.tv_results : f.movie_results) || [])[0]; if (!hit) return [];
-    const r = await TMDB.get(`${kind}/${hit.id}/reviews`, { page: 1 });
+    let r; /* 3.13.4: without a key of your own, MKCinema's TMDB lookup answers */
+    if (!TMDB.key()) { if (!(function () { try { return localStorage.getItem('mkc:rvOff') !== '1'; } catch (e) { return true; } })() || typeof People === 'undefined') return []; r = await People.relay('reviews', { tt }).catch(() => null); }
+    else { const f = await TMDB.find(tt); const hit = f && ((kind === 'tv' ? f.tv_results : f.movie_results) || [])[0]; if (!hit) return [];
+    r = await TMDB.get(`${kind}/${hit.id}/reviews`, { page: 1 }); }
     return ((r && r.results) || []).filter((c) => c && typeof c.content === 'string' && c.content.trim().length >= 40).slice(0, 10).map((c) => ({
       id: `tm${c.id}`, who: c.author || (c.author_details && c.author_details.username) || 'TMDB member', src: 'TMDB',
       text: c.content.replace(/\r/g, '').replace(/\*\*|__/g, '').trim(), spoiler: /\bspoilers?\b/i.test(c.content.slice(0, 200)), likes: 0,
       rating: c.author_details && c.author_details.rating ? Math.round(c.author_details.rating) : 0, at: c.created_at || '' }));
   },
   place(m) {
-    if (CFG.traktReviews === false || this.kids() || (!Trakt.cfg().clientId && !TMDB.key())) return;
+    if (CFG.traktReviews === false || this.kids() || (!Trakt.cfg().clientId && !TMDB.key() && !(function () { try { return localStorage.getItem('mkc:rvOff') !== '1'; } catch (e) { return true; } })())) return;
     const id = m.id;
     this.load(m).then((list) => {
       const panel = $('#detailPanel'); if (!list.length || !panel || !D.meta || D.meta.id !== id) return;

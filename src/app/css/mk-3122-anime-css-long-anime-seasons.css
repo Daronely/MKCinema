@@ -1,0 +1,7 @@
+
+/* 3.12.2 long anime seasons (One Piece: 1,410 episodes in "season 1") open in blocks of 100 */
+.ep-rng{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.ep-rng .chip{font-variant-numeric:tabular-nums}
+.ep-rng[hidden]{display:none}
+.ep-rng .chip{flex:none}
+@media (max-width:699px){.ep-rng{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px}.ep-rng::-webkit-scrollbar{display:none}}

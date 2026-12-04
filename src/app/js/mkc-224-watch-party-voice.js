@@ -54,7 +54,7 @@
     const h = this.peers.get(this.hostId);
     if (this.hostId && (this.hostId === this.me.id || (h && !h.voice))) return;
     const all = [this.me.id, ...[...this.peers.values()].filter((p) => !p.voice).map((p) => p.id)], firm = all.filter((id) => !(typeof PartyGuest !== 'undefined' && PartyGuest.isGuest(id)));
-    const ids = (firm.length ? firm : all).sort(); this.hostId = ids[0]; this.render(); // 2.78: someone with an account leads before a guest does
+    const ids = (firm.length ? firm : all).sort(); this.hostId = ids[0]; this.elected = true; this.render(); // 2.78: someone with an account leads before a guest does
   };
   const vin = Party.voiceIn;
   Party.voiceIn = function (p, stream) { vin.call(this, p, stream); this.applyVoice(); };
@@ -84,10 +84,10 @@
     return `<section class="pzv" aria-label="Voice chat">
       <div class="pzv-row"><span class="pzv-l"><i data-lucide="volume-2"></i><span>Voice volume</span></span>
         <span class="pzv-c">${IS_TV ? step(-1, 'Quieter voices') : `<input type="range" class="rng pzv-rng" min="0" max="100" step="5" value="${pct()}" aria-label="Voice volume" data-nav>`}<b class="pzv-n tnum">${pct()}%</b>${IS_TV ? step(1, 'Louder voices') : ''}</span></div>
-      <div class="pzv-row"><span class="pzv-l"><i data-lucide="film"></i><span>Film dips while people talk</span></span>
-        <span class="segc pzv-seg" role="group" aria-label="Film dips while people talk">${DIPS.map(([v, l]) => `<button type="button" data-dip="${v}" data-nav>${l}</button>`).join('')}</span></div>
-      <div class="pzv-row"><span class="pzv-l"><i data-lucide="smartphone"></i><span>Voices play on</span></span>
-        <span class="segc pzv-seg" role="group" aria-label="Voices play on"><button type="button" data-vw="screen" data-nav>This screen</button><button type="button" data-vw="phone" data-nav>My phone</button></span></div>
+      <div class="pzv-row"><span class="pzv-l"><i data-lucide="film"></i><span>Make the film quieter while people talk</span></span>
+        <span class="segc pzv-seg" role="group" aria-label="Make the film quieter while people talk">${DIPS.map(([v, l]) => `<button type="button" data-dip="${v}" data-nav>${l}</button>`).join('')}</span></div>
+      <div class="pzv-row"><span class="pzv-l"><i data-lucide="smartphone"></i><span>Hear voices on</span></span>
+        <span class="segc pzv-seg" role="group" aria-label="Hear voices on"><button type="button" data-vw="screen" data-nav>This screen</button><button type="button" data-vw="phone" data-nav>My phone</button></span></div>
       <div class="pzv-row pzv-out" hidden><span class="pzv-l"><i data-lucide="headphones"></i><span>Voices come out of</span></span><select class="inp pzv-sel" aria-label="Voices come out of" data-nav></select></div>
       <p class="pzv-note"></p>
     </section>`;

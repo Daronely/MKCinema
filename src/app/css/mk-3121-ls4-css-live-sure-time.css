@@ -1,0 +1,6 @@
+
+/* 3.12.1 live-sure: the time strip over the guide: the half hour you are in keeps its time in view (it slides like the
+   programmes do), and nothing cut ("…M") shows next to the channel column */
+html:not(.mk-ls4-off) #epg .epg-times>span{position:relative}
+html:not(.mk-ls4-off) #epg .ls4-t{position:sticky;left:230px;font-style:normal}
+html:not(.mk-ls4-off) #epg .epg-times::before{content:"";position:sticky;left:0;z-index:3;flex:none;align-self:stretch;width:220px;margin-left:-220px;background:var(--n070708,#070708);border-right:1px solid var(--line-soft)}

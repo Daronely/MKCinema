@@ -316,7 +316,7 @@ const AddonStreamHooks = {
 
 /* ---- 7. Addon Lab ---- */
 const AddonLab = {
-  log: [], MAX: 80,
+  log: [], MAX: 80, keep: (() => { try { return localStorage.getItem('mkc:labKeep') === '1'; } catch (e) { return false; } })(), /*mk-3125-lab*/
   short(u) {
     try {
       const x = new URL(u), segs = x.pathname.split('/').map((p) => (p.length > 40 || /%7B|^ey[A-Za-z0-9_-]{20,}/i.test(p) ? '…' : p));
@@ -329,7 +329,7 @@ const AddonLab = {
     engine.http = async function (url, opts = {}) {
       const hit = this.cache.get(url), cached = !!(hit && Date.now() - hit.t < (opts.ttl == null ? 6e5 : opts.ttl));
       const t0 = performance.now(), row = { url, at: Date.now(), cached, ms: 0, ok: false, err: '' };
-      try { const v = await h(url, opts); row.ok = true; row.v = v; return v; }
+      try { const v = await h(url, opts); row.ok = true; /*mk-3125-lab*/ if (AddonLab.keep) row.v = v; return v; }
       catch (e) { row.err = /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'blocked' : AddonX.txt(e.message, 60); throw e; }
       finally {
         row.ms = Math.round(performance.now() - t0);

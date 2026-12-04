@@ -1,0 +1,7 @@
+/* 3.14.3: screens arrive finished. Scores show together; the banner is never black while its picture loads */
+@keyframes mk-rt-in{from{opacity:0}to{opacity:1}}
+html.mk-rt .pv-rates{transition:opacity .3s ease}
+html.mk-rt .pv-rates.mk-rt-hold{opacity:0;transition:none}
+html.mk-rt .pv-rates.mk-rt-late>.pv-rate:not([data-rt-old]){animation:mk-rt-in .35s ease both}
+html.mk-rt.pv-web.pv-home #pvHeroCast>*,html.mk-rt .pv-castsec{animation:mk-rt-in .4s ease both}
+html.mk-hlo #heroBg img.mk-hlo{background-size:cover;background-repeat:no-repeat}

@@ -122,7 +122,11 @@ PY
 tvwait() { wait_for "$1"; }
 adb shell am force-stop com.mkcinema.app || true
 adb logcat -c || true
-adb shell am start -W -n com.mkcinema.app/.MainActivity --es underTest http://10.0.2.2:8000/tv.mkv --ez underTestTv true
+# this film comes from a server that answers byte ranges, as real links do: the picture track comes back at the
+# same second after a switch only when mpv can seek in the file
+python3 "$(dirname "$0")/range-server.py" "$OUT/www" 8001 > /dev/null 2>&1 & rsrv=$!
+trap 'kill $srv $rsrv 2>/dev/null || true' EXIT
+adb shell am start -W -n com.mkcinema.app/.MainActivity --es underTest http://10.0.2.2:8001/tv.mkv --ez underTestTv true
 tvwait "under-tv: shot before\|under-tv: FAIL"
 BEFORE=$(magenta tv-before); shot tv-before; echo "magenta before the picture subtitle: $BEFORE"
 tvwait "under-tv: shot now\|under-tv: FAIL"

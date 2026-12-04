@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.16.0', date: '2026-12-04', items: [
+    ['new', 'Start with your debrid key', 'New devices now ask once if you have a debrid account. Add your key (on a TV, with your phone) and what is already in your account fills Home. Sign in and every device gets it.'],
+  ] },
   { v: '3.15.1', date: '2026-12-04', items: [
     ['new', 'Animal characters for every seat', 'Pick from 36 new 3D animal and creature characters for each seat, from a fox and a panda to a little dragon and a cloud. Seats that showed a person now show an animal, and your own photo still works. Empty screens show a character too.'],
   ] },

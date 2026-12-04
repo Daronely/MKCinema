@@ -40,7 +40,7 @@
   function build() {
     if (!FULL) FULL = TOUR.slice();
     const f = (id) => FULL.find((t) => t.id === id);
-    const list = [f('welcome'), MODE, f('ready')].filter(Boolean);
+    const list = [f('welcome'), MODE, window.MkKeyStep, f('ready')].filter(Boolean); /* 3.16 key first */
     TOUR.length = 0; list.forEach((t) => TOUR.push(t)); short = true;
   }
   function restore() { if (FULL && short) { TOUR.length = 0; FULL.forEach((t) => TOUR.push(t)); } short = false; }

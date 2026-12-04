@@ -10,6 +10,8 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -34,7 +36,7 @@ import java.util.ArrayList;
  * No JavaScript bridge: the app only calls the page's own window.MKRemote hook for the volume buttons.
  */
 public class RemoteActivity extends Activity {
-    static final String VER = "1.0.0";
+    static final String VER = "1.1.0";
     static final String HOST = "app.mkcinema.app";
     static final String HOME = "https://" + HOST + "/remote";
     static final int REQ_PERM = 7;
@@ -42,6 +44,26 @@ public class RemoteActivity extends Activity {
     WebView web;
     PermissionRequest pendingPerm;
     String[] pendingWant;
+    String failedUrl;
+    final Handler ui = new Handler(Looper.getMainLooper());
+    boolean screenOn = true;
+
+    /* 1.1.0: the screen stays on only while the remote is in use (the page answers window.MKRemote.awake(): connected
+       to a TV and touched in the last 3 minutes). A page from before 1.1.0 has no awake(), so the screen stays on. */
+    final Runnable awakeCheck = new Runnable() {
+        @Override public void run() {
+            if (web == null) return;
+            web.evaluateJavascript("(function(){try{return window.MKRemote&&typeof MKRemote.awake==='function'?!!MKRemote.awake():true}catch(e){return true}})()", (res) -> keepOn(!"false".equals(res)));
+            ui.postDelayed(this, 15000);
+        }
+    };
+
+    void keepOn(boolean on) {
+        if (on == screenOn) return;
+        screenOn = on;
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -78,7 +100,8 @@ public class RemoteActivity extends Activity {
                 return true;
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) v.loadDataWithBaseURL(null, offline(), "text/html", "utf-8", null);
+                // 1.1.0: Try again reopens the link that failed (a TV's QR code keeps its code), not the plain remote
+                if (r.isForMainFrame()) { failedUrl = isRemote(r.getUrl()) ? r.getUrl().toString() : HOME; v.loadDataWithBaseURL(null, offline(), "text/html", "utf-8", null); }
             }
             @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
                 recreate();
@@ -171,13 +194,20 @@ public class RemoteActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { if (pendingPerm != null) pendingPerm.deny(); web.destroy(); super.onDestroy(); }
+    @Override protected void onPause() { super.onPause(); web.onPause(); ui.removeCallbacks(awakeCheck); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); keepOn(true); ui.removeCallbacks(awakeCheck); ui.postDelayed(awakeCheck, 15000); }
+    @Override public void onUserInteraction() { super.onUserInteraction(); if (!screenOn) { keepOn(true); ui.removeCallbacks(awakeCheck); ui.postDelayed(awakeCheck, 15000); } }
+    @Override protected void onDestroy() { ui.removeCallbacks(awakeCheck); if (pendingPerm != null) pendingPerm.deny(); web.destroy(); super.onDestroy(); }
+
+    /* the offline page's words, in the phone's language (res/values-xx/strings.xml) */
+    String str(String name, String en) {
+        try { int id = getResources().getIdentifier(name, "string", getPackageName()); return id == 0 ? en : getString(id); } catch (Exception e) { return en; }
+    }
+    static String esc(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#39;").replace("\"", "&quot;"); }
 
     String offline() {
         return "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#f2f2f3;font:16px system-ui;text-align:center;padding:24px;box-sizing:border-box'>"
-            + "<b style='font-size:20px'>No connection</b><span style='color:#a8a8b0;max-width:30ch'>Connect this phone to the internet, then try again.</span>"
-            + "<a href='" + HOME + "' style='margin-top:8px;padding:14px 28px;border-radius:999px;background:#f2f2f3;color:#000;text-decoration:none;font-weight:600'>Try again</a></body>";
+            + "<b style='font-size:20px'>" + esc(str("off_t", "No connection")) + "</b><span style='color:#a8a8b0;max-width:30ch'>" + esc(str("off_s", "Connect this phone to the internet, then try again.")) + "</span>"
+            + "<a href='" + esc(failedUrl != null ? failedUrl : HOME) + "' style='margin-top:8px;padding:14px 28px;border-radius:999px;background:#f2f2f3;color:#000;text-decoration:none;font-weight:600'>" + esc(str("off_go", "Try again")) + "</a></body>";
     }
 }

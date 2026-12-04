@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">ግንኙነት የለም።</string>
+    <string name="off_s">ይህን ስልክ ከበይነመረቡ ጋር ያገናኙት፣ ከዚያ እንደገና ይሞክሩ።</string>
+    <string name="off_go">እንደገና ይሞክሩ</string>
+</resources>

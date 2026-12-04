@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">بدون اتصال</string>
+    <string name="off_s">این تلفن را به اینترنت وصل کنید، سپس دوباره امتحان کنید.</string>
+    <string name="off_go">دوباره امتحان کنید</string>
+</resources>

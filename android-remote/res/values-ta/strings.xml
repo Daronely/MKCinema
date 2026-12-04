@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">இணைப்பு இல்லை</string>
+    <string name="off_s">இந்த மொபைலை இணையத்துடன் இணைத்து, மீண்டும் முயலவும்.</string>
+    <string name="off_go">மீண்டும் முயற்சிக்கவும்</string>
+</resources>

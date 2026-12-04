@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">Ulanish yo‘q</string>
+    <string name="off_s">Bu telefonni internetga ulang, keyin qayta urinib ko‘ring.</string>
+    <string name="off_go">Qayta urinib ko\'ring</string>
+</resources>

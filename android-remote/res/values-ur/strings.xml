@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="off_t">کوئی تعلق نہیں۔</string>
+    <string name="off_s">اس فون کو انٹرنیٹ سے منسلک کریں، پھر دوبارہ کوشش کریں۔</string>
+    <string name="off_go">دوبارہ کوشش کریں۔</string>
+</resources>

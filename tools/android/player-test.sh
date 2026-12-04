@@ -124,7 +124,7 @@ adb shell am force-stop com.mkcinema.app || true
 adb logcat -c || true
 adb shell am start -W -n com.mkcinema.app/.MainActivity --es underTest http://10.0.2.2:8000/tv.mkv --ez underTestTv true
 tvwait "under-tv: shot before\|under-tv: FAIL"
-BEFORE=$(magenta tv-before); echo "magenta before the picture subtitle: $BEFORE"
+BEFORE=$(magenta tv-before); shot tv-before; echo "magenta before the picture subtitle: $BEFORE"
 tvwait "under-tv: shot now\|under-tv: FAIL"
 sleep 1; AFTER=$(magenta tv-picture-sub); shot tv-picture-sub; echo "magenta with the picture subtitle: $AFTER"
 tvwait "under-tv: PASS\|under-tv: FAIL"
@@ -132,5 +132,5 @@ sleep 1; shot tv-text-sub; log
 grep "under-tv\|under:" "$OUT/logcat.txt"
 grep -q "under-tv: PASS" "$OUT/logcat.txt" || { echo "TV mode: picture subtitles failed"; cat "$OUT/logcat.txt"; exit 1; }
 python3 -c "import sys; b, a = float('${BEFORE:-1}'), float('${AFTER:-0}'); sys.exit(0 if a > 0.004 and a > b * 5 + 0.002 else 1)" \
-  || { echo "TV mode: the picture subtitle is not on screen (magenta $BEFORE -> $AFTER)"; exit 1; }
+  || { echo "TV mode: the picture subtitle is not on screen (magenta $BEFORE -> $AFTER)"; grep -v "Input packet\|statusline\|ao/\|af:\|ad:\|demux\|lavf\|cache" "$OUT/logcat.txt" | tail -400; exit 1; }
 echo "MKCinema Player in TV mode: the picture subtitle showed, the film kept playing, and the TV's decoder took the picture back"

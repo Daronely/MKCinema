@@ -70,7 +70,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     void output(MPVLib x) {
         try {
             String vid = x.getPropertyString("vid"); if (vid == null || vid.isEmpty() || "no".equals(vid)) vid = "auto";
-            note("output: picture off (vid " + vid + ")"); x.setPropertyString("vid", "no");
+            note("output: picture off (vid " + vid + ")"); x.setPropertyString("vid", "no"); note("output: vid now " + x.getPropertyString("vid"));
             x.setPropertyString("vo", "null"); x.setPropertyString("hwdec", hwdec());
             note("output: hwdec " + hwdec());
             if (!hasSurface || sv == null || !shown) { x.setPropertyString("vid", vid); return; } // nothing on screen: surfaceCreated sets vo() later
@@ -516,7 +516,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             x.init();
             if (!tv) shaderDir = copyShaders(a.getApplicationContext());
             x.addObserver(this);
-            try { x.addLogObserver(this); x.requestLogMessages("warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
+            try { x.addLogObserver(this); x.requestLogMessages(testTv ? "v" : "warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
             for (String w : WATCHED) x.observeProperty(w, 1);
             m = x;
             if (hasSurface && sv != null) surfaceCreated(sv.getHolder()); // the picture surface came up before the player did

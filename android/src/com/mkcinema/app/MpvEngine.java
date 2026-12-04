@@ -90,6 +90,7 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
 
     public void open(String url, Map<String, String> headers, File subs, String audioLang, int startMs, SurfaceHolder holder) {
         try {
+            PlayTrace.film(); PlayTrace.player("act", embed ? "embed" : "gpu"); PlayTrace.step("open"); PlayTrace.audio(null, 0, spdif); // 1.19.1
             m = MPVLib.create(ctx);
             { String ca = caFile(ctx); if (ca != null) { opt("tls-ca-file", ca); opt("tls-verify", "yes"); } }
             opt("config", "no"); opt("load-scripts", "no"); opt("ytdl", "no"); opt("osc", "no"); opt("osd-level", "0");
@@ -159,8 +160,9 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
     }
     public void surface(SurfaceHolder holder) {
         if (m == null) return;
-        if (holder == null) { m.setPropertyString("vo", "null"); m.setOptionString("force-window", "no"); m.detachSurface(); }
-        else attach(holder);
+        // 1.19.1: no detachSurface (see UnderPlayer.surfaceDestroyed): attach() swaps the handle, destroy() frees it
+        if (holder == null) { PlayTrace.step("surf-"); m.setPropertyString("vo", "null"); m.setOptionString("force-window", "no"); }
+        else { PlayTrace.step("surf+"); attach(holder); }
     }
     public void resized(int width, int height) { if (m != null && width > 0) m.setPropertyString("android-surface-size", width + "x" + height); }
 
@@ -240,7 +242,10 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
     public void addSubs(File f) { if (m != null && f != null) m.command(new String[] { "sub-add", f.getAbsolutePath(), "select", "Downloaded" }); }
     public void release() {
         dead = true; h.removeCallbacksAndMessages(null);
-        if (m != null) { MPVLib x = m; m = null; try { x.removeObserver(this); x.detachSurface(); x.destroy(); } catch (Throwable ignored) { } }
+        PlayTrace.step("release");
+        // 1.19.1: destroy() alone: it stops mpv first and only then frees the surface handle. Detaching first deleted
+        // the handle while mpv's decoder could still be using it (a native crash on some TV boxes)
+        if (m != null) { MPVLib x = m; m = null; try { x.removeObserver(this); x.destroy(); } catch (Throwable ignored) { } }
     }
     /** 1.17.17: mpv shuts down on its own thread, the way UnderPlayer does it. On a slow TV box (Fire TV Stick) closing
         the decoders, the sound output and a network read in progress can take a while, and it used to run on the screen's
@@ -253,20 +258,26 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         try { x.removeObserver(this); } catch (Throwable ignored) { }
         Thread t = new Thread(() -> {
             long t0 = android.os.SystemClock.uptimeMillis();
-            try { x.detachSurface(); x.destroy(); } catch (Throwable ignored) { }
+            // 1.19.1: the picture output lets go of the surface first (the screen may take it away 1.5 s after Back),
+            // then mpv stops and frees the surface handle itself; no detachSurface (see release)
+            try { x.setPropertyString("vo", "null"); } catch (Throwable ignored) { }
+            try { x.destroy(); } catch (Throwable ignored) { }
             android.util.Log.i("MKCPlayer", "mpv closed in " + (android.os.SystemClock.uptimeMillis() - t0) + " ms");
         }, "mpv-close");
         closing = t;
-        try { t.start(); } catch (Throwable e) { closing = null; try { x.detachSurface(); x.destroy(); } catch (Throwable ignored) { } }
+        PlayTrace.step("release");
+        try { t.start(); } catch (Throwable e) { closing = null; try { x.destroy(); } catch (Throwable ignored) { } }
     }
 
     // ---- libmpv events (on mpv's thread) ----
     @Override public void event(int id) {
+        if (id == 8) PlayTrace.step("loaded");
         if (id == 8) h.post(() -> { if (dead || loaded) return; loaded = true; ended = false; android.util.Log.i("MKCPlayer", "mpv ready " + (embed ? "embed" : "gpu")); l.ready(); }); // FILE_LOADED
         else if (id == 21) h.post(() -> { if (!dead) { l.buffering(false); l.firstFrame(); } }); // PLAYBACK_RESTART (first picture on screen, and after a seek)
     }
     @Override public void eventEndFile(int reason, int error) {
         // reason 0: the end of the film; 4: an error (it never started, or the connection failed for good)
+        if (reason == 0 || reason == 4) PlayTrace.step(reason == 0 ? "eof" : "enderr");
         h.post(() -> {
             if (dead) return;
             if (reason == 0) { ended = true; l.ended(); }
@@ -276,7 +287,7 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
     @Override public void eventProperty(String p) { if ("sub-text".equals(p)) h.post(() -> { if (!dead) l.text("", null, 0); }); }
     @Override public void eventProperty(String p, long v) {
         if ("video-params/dw".equals(p)) w = (int) v; else if ("video-params/dh".equals(p)) ht = (int) v; else return;
-        if (w > 0 && ht > 0) { final int a = w, b = ht; h.post(() -> { if (!dead) l.size(a, b, 1f); }); }
+        if (w > 0 && ht > 0) { PlayTrace.video(null, ht, false, null); final int a = w, b = ht; h.post(() -> { if (!dead) l.size(a, b, 1f); }); }
     }
     @Override public void eventProperty(String p, double v) {
         if ("time-pos".equals(p)) pos = v;

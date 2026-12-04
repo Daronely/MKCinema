@@ -20,6 +20,10 @@ All notable changes to MKCinema. The web app version and the native app versions
 - Player settings keep their place when you pick an option.
 - MKCinema player: when a film's sound doesn't start, it switches to stereo and tries again, and remembers what worked for that audio format.
 
+## Android app 1.19.1 (steadier player)
+
+- MKCinema player on TVs: opening, closing and switching films is steadier, and the film's read-ahead shrinks when the TV runs low on memory, so smaller TV boxes keep playing.
+
 ## Android app 1.19.0 (sound)
 
 - MKCinema player: phones and tablets play stereo by default, a sound output that fails to open is retried automatically, and sound warnings show in the play log.

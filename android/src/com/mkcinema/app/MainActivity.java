@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
     static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.19.0";
+    static final String VER = "1.19.1";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -864,6 +864,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String audioCaps(String k) { return ok(k) ? AudioOut.caps(getApplicationContext()).toString() : "{}"; }
         /** 1.17.19: how the app closed by itself since the page last asked (see Crashes), as a JSON list of short keys */
         @JavascriptInterface public String exits(String k) { return ok(k) ? Crashes.take(getApplicationContext()) : "[]"; }
+        /** 1.19.1: details of the newest force close, read once right after exits() (see Crashes.detail) */
+        @JavascriptInterface public String crashes(String k) { return ok(k) ? Crashes.takeDetail(getApplicationContext()) : "[]"; }
         @JavascriptInterface public boolean play(String k, String json) {
             if (!ok(k)) return false;
             try {
@@ -988,7 +990,7 @@ public class MainActivity extends Activity {
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
         "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
-        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits" };
+        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits", "crashes" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);
@@ -1360,6 +1362,17 @@ public class MainActivity extends Activity {
         if (in) wasPip = true;
         if (web != null) web.evaluateJavascript("window.MKPip&&MKPip.mode(" + in + ")", null);
     }
+    /** 1.19.1: Android warns that memory is running low (in front: RUNNING_LOW 10, RUNNING_CRITICAL 15; behind: COMPLETE
+        80). A TV box then ends the app soon after (err:app_exit:low_memory), so the film's read-ahead shrinks at once
+        (see UnderPlayer.trim) and the page hears it (window.MkTrim, which can count it and drop pictures it isn't showing). */
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level != TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_RUNNING_CRITICAL && level != TRIM_MEMORY_COMPLETE) return;
+        android.util.Log.w("MKCPlayer", "memory running low (" + level + ")");
+        UnderPlayer u = under; if (u != null) u.trim(level);
+        if (web != null) { final int lv = level; runOnUiThread(() -> { try { web.evaluateJavascript("window.MkTrim&&MkTrim(" + lv + ")", null); } catch (Throwable ignored) { } }); }
+    }
+
     @Override protected void onStop() {
         super.onStop();
         // 1.13.0: a downloaded update installs a few minutes after the app is left (see autoInstall)

@@ -114,6 +114,14 @@ try {
   const m = src.match(/TV_BACK_JS\s*=\s*([\s\S]*?);\s*\n/);
   TV_BACK_JS = m[1].split(/\n/).map((l) => l.trim().replace(/^\+\s*/, '')).map((l) => { const q = l.match(/^"(.*)"$/); return q ? JSON.parse(`"${q[1]}"`) : ''; }).join('');
 } catch (e) { TV_BACK_JS = ''; }
+// the TV app's key helper (MainActivity.TV_JS): remote buttons with no web key (Menu, play/pause, fast forward...) reach
+// the page as MKTV.key(k), a synthetic keydown on document. The side menu (3.15.2) only answers that, not a real key.
+let TV_KEYS_JS = '';
+try {
+  const src = fs.readFileSync(path.join(HERE, '..', 'android', 'src', 'com', 'mkcinema', 'app', 'MainActivity.java'), 'utf8');
+  const m = src.match(/TV_JS\s*=\s*([\s\S]*?);\s*\n/);
+  TV_KEYS_JS = m[1].split(/\n/).map((l) => l.trim().replace(/^\+\s*/, '')).map((l) => { const q = l.match(/^"(.*)"$/); return q ? JSON.parse(`"${q[1]}"`) : ''; }).join('').match(/window\.MKTV=\{[\s\S]*?\}\};/)[0];
+} catch (e) { TV_KEYS_JS = ''; }
 
 const TV_UA = 'Mozilla/5.0 (Linux; Android 9; AFTGAZL Build/PS7633; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0 Mobile Safari/537.36 MKCinemaAndroid/1.17.16 MKCinemaTV/1.17.16';
 const PHONE_UA = 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/142.0 Mobile Safari/537.36 MKCinemaAndroid/1.17.16';
@@ -239,7 +247,17 @@ function probe() {
   J.blocked = () => {
     const out = [];
     for (const e of document.querySelectorAll('button, a[href], [data-card], input, select')) {
-      const r = e.getBoundingClientRect(); if (r.width < 16 || r.height < 16) continue;
+      const r0 = e.getBoundingClientRect();
+      // only the part a person can see: a chip half scrolled out of its row is tapped on its visible half
+      const r = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom };
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+        const ac = getComputedStyle(a); if (ac.overflowX === 'visible' && ac.overflowY === 'visible') continue;
+        const b = a.getBoundingClientRect();
+        if (ac.overflowX !== 'visible') { r.left = Math.max(r.left, b.left); r.right = Math.min(r.right, b.right); }
+        if (ac.overflowY !== 'visible') { r.top = Math.max(r.top, b.top); r.bottom = Math.min(r.bottom, b.bottom); }
+      }
+      r.width = r.right - r.left; r.height = r.bottom - r.top;
+      if (r.width < 16 || r.height < 16) continue;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (cx < 2 || cy < 2 || cx > innerWidth - 2 || cy > innerHeight - 2) continue;
       if (op(e) < 0.7 || e.disabled) continue;
       if (!J.inTop(e)) continue;
@@ -322,6 +340,7 @@ class Run {
     // (keepalive requests skip the browser's request hook, so the count request is sent without it here)
     // since 3.1.2 the app sends no counts under automation (navigator.webdriver); JC_USAGE=1 hides that flag so the counts
     // are made, and the route below still stops every one of them before it reaches the table
+    if (this.tv && TV_KEYS_JS) await this.ctx.addInitScript(TV_KEYS_JS);
     if (process.env.JC_USAGE) await this.ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true }); } catch (e) { /* stays */ } });
     await this.ctx.addInitScript(() => { const f = window.fetch; window.fetch = function (u, o) { if (o && o.keepalive && /\/rpc\/mkc_usage_add/.test(String(u))) o = { ...o, keepalive: false }; return f.call(this, u, o); }; });
     await this.ctx.route((u) => u.pathname.endsWith('/rpc/mkc_usage_add'), (route) => {
@@ -541,6 +560,19 @@ async function openSeed(r, id, type) { // puts a card for a known title at the t
     fillRail(sec, cardHTML(m, {})); scrollTo(0, 0); return true;
   }, [id, type]);
 }
+// 3.15.2 side menu on TV and computer: the TV opens its panel with the remote's Menu key ("o"), the computer has it pinned
+async function sideMenu(r) {
+  const on = await r.ev(() => { const s = document.getElementById('mkSide'); return !!(s && s.getClientRects().length); });
+  if (!on) return false;
+  if (r.tv) {
+    if (!(await r.ev(() => !!window.MKTV))) return false;
+    await r.ev((k) => MKTV.key(k), process.env.JC_MENU_KEY || 'o'); await r.p.waitForTimeout(900); // JC_MENU_KEY=p proves the check fails
+    if (await r.ev(() => /\bopen\b/.test(document.getElementById('mkSide').className))) return true;
+    report('side menu', 'FAIL', 'noop', 'the remote\'s Menu button did not open the side menu', r.sheet('side-menu', Date.now() - 4000));
+    return false;
+  }
+  return true;
+}
 const J = {
   async home(r) {
     await r.step('home settles', async () => { await r.p.waitForTimeout(300); return true; }, { watch: 3000 });
@@ -624,7 +656,7 @@ const J = {
   },
   async search(r) {
     await homeTo(r);
-    const st = await r.step('open search', async () => { if (r.tv) { await r.ev(() => openPalette()); return true; } return r.press('#openPalette, #mkPillSearch, [data-act="search"], button[aria-label="Search"]'); });
+    const st = await r.step('open search', async () => { if (r.tv) { await r.ev(() => openPalette()); return true; } return r.press('#openPalette, #mkPillSearch, [data-act="search"], button[aria-label="Search"], #mkSide [data-k="search"]'); });
     if (!st) return;
     await r.step('type a search', async () => { await r.p.keyboard.type('matrix', { delay: 60 }); return true; }, { settle: 2500, watch: 3000 });
     await r.remoteSweep('search results');
@@ -636,6 +668,7 @@ const J = {
     await homeTo(r);
     // the way a person gets there: the Menu, then Settings
     const st = await r.step('open settings', async () => {
+      if (await sideMenu(r)) return r.press('#mkSide [data-k="#openSettings"]');
       if (!(await r.press('#ezbMenuB, #mkPillMenu, #ezbMenuP'))) return false;
       await r.p.waitForTimeout(900);
       return r.press('#ezbMenu [data-mk="#openSettings"], #ezbMenu [data-mk="settings"]');
@@ -652,9 +685,11 @@ const J = {
   },
   async menu(r) {
     await homeTo(r);
-    const has = await r.ev(() => !!document.querySelector('#ezbMenuB, #mkPillMenu'));
+    const side = await r.ev(() => { const s = document.getElementById('mkSide'); return !!(s && s.getClientRects().length); });
+    const has = side || await r.ev(() => !!document.querySelector('#ezbMenuB, #mkPillMenu'));
     if (!has) return report('open menu', 'SKIP', '', 'no Menu button');
-    const st = await r.step('open menu', () => r.press('#ezbMenuB, #mkPillMenu'));
+    // side menu: the TV opens the panel with the Menu key, the computer opens More (the rest of the old Menu sheet)
+    const st = await r.step('open menu', async () => (side ? (r.tv ? sideMenu(r) : r.press('#mkSide [data-k="more"]')) : r.press('#ezbMenuB, #mkPillMenu')));
     if (!st) return;
     await r.remoteSweep('menu');
     await r.backStep('close menu');

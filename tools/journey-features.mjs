@@ -94,7 +94,13 @@ export function featureJourneys({ report, homeTo, openSeed, setJourney }) {
       if (open) {
         await r.backStep(`${step} (back)`.slice(0, 70));
         // Back must leave nothing of it on screen (layers the main check does not know by name, such as Find addons)
-        const left = await seen(r);
+        let left = await seen(r);
+        // phone Settings has two levels: a command that opens a section lands inside it (with "< Settings" at the top),
+        // so the first Back goes up to the Settings list and the second closes Settings. Both must work.
+        if (r.D.input === 'tap' && !r.tv && left.top === 'settings' && after.top === 'settings') {
+          await r.backStep(`${step} (back 2)`.slice(0, 70));
+          left = await seen(r);
+        }
         if (left.top !== before.top && left.top !== 'app' && left.top === after.top) {
           report(`${step} (back)`.slice(0, 70), 'FAIL', 'back', `${r.tv ? 'Back' : r.D.input === 'tap' ? 'Back' : 'Escape'} left ${left.top} open`);
           await r.ev(() => { try { document.activeElement.blur(); back(); } catch (e) { /* none */ } }); await r.p.waitForTimeout(800);
@@ -355,7 +361,9 @@ export function featureJourneys({ report, homeTo, openSeed, setJourney }) {
     }
   }
   async function pagesAll(r) {
+    const onlyPage = process.env.JC_PAGES ? new RegExp(process.env.JC_PAGES) : null; // JC_PAGES=discover|explore runs only those pages
     for (const v of ['library', 'tv', 'discover', 'explore', 'movie', 'series', 'anime', 'music', 'calendar', 'sports']) {
+      if (onlyPage && !onlyPage.test(v)) continue;
       const open = async () => { await homeTo(r); const ok = await r.ev((v) => { try { go(v); return true; } catch (e) { return false; } }, v); await r.p.waitForTimeout(2500); return ok; };
       if (!(await open())) { report(`page ${v}: open`, 'SKIP', '', 'could not open it'); continue; }
       const scope = await r.ev(() => { const e = [document.getElementById(`view-${S.view}`), ...document.querySelectorAll('[id^="view-"]')].find((x) => x && !x.hidden && x.getClientRects().length); return e ? `#${e.id}` : null; });

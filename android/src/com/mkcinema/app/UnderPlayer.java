@@ -40,7 +40,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     final boolean tv; static volatile boolean testTv;
     UnderPlayer(MainActivity a) { this.a = a; this.tv = a.tv || testTv; }
 
-    /** 1.19.3: picture subtitles on TVs. Blu-ray (PGS), DVD and DVB subtitles are pictures, not words, so the page can't draw
+    /** 1.19.2: picture subtitles on TVs. Blu-ray (PGS), DVD and DVB subtitles are pictures, not words, so the page can't draw
         them from "stext", and the TV's decoder (mediacodec_embed) leaves nothing for mpv to draw them on: a remux's
         subtitles were listed, picked, and never showed. While one is on, mpv draws the film itself (its GPU output, the
         decoder still in hardware through AImageReader) and puts the subtitle on top, like on phones. Any other choice
@@ -56,7 +56,18 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         if (pic == picSubs) return;
         picSubs = pic; PlayTrace.step(pic ? "picsub1" : "picsub0");
         note(pic ? "picture subtitles (" + codec + "): mpv draws the film" : "picture subtitles off: the TV's decoder draws the film");
-        if (hasSurface) try { x.setPropertyString("vo", vo()); } catch (Throwable e) { note("picture output switch failed: " + e.getMessage()); }
+        output(x);
+    }
+    /** the decoder's output follows the picture output: mediacodec (straight onto the screen) only with mediacodec_embed,
+        mediacodec-copy with gpu, as on phones. vo=gpu with hwdec=mediacodec froze mpv on the emulator. The picture
+        output goes to null in between, so neither pair is ever half switched. */
+    String hwdec() { return tv && !picSubs ? "mediacodec" : "mediacodec-copy"; }
+    void output(MPVLib x) {
+        try {
+            if (hasSurface) x.setPropertyString("vo", "null");
+            x.setPropertyString("hwdec", hwdec());
+            if (hasSurface) x.setPropertyString("vo", vo());
+        } catch (Throwable e) { note("picture output switch failed: " + e.getMessage()); }
     }
 
     static final String[] WATCHED = { "time-pos", "duration", "pause", "paused-for-cache", "seeking", "eof-reached", "idle-active",
@@ -132,7 +143,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                 long end = android.os.SystemClock.uptimeMillis() + 2500;
                 synchronized (surf) { while (want && !hasSurface) { long left = end - android.os.SystemClock.uptimeMillis(); if (left <= 0) break; surf.wait(left); } }
                 synchronized (lock) { if (g != gen) return; } // a newer film was asked for meanwhile
-                if (picSubs) { picSubs = false; if (hasSurface) try { x.setPropertyString("vo", vo()); } catch (Throwable ignored) { } } // 1.19.3: each film starts on the TV's decoder
+                if (picSubs) { picSubs = false; output(x); } // 1.19.2: each film starts on the TV's decoder
                 note("open gen " + g + " surface " + hasSurface + " shown " + shown + " after " + (android.os.SystemClock.uptimeMillis() - openedAt) + " ms");
                 issued = g;
             }
@@ -143,7 +154,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             }
             if (open) { try { put("pause", parse("pause", x.getPropertyString("pause"))); } catch (Exception ignored) { } } // the page hears "playing" even when pause never changes
             if ("aid".equals(c) || "sid".equals(c)) android.util.Log.i("MKCPlayer", "under: " + c + " " + arg + " now " + x.getPropertyString(c));
-            if ("sid".equals(c) || "subadd".equals(c) || "subremove".equals(c)) subMode(x); // 1.19.3
+            if ("sid".equals(c) || "subadd".equals(c) || "subremove".equals(c)) subMode(x); // 1.19.2
             if (last != null) throw last;
         } catch (Throwable e) {
             String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -420,7 +431,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             } catch (Throwable e) { android.util.Log.e(T, "under-test: FAIL " + e); }
         }).start();
     }
-    /** 1.19.3 TV mode on the emulator (the test build's underTestTv): the decoder draws straight onto the surface like
+    /** 1.19.2 TV mode on the emulator (the test build's underTestTv): the decoder draws straight onto the surface like
         on a TV. Plays the TV test film (a text subtitle and a Blu-ray picture subtitle), turns the picture subtitle on
         (mpv must take over drawing, the film must keep going; tools/android/player-test.sh checks the subtitle's magenta
         box is on screen), then the text subtitle (the TV's decoder must draw again). */

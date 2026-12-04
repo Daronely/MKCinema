@@ -160,7 +160,7 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         m.setOptionString("force-window", "yes");
         m.setPropertyString("vo", vo());
     }
-    /** 1.19.3: while a picture subtitle (Blu-ray PGS, DVD, DVB) is on, mpv draws the film on TVs too, so the subtitle shows
+    /** 1.19.2: while a picture subtitle (Blu-ray PGS, DVD, DVB) is on, mpv draws the film on TVs too, so the subtitle shows
         (see UnderPlayer.picSubs); otherwise the TV's decoder draws straight onto the screen */
     boolean picSubs;
     String vo() { return embed && !picSubs ? "mediacodec_embed" : "gpu"; }
@@ -170,7 +170,9 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         boolean pic = c != null && UnderPlayer.PIC_SUB.matcher(c).find();
         if (pic == picSubs) return;
         picSubs = pic; android.util.Log.i("MKCPlayer", pic ? "picture subtitles: mpv draws the film" : "picture subtitles off: the TV's decoder draws the film");
-        try { m.setOptionString("gpu-context", "android"); m.setOptionString("opengl-es", "yes"); m.setPropertyString("vo", vo()); } catch (Throwable ignored) { }
+        // vo=gpu needs hwdec=mediacodec-copy (see UnderPlayer.output); the picture output goes to null in between
+        try { m.setOptionString("gpu-context", "android"); m.setOptionString("opengl-es", "yes"); m.setPropertyString("vo", "null");
+              m.setPropertyString("hwdec", picSubs ? "mediacodec-copy" : "mediacodec"); m.setPropertyString("vo", vo()); } catch (Throwable ignored) { }
     }
     public void surface(SurfaceHolder holder) {
         if (m == null) return;

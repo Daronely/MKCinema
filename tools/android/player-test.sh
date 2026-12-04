@@ -27,7 +27,9 @@ adb logcat -c
 adb shell setprop log.tag.MKCPlayer DEBUG
 openfilm() { adb shell am start -W -a android.intent.action.VIEW -d http://10.0.2.2:8000/test.mkv -t video/x-matroska -n com.mkcinema.app/.OpenActivity; }
 log() { adb logcat -d -s MKCPlayer:* MKCinema:* mpv:* AndroidRuntime:E libc:F DEBUG:F > "$OUT/logcat.txt" || true; }
-wait_for() { for _ in $(seq 1 60); do log; grep -q "$1" "$OUT/logcat.txt" && return 0; sleep 2; done; echo "timed out waiting for: $1"; cat "$OUT/logcat.txt"; return 1; }
+wait_for() { for _ in $(seq 1 60); do log; grep -q "$1" "$OUT/logcat.txt" && return 0; sleep 2; done; echo "timed out waiting for: $1"; tail -150 "$OUT/logcat.txt"; stacks; return 1; }
+# when the app stops answering, the stacks of every thread go to the log (where mpv is waiting)
+stacks() { adb root > /dev/null 2>&1 || true; sleep 3; P=$(adb shell pidof com.mkcinema.app | tr -d '\r'); echo "stacks of pid $P"; adb shell "debuggerd -b $P" 2>&1 | grep -v "^$" | head -900 || true; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 # 1.17.17: true while the player screen is the one in front
 player_up() { adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" | grep -q PlayerActivity; }
@@ -117,9 +119,7 @@ n = sum(1 for i in range(off, len(b), 4 * 7) if b[i] > 170 and b[i + 1] < 100 an
 print('%.4f' % (n / (w * h / 7)))
 PY
 }
-# when the TV run stops answering, the stacks of every thread of the app go to the log (where mpv is waiting)
-stacks() { adb root > /dev/null 2>&1 || true; sleep 2; P=$(adb shell pidof com.mkcinema.app | tr -d '\r'); echo "stacks of pid $P"; adb shell "debuggerd -b $P" 2>&1 | grep -v "^$" | head -700 || true; }
-tvwait() { wait_for "$1" > /dev/null || { echo "timed out waiting for: $1"; grep "under-tv\|under:" "$OUT/logcat.txt" | tail -30; stacks; return 1; }; }
+tvwait() { wait_for "$1"; }
 adb shell am force-stop com.mkcinema.app || true
 adb logcat -c || true
 adb shell am start -W -n com.mkcinema.app/.MainActivity --es underTest http://10.0.2.2:8000/tv.mkv --ez underTestTv true

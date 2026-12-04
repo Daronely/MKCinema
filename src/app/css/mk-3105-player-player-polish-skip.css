@@ -1,0 +1,8 @@
+/* 3.10.5 player polish: the Skip intro button lifts above the film name, end time and seek bar while the controls
+   show (transform only), and on phones held sideways the film name stops before the centre play buttons. */
+#player #skipBtn{transition:transform .25s ease,translate .25s ease}
+/* while a film plays over it, the hidden page underneath stops its looping animations (Home banner shine and the like):
+   on a slow phone they cost about a third of the time the film needs. They carry on when the player closes. Named, not
+   "#app *" (restyling every element cost a slow phone ~1 s); the tile and logo loops only cost real time on computers. */
+body.mk-pp-on #app .btn-bolt.cta::after{animation-play-state:paused}
+@media (hover:hover) and (pointer:fine){body.mk-pp-on #app .btn-bolt.cta>svg.lucide,body.mk-pp-on #app .cta-ring::before,body.mk-pp-on #app .net-tile::before,body.mk-pp-on #app .net-tile .net-logo,body.mk-pp-on #app .net-tile .net-shade,body.mk-pp-on #app .uni-logo,body.mk-pp-on #app .logo3d.pop{animation-play-state:paused}}

@@ -17,7 +17,7 @@
 .ow-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ow-home{padding:0 var(--pad, 4vw)}
 .ow-card{position:relative;display:flex;flex-direction:column;gap:4px;padding:18px 48px 18px 20px;border-radius:calc(var(--r-l) * 0.8889);border:1px solid rgba(var(--kffffff-c,255,255,255),.1);background:var(--k141416,#141416);color:var(--kffffff,#fff)}
-.ow-card b{font:600 18px/1.25 var(--f-display, system-ui)}
+.ow-card b{font:600 18px/1.25 var(--f-display, system-ui);display:block}.ow-card>div>small{display:block}.ow-acts .btn{max-width:100%;min-width:0;white-space:normal;height:auto;min-height:36px;text-align:left}
 .ow-x{position:absolute;top:10px;right:10px}
 .wa-rec{position:fixed;left:50%;top:clamp(12px,2.4vw,32px);transform:translateX(-50%);z-index:2147483002;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:999px;background:var(--k151517,#151517);border:1px solid rgba(229,115,115,.45);color:var(--kffffff,#fff);font-size:13.5px;box-shadow:0 10px 30px rgba(var(--k000000-c,0,0,0),.45)}
 .wa-rec span:not(.wa-dot){font-variant-numeric:tabular-nums;color:rgba(var(--kffffff-c,255,255,255),.8)}

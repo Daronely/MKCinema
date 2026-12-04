@@ -33,10 +33,10 @@ const Tour240 = {
       <div class="tw-mark">${$('.brand svg.mk') ? $('.brand svg.mk').outerHTML : ''}</div>
       <span class="tw-kicker">Welcome to</span>
       <h2 class="tw-name">MKCinema</h2>
-      <p class="tw-tag">Tomorrow’s cinema. For the whole house.</p>
+      <p class="tw-tag">The all-in-one cinema player.</p>
       <span class="tw-rule"></span>
-      <p class="tw-lede">Everything you watch, in one place: a player made for films, a seat for everyone, watch parties and a phone remote, on every screen in the house. You bring the sources, from the addons you trust to the services you already pay for.</p>
-      <div class="tw-pillars">${[['Everyone', 'A seat for every person'], ['Every screen', 'Phone, tablet, PC and TV'], ['Private', 'No ads. No cookies, no profiles.']].map(([k, t]) => `<div><small>${k}</small><b>${t}</b></div>`).join('')}</div>
+      <p class="tw-lede">Everything you watch, in one place: a player that plays what others can’t, watch parties and a phone remote, on every screen. You bring the sources, from the addons you trust to the services you already pay for.</p>
+      <div class="tw-pillars">${[['Every format', 'MKV, 4K and HDR'], ['Every screen', 'Phone, tablet, PC and TV'], ['Private', 'No ads. No cookies, no profiles.']].map(([k, t]) => `<div><small>${k}</small><b>${t}</b></div>`).join('')}</div>
       <span class="t4-free"><i data-lucide="infinity" aria-hidden="true"></i>Free forever. Nothing to pay, now or later.</span>
     </div>`;
   },
@@ -210,7 +210,7 @@ const Guide240 = {
   },
   appId() { const id = extPlayerId(); return id !== 'builtin' && playersHere().some((p) => p.id === id) ? id : Guide.vlcId(); },
   getHTML(id) {
-    if (id === 'm3u') return `<small class="gs-note">MKCinema saves a small playlist file that opens in your default player, such as VLC or mpv.</small><div class="inrow">${vlcButtons()}</div>`;
+    if (id === 'm3u') return '<small class="gs-note">MKCinema saves a small playlist file that opens in your default player.</small>';
     if (/^vlc/.test(id)) return `<div class="inrow">${vlcButtons()}</div>`;
     const u = this.GET[id], p = playersHere().find((x) => x.id === id);
     if (u) return `<div class="inrow"><a class="btn btn-ghost btn-sm" href="${esc(u)}" target="_blank" rel="noopener" data-nav><i data-lucide="download"></i>Get ${esc(playerName(p || { name: id }))}</a></div>`;
@@ -265,7 +265,7 @@ const Guide240 = {
       <div class="g4-pro g4-bulk"><span class="t4-ic"><i data-lucide="clipboard-paste" aria-hidden="true"></i></span><div><b>Paste many addon links</b><small>One per line, https:// or stremio://. Configured links keep their settings.</small>
         <textarea class="inp mono" id="gsBulk" rows="3" spellcheck="false" autocomplete="off" placeholder="https://…/manifest.json" aria-label="Addon links, one per line"></textarea>
         <div class="inrow"><button class="btn btn-ghost btn-sm" type="button" id="gsBulkGo" data-nav><i data-lucide="list-plus"></i>Install all</button><span class="gs-note" id="gsBulkSt" aria-live="polite"></span></div></div></div>
-      ${go('playback', 'monitor-play', 'Every player on this device', IS_TV ? 'TV player or the MKCinema player, and what happens when one cannot open a file.' : `${['MKCinema player', ...playersHere().filter((p) => !p.m3u && p.id !== 'android').map((p) => playerName(p)), ...(playersHere().some((p) => p.m3u) ? ['a playlist file for VLC, mpv or any desktop player'] : [])].filter((x, i, a) => a.indexOf(x) === i).join(', ')}.`, 'Playback')}
+      ${go('playback', 'monitor-play', 'Every player on this device', IS_TV ? 'TV player or the MKCinema player, and what happens when one cannot open a file.' : `${['MKCinema player', ...playersHere().filter((p) => !p.m3u && p.id !== 'android').map((p) => playerName(p)), ...(playersHere().some((p) => p.m3u) ? ['a playlist file for any desktop player'] : [])].filter((x, i, a) => a.indexOf(x) === i).join(', ')}.`, 'Playback')}
       ${go('rules', 'sliders-horizontal', 'Source rules', 'Preferred quality, audio language, smallest file and what Smart Play skips.', 'Rules')}
       ${go('debrid', 'zap', 'Several debrid services', 'Keys for more than one service, and whether they sync to your account.', 'Debrid')}
       ${go('servers', 'server', 'Plex, Jellyfin and Emby', 'Your own server’s films show up as sources next to your addons.', 'Servers')}
@@ -350,7 +350,7 @@ const Guide240 = {
     Guide.html = () => this.html();
     Guide.bind = () => this.bind();
     const sec = SECTIONS.find((x) => x.id === 'start');
-    if (sec) sec.intro = 'From a fresh install to pressing play in a few minutes. Already know Stremio? Switch to Used Stremio before.';
+    if (sec) sec.intro = 'From a fresh install to pressing play in a few minutes. Already know Stremio? Pick “Used Stremio before” below.';
   },
 };
 try { Guide240.init(); } catch (e) { console.warn('Get started 2.40:', e); }

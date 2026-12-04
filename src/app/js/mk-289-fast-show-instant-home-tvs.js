@@ -44,7 +44,7 @@
       if (de.classList.contains('seat-gate')) return out();
       if (de.classList.contains('booting')) return;
       var hm = document.getElementById('homeRows'), bi = document.querySelector('#heroBg img'), cd = hm && hm.querySelector('.card img');
-      if ((cd && cd.complete && cd.naturalWidth) || (bi && bi.complete && bi.naturalWidth) || document.readyState !== 'loading') setTimeout(out, 120);
+      if ((cd && cd.complete && cd.naturalWidth) || (bi && bi.complete && bi.naturalWidth) || (document.readyState !== 'loading' && Date.now() - (window.__mkDclAt || (window.__mkDclAt = Date.now())) > 2500)) setTimeout(out, 120); /*mk-311-home*/
     }, 100);
     window.addEventListener('error', function () { setTimeout(out, 800); });
   } catch (e) { /* the normal start cover shows instead */ }

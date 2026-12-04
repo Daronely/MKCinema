@@ -17,6 +17,8 @@
                 or content swapping under the user's finger)
    - blocked    a visible button whose middle is covered by something else (an invisible layer swallowing taps counts)
    - wide       the page is wider than the screen (it scrolls sideways)
+   - banner     phones/tablets/computers: the Home banner is narrower than the page (a boxed card with bars at the sides).
+                Under Chrome page zoom too: tools/banner-edge-check.mjs
    - stuck      a loading spinner still turning 12 s after the step
    - frozen     the page was busy for more than 700 ms in one go after a press (on the slowed CPU)
    - picture    in the player: sound running while the picture is hidden or covered, or a film that never starts
@@ -253,6 +255,13 @@ function probe() {
     }
     return out;
   };
+  J.banner = () => {
+    const h = document.getElementById('hero'), m = document.querySelector('main');
+    if (!h || !m || !document.documentElement.classList.contains('pv-home') || getComputedStyle(h).display === 'none') return '';
+    const a = h.getBoundingClientRect(), b = m.getBoundingClientRect();
+    if (a.width < 50 || a.bottom < 0) return '';
+    return a.left > b.left + 2 || a.right < b.right - 2 ? `the Home banner spans ${Math.round(a.left)}..${Math.round(a.right)} px but the page spans ${Math.round(b.left)}..${Math.round(b.right)} px` : '';
+  };
   J.wide = () => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth;
   J.spinners = () => [...document.querySelectorAll('.spinner, .spin, .loader, [aria-busy="true"], .loading')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight && op(e) > 0.5; }).map(name).slice(0, 3);
   J.video = () => {
@@ -448,6 +457,7 @@ class Run {
     if (worstLong > 1000) fails.push(['frozen', `the page froze for ${Math.round(worstLong)} ms (CPU slowed ${this.D.cpu}x)`]);
     const wide = await this.ev(() => __jc.wide());
     if (wide > 2) fails.push(['wide', `the page is ${wide} px wider than the screen`]);
+    if (!this.tv) { const bn = await this.ev(() => __jc.banner()); if (bn) fails.push(['banner', bn]); }
     if (!this.tv) { const bl = await this.ev(() => __jc.blocked()); if (bl.length) fails.push(['blocked', bl.slice(0, 2).join('; ')]); }
     if (Date.now() - t0 > 12000 || watch >= 9000) { const sp = await this.ev(() => __jc.spinners()); if (sp.length) fails.push(['stuck', `still loading after ${Math.round((Date.now() - t0) / 1000)} s: ${sp.join(', ')}`]); }
     if (this.tv && !after.player) { if (!after.focus.ok) fails.push(['focus', `${after.focus.why}${after.focus.el ? ' (' + after.focus.el + ')' : ''}`]); }

@@ -6,7 +6,7 @@ const EzbFit={
     const b=vis($('.dock .brand')),k=vis($('.dock-tools'));if(b)L=Math.max(L,b.right+10);if(k)R=Math.min(R,k.left-10);
     const mid=d.left+d.width/2,room=2*Math.min(mid-L,R-mid),w=Math.max(t.scrollWidth,t.getBoundingClientRect().width);
     return w>room+1||t.scrollWidth>t.clientWidth+1;},
-  run(){const t=$('#tabs');de.classList.remove('ezf1','ezf2','ezf3','ezf4','ezf5');
+  run(){const t=$('#tabs');((z) => z.length && de.classList.remove(...z))(['ezf1', 'ezf2', 'ezf3', 'ezf4', 'ezf5'].filter((c) => de.classList.contains(c)));
     if(!t||!de.classList.contains('ezb-bar')||innerWidth<=760||de.classList.contains('nav-side')||getComputedStyle(t).display==='none')return;
     for(let l=1;l<=5&&this.over();l++)de.classList.add('ezf'+l);},
 };

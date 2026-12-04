@@ -8,6 +8,17 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.12.2', date: '2026-12-04', items: [
+    ['better', 'Next episode on Android TV', 'Near the end of an episode the TV player shows Next episode with a 10 second countdown when autoplay is on: OK plays it now, Up cancels.'],
+    ['better', 'Sound that just plays', 'On Android phones and tablets the MKCinema player plays in stereo, and if a film\'s sound output does not start it retries on its own.'],
+    ['better', 'Steadier player on TVs', 'Opening, closing and switching films is smoother, and smaller TV boxes keep playing when memory runs low.'],
+  ] },
+  { v: '3.12.0', date: '2026-12-03', items: [
+    ['new', 'Your cloud on every title', 'With just a debrid key, films and episodes already in your debrid account now play from their title pages, season packs included, and fill two Home rows. No addon needed for what you already have.'],
+    ['better', 'Films start faster', 'Play no longer waits for the slowest source, and the first copy is checked while it loads.'],
+    ['better', 'A faster Home', 'Home opens faster and keeps its rows in the same order.'],
+    ['better', 'Watching together, steadier', 'When you watch with friends, the list of people stays steady and the controls are tidier on phones, computers and TVs.'],
+  ] },
   { v: '3.10.1', date: '2026-12-02', items: [
     ['better', 'Split Screen and Preview wall, one press away', 'While a channel plays, both now sit on the player bar.'],
   ] },
@@ -696,8 +707,8 @@ const RELEASES = [
     ['better', 'Dolby Vision plays in more browsers', 'Dolby Vision films that carry an HDR10 picture now play in browsers that decode HEVC, shown in HDR10. Films without one still go to a player that can show them.'],
   ] },
   { v: '2.66.1', date: '2026-11-11', items: [
-    ['new', 'Copy a source’s link in one tap', 'Every source now has a link button: copy the stream link or file name, or send it to VLC.'],
-    ['new', 'VLC on Mac', 'Pick VLC as your player on a Mac: MKCinema copies the link, then press ⌘N in VLC and paste. Set it in Settings › Playback.'],
+    ['new', 'Copy a source’s link in one tap', 'Every source now has a link button: copy the stream link or file name.'],
+
     ['better', 'Links follow your pick', 'When your source fails and MKCinema tries backups, the copy and player buttons on the last screen use the source you picked.'],
     ['better', 'Sharper Smart Play picks', 'More 1080p sources are checked before Smart Play settles, so it starts in 720p less often.'],
     ['better', 'Your audio language more often', 'In browsers that can’t switch tracks inside a file, Smart Play prefers copies with only your audio language.'],
@@ -787,7 +798,7 @@ const RELEASES = [
     ['better', 'Smart Play skips bad links', 'Smart Play now passes over camera recordings, sample clips, archives and files too small to be the real film. It remembers links that didn’t work and file servers that are down, so it tries them last next time, and it checks the best sources as you reach for Smart Play. When a source is slow, it switches sooner to one that already checked out. All of this stays on your device.'],
   ] },
   { v: '2.61.2', date: '2026-11-08', items: [
-    ['better', 'Films start on the first try in the MKCinema player', 'With Highest quality set to 4K, Play now in the MKCinema player now starts with a 1080p source, since most 4K files can’t play in a browser. 4K is still used when it is the only choice, and VLC and the TV player keep your full setting.'],
+    ['better', 'Films start on the first try in the MKCinema player', 'With Highest quality set to 4K, Play now in the MKCinema player now starts with a 1080p source, since most 4K files can’t play in a browser. 4K is still used when it is the only choice, and the TV player keeps your full setting.'],
   ] },
   { v: '2.61.1', date: '2026-11-08', items: [
     ['new', 'Recovery code', 'The next time you sign in, MKCinema gives you a recovery code. If you ever forget your password, it brings your synced keys back. You can make a new one in Settings › Debrid.'],
@@ -889,7 +900,7 @@ const RELEASES = [
     ['new', 'Welcome tour sounds', 'Soft chimes as you move through the welcome tour, rising with each step. Turn them off with Interface sounds in Settings.'],
   ] },
   { v: '2.49.1', date: '2026-11-07', items: [
-    ['fixed', 'Clearer VLC button', 'The store button on the “couldn’t play” card now says it gets VLC.'],
+
   ] },
   { v: '2.49.0', date: '2026-11-07', items: [
     ['better', 'Sources, side by side', 'Addons can now describe each source as data, so quality, HDR, sound, size and cache state look the same for every addon. Filter by HDR or Atmos, and sort by size.'],
@@ -1091,7 +1102,7 @@ const RELEASES = [
     ['fixed', 'Continue watching', 'Tapping a film in progress no longer plays its trailer when no source could start. It opens the film’s sources instead.'],
   ] },
   { v: '2.26.0', date: '2026-11-06', items: [
-    ['new', 'Pick your player first', 'The welcome tour asks whether to play in MKCinema or in an app like VLC, and how to show only sources that play here.'],
+    ['new', 'Pick your player first', 'The welcome tour asks whether to play in MKCinema or in another app, and how to show only sources that play here.'],
   ] },
   { v: '2.25.1', date: '2026-11-06', items: [
     ['fixed', 'Audio menu', 'Night Mode presets are gone because they could freeze the player, and the Audio language list shows straight away.'],

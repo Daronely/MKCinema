@@ -67,7 +67,7 @@
       const lead = why === 'format'
         ? (fmt === 'avi' ? 'This source is an AVI file, and Safari can’t open those.' : 'MKCinema couldn’t prepare this MKV file for Safari.')
         : 'MKCinema tried a few sources and none of them started.';
-      const body = `${lead} Safari on iPhone and iPad plays MP4, HLS and most MKV files right in the browser, but some files or servers won’t open here. VLC is free and plays all of them: open this one there, or pick another source.`;
+      const body = `${lead} Safari on iPhone and iPad plays MP4, HLS and most MKV files right in the browser, but some files or servers won’t open here. Pick another source.`;
       const force = why === 'format' ? '<button class="btn btn-ghost" type="button" id="wkForce"><i data-lucide="play"></i>Try anyway</button>' : '';
       showMsg(title, body, `${handoffHTML(stream)}<button class="btn btn-ghost" type="button" data-act="sources"><i data-lucide="layers"></i>Sources</button>${force}${vlcButtons()}`);
       const f = $('#wkForce');

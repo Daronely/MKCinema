@@ -1,0 +1,12 @@
+
+/* 3.12.1: iPhone held sideways: the Home banner and a title page started under the camera notch (16 px / 41 px from the edge, notch 47-59 px) */
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  /* shift the block instead of padding it, so the Play button and title keep their full width */
+  html.mk-fit.pv-web.pv-home #hero .hero-body{left:max(0px,calc(env(safe-area-inset-left,0px) - 8px))!important}
+  html.mk-fit.pv #detailPanel .d-hero > .d-body{left:max(0px,calc(env(safe-area-inset-left,0px) - 33px))}
+}
+/* 3.12.1: long words in other languages were cut ("Когда я не с…", "Automatyczny…", "Parcourir les modules compléme"): choices and buttons in Settings wrap instead */
+html.mk-fit:not(.tv) #settings .segc button{white-space:normal;text-overflow:clip;height:auto;min-height:34px;padding-block:4px;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}
+html.mk-fit:not(.tv) #settings .preset b{overflow-wrap:anywhere;hyphens:auto}
+html.mk-fit:not(.tv) #settings .btn:not(.bdg-ch){white-space:normal;height:auto;min-height:42px;padding-block:6px;line-height:1.2;text-align:start;max-width:100%}
+

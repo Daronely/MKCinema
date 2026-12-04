@@ -1579,7 +1579,7 @@ const Listen = {
       if (Hls && Hls.isSupported()) { this.hls = new Hls({ maxBufferLength: 30 }); this.hls.loadSource(url); this.hls.attachMedia(a); }
       else { toast('This phone can’t play that source’s sound', 4000); this.stop(true); return; }
     } else a.src = url;
-    a.onerror = () => { if (this.on && this.mode === 'direct') { toast('This phone can’t play this film’s sound format. VLC or the live mode on another source can.', 5200); this.stop(true); } };
+    a.onerror = () => { if (this.on && this.mode === 'direct') { toast('This phone can’t play this film’s sound format. The live mode or another source can.', 5200); /* mk-3118-novlc */ this.stop(true); } };
     this.base = m; this.follow(true);
     clearInterval(this.syncT); this.syncT = setInterval(() => this.follow(), 500);
     this.paint();

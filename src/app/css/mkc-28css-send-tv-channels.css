@@ -497,9 +497,9 @@ html.pip-mode #video{object-fit:contain}
 .pm-av.self{background:var(--gold)}.pm-av.connecting{opacity:.55}.pm-av.relay{background:var(--mute)}
 #pyMembers .pm-row.talk{border-color:var(--gold)}#pyMembers .pm-row.talk b::after{content:none}
 #pyMembers .pm-row.talk .pm-av{box-shadow:0 0 0 2px var(--gold)}
-.pm-txt{display:grid;line-height:1.15}.pm-txt b{font-size:calc(13px * var(--ts,1));font-weight:600}.pm-txt small{font-size:calc(11px * var(--ts,1));color:var(--mute);font-family:var(--f-mono);margin:0}
+.pm-txt{display:grid;line-height:1.15;min-width:0;flex:0 1 150px}.pm-txt b,.pm-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.party-body>*,.pz-room>*,.pm-row{min-width:0}.pm-row .pm-av{flex:none}@media (max-width:560px){.pm-txt{flex-grow:1}}.pm-txt b{font-size:calc(13px * var(--ts,1));font-weight:600}.pm-txt small{font-size:calc(11px * var(--ts,1));color:var(--mute);font-family:var(--f-mono);margin:0}
 .pm-host{font-size:calc(10px * var(--ts,1));letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:999px;padding:3px 7px}
-.pz-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pz-ctl .py-reacts{flex:1;justify-content:center}
+.pz-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pz-ctl .py-reacts{order:3;flex:1 1 100%;display:grid;grid-template-columns:repeat(8,minmax(0,44px));justify-content:center;gap:6px}.pz-ctl .py-reacts button{width:100%;height:auto;aspect-ratio:1/1}.pz-ctl .cam-hint{order:2}.pz-ctl #pyLeave{margin-left:auto}
 .pz-room .py-chat{border-radius:calc(var(--r-l) * 0.7778);padding:12px}
 @media (max-width:560px){.pz-foot{grid-template-columns:1fr}.pz-tiles b{width:34px;height:44px;font-size:calc(20px * var(--ts,1))}}
 html.tv .pz-card .btn.nav-focus,html.tv .pz-foot .nav-focus,html.tv .pz .btn.nav-focus{transform:none;outline-offset:-3px}

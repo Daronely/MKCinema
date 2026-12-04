@@ -8,6 +8,7 @@
    Answers are kept on this device for a week, so the banner already knows its art on the next visit. A late answer only
    changes a picture that is not on screen yet (under the start-up cover, or a title page picture still loading), so
    nothing swaps in front of you. */
+const HeroArt0 = { off() { try { return localStorage.getItem('mkc:heroDl') === '1'; } catch (e) { return false; } } };
 const ArtFix = {
   FN: 'tmdb-person',
   IMG: 'https://image.tmdb.org/t/p/w1280',
@@ -84,6 +85,12 @@ const ArtFix = {
     const sh = showHero;
     showHero = function (i) {
       const n = S.hero.length, at = n ? ((Number(i) || 0) % n + n) % n : 0, m = S.hero[at];
+      /*mk-3111-banner*/ if (m && TOUCH_UI && !HeroArt0.off() && ArtFix.booting() && ArtFix.tt(m) && !ArtFix.peek(m) && !m._afHeld && !$('#heroBg img')) {
+        m._afHeld = true; S.heroIdx = at; const args = arguments, tok = (ArtFix.heldTok = (ArtFix.heldTok || 0) + 1);
+        const go2 = () => { if (tok !== ArtFix.heldTok || S.hero[S.heroIdx] !== m) return; ArtFix.heldTok++; showHero.apply(window, args); };
+        ArtFix.get(m).then(go2, go2); setTimeout(go2, 700);
+        return;
+      }
       if (m) ArtFix.apply(m, ArtFix.peek(m));
       const r = sh.apply(this, arguments);
       markHero();
@@ -114,7 +121,7 @@ const ArtFix = {
           if (!nv || det !== d0 || d0.use || !D.meta || D.meta.id !== id) return;
           const im = $('#detailPanel .d-hero > img.bg');
           // only while the picture is still loading (hidden), so the page never swaps art in front of you
-          if (!im || (im.complete && im.naturalWidth && !im.classList.contains('d-wait'))) return;
+          if (!im || (im.complete && im.naturalWidth && !im.classList.contains('d-wait') && !im.classList.contains('mk-as-wait'))) return;
           if (!ArtFix.apply(D.meta, nv)) return;
           d0.use = true;
           im.src = D.meta.background; im.dataset.osrc = D.meta.background; delete im.dataset.art; delete im.dataset.artTried;

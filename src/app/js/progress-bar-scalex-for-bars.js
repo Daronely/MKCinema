@@ -97,7 +97,7 @@
       return wk.apply(this, arguments);
     };
     player.addEventListener('focusin', () => { if (!P.locked) wakeHud(); });
-    player.addEventListener('focusout', () => setTimeout(() => { if (!player.hidden && !player.contains(document.activeElement)) wakeHud(video.paused); }, 0));
+    player.addEventListener('focusout', () => setTimeout(() => { if (!player.hidden && !player.contains(document.activeElement) && !(IS_TV && hud.classList.contains('idle'))) wakeHud(video.paused); }, 0)); /* 3.10.5 tv remote */
     document.addEventListener('keydown', (e) => { if (!player.hidden && (e.key === 'Tab' || hud.contains(document.activeElement))) wakeHud(); }, true);
     video.addEventListener('timeupdate', () => MkSeekPaint.aria());
     video.addEventListener('loadedmetadata', () => MkSeekPaint.aria(true));
@@ -121,7 +121,7 @@
           const cap = code >= 400 && code < 500 && code !== 408 && code !== 429 ? 1 : 3;
           if (st.net >= cap && isLive() && navigator.onLine !== false) {
             if (!st.liveAt) st.liveAt = Date.now();
-            if (Date.now() - st.liveAt < 15000) { stop(); st.timer = setTimeout(() => { if (alive()) { if (/manifest/i.test(why)) hls.loadSource(src); else hls.startLoad(); } }, 1500); return; }
+            if (Date.now() - st.liveAt < 15000) { stop(); st.timer = setTimeout(() => { if (alive()) { if (/manifest/i.test(why)) hls.loadSource(src); else hls.startLoad(); } }, (code >= 400 && code < 500 && code !== 429 && window.MkLs2 && MkLs2.on()) ? 600 : 1500); return; }
           }
           if (st.net >= cap) { playbackFailed(stream, why); return; }
           const wait = 700 * 2 ** st.net++;

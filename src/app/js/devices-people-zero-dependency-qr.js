@@ -697,7 +697,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 document.head.insertAdjacentHTML('beforeend', `<style id="mkc-237-rmsec">
 #mkGate{z-index:90}
 #mkGate .sc-p b.mono{font-size:calc(18px * var(--ts,1));letter-spacing:.18em}
-.mk-gate-acts{margin:10px -6px 0;padding:6px;gap:10px;flex-wrap:wrap}
+.mk-gate-acts{margin:10px -6px 0;padding:6px;gap:10px;flex-wrap:wrap}#mkGate .x8-body{margin-inline:-12px;padding-inline:12px}
 .mk-sq .x8-modal{max-width:440px;text-align:center}
 .mk-sq .x8-body{display:flex;flex-direction:column;align-items:center}
 .mk-sq .x8-h{margin:6px 0 0}
@@ -740,7 +740,7 @@ const Party = {
     this.bus = new Bus(`party-${code}`, (m) => this.onMsg(m), this.me.id);
     this.render(); this.pill();
     const ok = await this.bus.connect();
-    if (!ok) toast('The realtime service did not answer. Only other tabs on this computer can join right now.', 'err', 7000);
+    if (!ok) { toast('The realtime service did not answer. Only other tabs on this computer can join right now.', 'err', 7000); try { Health.add('err:party_connect', 5); } catch (e) { /* counts off */ } }
     this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() });
     clearInterval(this.hbT); this.hbT = setInterval(() => this.heartbeat(), 2000);
     // pings (clock offsets, and proof that a member is still there) only while someone else is in the room
@@ -879,7 +879,7 @@ const Party = {
   mediaInfo() {
     if (!P.ctx || !P.stream) return null; const m = P.ctx.meta, s = P.stream;
     // only the host shares a link, only when they chose to, and never one that carries a server key or a login
-    const url = ''; // 2.78 (Owner: do what's best): a party never hands out the host's stream link; guests without a source see the host's screen
+    const url = ''; // 2.78 (the owner: do what's best): a party never hands out the host's stream link; guests without a source see the host's screen
     return { type: m.type, metaId: m.id, videoId: P.ctx.video ? P.ctx.video.id : '', name: m.name, url, headers: url && s.behaviorHints && s.behaviorHints.proxyHeaders ? s.behaviorHints.proxyHeaders.request : null, local: !!s._local };
   },
   shareable(s) {

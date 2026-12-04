@@ -105,7 +105,7 @@ const AudioLang = {
     if (st.state === 'ok') return `${head}${st.tracks.map((t) => `<button type="button" class="${st.cur === t.i ? 'on' : ''}" data-alang="${t.i}"><i data-lucide="audio-lines"></i>${esc(t.label)}</button>`).join('')}`;
     // the section stays put with the reason, so it never flickers away
     const one = st.tracks && st.tracks.length === 1;
-    return `${head}<p class="al-note">${one ? `This file has one audio language: ${esc(st.tracks[0].label)}.` : st.err ? `Couldn’t read the languages: ${esc(st.err)}.` : 'This browser can’t switch languages inside this file by itself. Use a TorBox source, run your MKCinema server, or open it in VLC.'}</p>${one ? '' : '<button type="button" data-alretry><i data-lucide="rotate-cw"></i>Try again</button>'}`;
+    return `${head}<p class="al-note">${one ? `This file has one audio language: ${esc(st.tracks[0].label)}.` : st.err ? `Couldn’t read the languages: ${esc(st.err)}.` : 'This browser can’t switch languages inside this file by itself. Your MKCinema server can switch it, and so can a debrid service that offers web streaming.'}</p>${one ? '' : '<button type="button" data-alretry><i data-lucide="rotate-cw"></i>Try again</button>'}`;
   },
   async pick(i) {
     const s = P.stream, st = s && this.info.get(s); if (!st || st.state !== 'ok' || st.cur === i && !(i === -1 && !s._audioTry)) return;

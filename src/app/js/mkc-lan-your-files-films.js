@@ -357,13 +357,13 @@
       // your own copy joins the sources on every title, before the addons have answered
       const fs = engine.fetchStreams.bind(engine);
       engine.fetchStreams = async function (type, id, onPartial) {
-        const mine = Lan.streams(type, id).catch(() => []);
+        const mine = Promise.all([Lan.streams(type, id).catch(() => []), window.MkCloudSrc ? MkCloudSrc.streams(type, id).catch(() => []) : []]).then(([a, b]) => [...a, ...b]); /* 3.12 cloud */
         let own = [], last = [];
         const wrap = onPartial ? (all, info) => { last = all; onPartial([...own, ...all], info); } : undefined;
         mine.then((l) => { own = l; if (l.length && onPartial) onPartial([...l, ...last], { addon: { manifest: { name: 'Your files', id: AID } }, ok: true, count: l.length }); });
         const r = await fs(type, id, wrap);
         own = await Promise.race([mine, new Promise((res) => setTimeout(() => res(own), 2500))]);
-        return { ...r, streams: [...own, ...r.streams.filter((x) => !x._lan)].sort((x, y) => y._tel.score - x._tel.score) };
+        return { ...r, streams: [...own, ...r.streams.filter((x) => !x._lan && !x._mycloud)].sort((x, y) => y._tel.score - x._tel.score) };
       };
       const boot = () => { if (!this.list().length || !can()) return; this.load().then(() => this.mount()); };
       const t = setInterval(() => { if (S.booted && !engine.booting) { clearInterval(t); boot(); } }, 400);

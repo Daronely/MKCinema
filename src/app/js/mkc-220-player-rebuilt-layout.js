@@ -621,7 +621,7 @@ const PxListen = {
   closePlayer = async function () { PxStats.toggle(false); const k = $('#pxKeys'); if (k) k.hidden = true; PxGestures.reset(); return close.apply(this, arguments); };
   // the audio-language note never steers anyone to one debrid service
   const sec = AudioLang.section.bind(AudioLang);
-  AudioLang.section = function (s) { return String(sec(s) || '').replace('Use a TorBox source, run your MKCinema server, or open it in VLC.', 'Your MKCinema server or VLC can switch it, and so can a debrid service that offers web streaming.'); };
+  AudioLang.section = function (s) { return String(sec(s) || '').replace('Use a TorBox source, run your MKCinema server, or open it in VLC.', 'Your MKCinema server can switch it, and so can a debrid service that offers web streaming.'); };
 }
 
 /* ---------------- 2.20.0 sweep fixes ---------------- */

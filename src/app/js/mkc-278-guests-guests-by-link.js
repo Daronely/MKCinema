@@ -164,7 +164,7 @@ const PartyGuest = {
         }
         close({ name: n, mic, cam });
       };
-      setTimeout(() => { const g = $('#pgGo', el); if (!g) return; if (IS_TV && typeof Nav !== 'undefined') Nav.focus(g, true); else g.focus({ preventScroll: true }); }, 80);
+      setTimeout(() => { const g = $('#pgGo', el); if (!g) return; if (IS_TV && typeof Nav !== 'undefined') Nav.focus(g, true); else g.focus({ preventScroll: true, focusVisible: !!(typeof Nav !== 'undefined' && Nav.kb) }); }, 80);
     });
   },
 

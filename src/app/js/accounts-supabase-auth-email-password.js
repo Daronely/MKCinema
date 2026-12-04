@@ -894,7 +894,8 @@ const Account = {
       </div>`;
     }
     const proj = esc(c.url.replace(/^https:\/\//, ''));
-    if (!this.client || (this.provWait && !this.user && !this.error)) return `<div class="acct-card"><h4><i data-lucide="loader"></i>Connecting to ${proj}…</h4>${this.error ? `<p class="acct-err">${esc(this.error)}</p><div class="inrow"><button class="btn btn-ghost" type="button" id="acc-forget">Use a different project</button></div>` : ''}</div>`;
+    if (!this.client && this.error) return `<div class="acct-card"><h4><i data-lucide="wifi-off"></i>Couldn’t reach sign-in</h4><p class="acct-err">${esc(/library|fetch|network|load failed/i.test(this.error) ? (navigator.onLine === false ? 'This device is offline. Connect to the internet and try again.' : 'Your internet connection dropped. Try again in a moment.') : this.error)}</p><div class="inrow"><button class="btn btn-prime" type="button" data-nav id="acc-retry">Try again</button>${c.source !== 'built in' ? '<button class="btn btn-ghost" type="button" data-nav id="acc-forget">Use a different project</button>' : ''}</div></div>`; // 3.12.1
+    if (!this.client || (this.provWait && !this.user && !this.error)) return `<div class="acct-card"><h4><i data-lucide="loader"></i>Connecting…</h4>${this.error ? `<p class="acct-err">${esc(this.error)}</p><div class="inrow"><button class="btn btn-ghost" type="button" id="acc-forget">Use a different project</button></div>` : ''}</div>`;
     if (this.user) {
       const u = this.user, st = this.sync, prov = (u.app_metadata && u.app_metadata.provider) || 'email';
       const syncLine = CFG.cloudSync === false ? 'Cloud sync is off.' : st.state === 'syncing' ? 'Syncing…' : st.state === 'error' ? `<span class="acct-err">${esc(st.error)}</span>` : st.at ? `Last synced ${esc(new Date(st.at).toLocaleString(appLocale()))}` : 'Not synced yet.';
@@ -927,6 +928,7 @@ const Account = {
     on('#acc-avatar', pick); on('#acc-avatar2', pick); on('#acc-avatar-rm', () => { Store.set('avatar', null); this.render(); });
     const f = $('#acc-avatar-file'); if (f) f.onchange = () => { this.setAvatar(f.files[0]); f.value = ''; };
     on('#acc-save', () => this.saveProject()); on('#acc-forget', () => this.forgetProject());
+    on('#acc-retry', () => { const b = $('#acc-retry'); if (b) b.disabled = true; this.error = ''; this.ensure().finally(() => this.render()); }); // 3.12.1
     on('#acc-in', () => this.signIn()); on('#acc-up', () => this.signUp()); on('#acc-reset', () => this.reset());
     on('#acc-out', () => this.signOut()); on('#acc-outall', () => this.signOut(true)); on('#acc-sync', () => this.pull({ force: true }).then(() => this.push({ force: true }))); on('#acc-setpass', () => this.newPassword());
     on('#acc-link-take', () => DevLink.openTake()); on('#acc-link-give', () => DevLink.openGive());

@@ -76,7 +76,7 @@
     box.innerHTML = devs.map((d) => { const k = KIND[kindOf(d)]; return `<button class="apa-dev" type="button" data-nav data-apa="${esc(d.id)}"><i data-lucide="${k[0]}"></i><span><b>${esc(d.name)}</b><small>${d.paired ? 'Paired' : k[1]}</small></span><i data-lucide="chevron-right" class="apa-go"></i></button>`; }).join('')
       + (AP.scanning ? `<div class="apa-wait"><span class="spin"></span>${devs.length ? 'Looking for more TVs…' : 'Looking for TVs on this Wi-Fi…'}</div>`
         : devs.length ? '' : `<p class="sub">No TV found. Make sure it is on and on the same Wi-Fi as this phone. On an Apple TV, AirPlay has to be on in Settings (AirPlay and HomeKit).</p><div class="actions"><button class="btn btn-ghost" type="button" id="apaAgain"><i data-lucide="refresh-cw"></i>Look again</button></div>
-          ${vlc.length ? `<p class="sub">VLC can also send this film to a Chromecast from its own cast icon.</p><div class="actions">${vlc.map((p) => playerBtn(p, url, streamTitle(P.ctx), false)).join('')}</div>` : ''}`);
+          ${vlc.length ? `<p class="sub"></p><div class="actions">${vlc.map((p) => playerBtn(p, url, streamTitle(P.ctx), false)).join('')}</div>` : ''}`);
     if (typeof A.apAdd === 'function' && !AP.scanning) box.insertAdjacentHTML('beforeend', '<button class="apa-more" type="button" id="apaMore">TV not listed? Add it by its address</button>');
     const more = $('#apaMore', box); if (more) more.addEventListener('click', () => addByIp());
     $$('[data-apa]', box).forEach((b) => b.addEventListener('click', () => pick(AP.devs.find((d) => d.id === b.dataset.apa))));
@@ -154,7 +154,7 @@
     const apps = url ? playersHere().filter((p) => /vlc/i.test(p.id) && !p.m3u) : [];
     const el = card(ap ? 'Send to Apple TV' : 'Send to TV', `<p class="sub">${ap ? "Apple TV plays MP4 and HLS sources. This source is an MKV file (or needs this phone to play), so the Apple TV can't open it." : "This source needs this phone to play it, so the TV can't open it."}</p>
       ${other ? `<div class="actions"><button class="btn btn-prime" type="button" id="apaAlt"><i data-lucide="cast"></i>${ap ? 'Send an AirPlay-ready source instead' : 'Send another source instead'}</button></div><p class="tour-note apa-src"></p>` : `<p class="sub">${ap ? 'None of the sources for this title are AirPlay-ready.' : 'None of the sources for this title can go to a TV.'}</p>`}
-      ${apps.length ? `<p class="sub">VLC can play this one and cast it to a Chromecast.</p><div class="actions">${apps.map((p) => playerBtn(p, url, streamTitle(P.ctx), !other)).join('')}</div>` : ''}`);
+      ${apps.length ? `<p class="sub"></p><div class="actions">${apps.map((p) => playerBtn(p, url, streamTitle(P.ctx), !other)).join('')}</div>` : ''}`);
     const note = $('.apa-src', el);
     if (note && other) note.textContent = String(other.name || '').replace(/\s+/g, ' ').trim().slice(0, 60) + ((other._tel && other._tel.res) ? ` · ${other._tel.res}` : '');
     const b = $('#apaAlt', el);

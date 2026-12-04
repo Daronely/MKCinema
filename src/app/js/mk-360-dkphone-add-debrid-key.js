@@ -40,7 +40,7 @@ const DebridPhone = {
   stop() { clearTimeout(this.t); if (this.bus) this.bus.close(); this.bus = null; },
   async onMsg(m, bus) {
     if (bus !== this.bus) return;
-    if (m.t === 'hello') { this.say('Phone connected. Finish on your phone.'); return; }
+    if (m.t === 'hello') { this.say('Phone connected. Finish on your phone.'); try { Usage.add('feat', 'dkphone_hello'); } catch (e) { /* no counter */ } return; }
     if (m.t !== 'key' || this.busy) return;
     this.busy = true;
     let k = '', old = '';
@@ -57,6 +57,7 @@ const DebridPhone = {
       catch (e) {
         Vault.save(k, old);
         const net = /timed out|relay|network|failed to fetch|load failed|HTTP 5/i.test(String(e && e.message || e));
+        try { Usage.add('feat', `dkphone_fail:${net ? 'net' : 'key'}`); } catch (er) { /* no counter */ }
         bus.send({ t: 'fail', msg: net ? `Could not reach ${d.label} to check the key. Try again in a moment.` : `${d.label} did not accept this key. Copy the whole key again, with nothing before or after it.` });
         this.say(net ? `Could not reach ${d.label}. Try again on your phone.` : `${d.label} did not accept that key. Try again on your phone.`); return;
       }
@@ -66,7 +67,7 @@ const DebridPhone = {
       const addon = (() => { try { return typeof StreamsNudge !== 'undefined' ? StreamsNudge.own() : true; } catch (e) { return true; } })();
       toast(addon ? `${d.label} connected. Torrent results now play.` : `${d.label} connected. Now add a stream addon so there is something to play.`, 'ok', 5000);
       this.refresh();
-    } catch (e) { bus.send({ t: 'fail', msg: 'This screen could not read that. Scan the code again.' }); }
+    } catch (e) { try { Usage.add('feat', 'dkphone_fail:read'); } catch (er) { /* no counter */ } bus.send({ t: 'fail', msg: 'This screen could not read that. Scan the code again.' }); }
     finally { this.busy = false; }
   },
   refresh() {
@@ -76,6 +77,7 @@ const DebridPhone = {
   /* ---- the phone, opened from the QR code ---- */
   join(code, key) {
     if (!/^[A-Z0-9]{6}$/.test(code) || !key) { toast('That code is not complete. Scan it again.', 'err'); return; }
+    try { Usage.add('feat', 'dkphone_join'); } catch (e) { /* no counter */ }
     const body = $('#castBody'); openLayer('castLayer');
     let svc = '', sent = 0, pin = null;
     const msg = (t) => { const el = $('#dkp-msg'); if (el) el.textContent = t; };

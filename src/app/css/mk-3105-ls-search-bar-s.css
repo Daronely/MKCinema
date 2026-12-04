@@ -1,0 +1,12 @@
+
+/* 3.10.5: the search bar's focus follows its rounded shape (a square box drew inside it since the 3.3 look) */
+html.pv:not(.tv) .pal-field input:focus-visible{outline:none!important;box-shadow:none!important}
+html.tv.pv #palInput:focus-visible{border-radius:12px}
+/* the guide: the channel's name gets the room (it was cut to "UK: N…" on every screen). Record and star stay in the
+   channel's ⋮ menu (also a long press of OK, the Menu key or a right click); a starred channel keeps its star */
+#epg .ch-cell .ch-rec,#epg .ch-cell .ch-fav:not(.ch-more):not(.on){display:none}
+/* the guide: a programme cut by the channel column starts its title and time just past the column (script below sets
+   its padding), so on phones the programme on now no longer looks empty */
+#epg .epg-prog>small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* sports: dark club badges (navy on black) keep a faint light edge so they can be seen */
+.lh-logo,.lh-sl{filter:drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 0 6px rgba(255,255,255,.16))}

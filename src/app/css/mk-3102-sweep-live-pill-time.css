@@ -1,0 +1,19 @@
+
+/* 3.10.2 #1 live pill in the time capsule; the clock hides while it shows */
+html.mk-rx #player #rxTime #pLive{margin:0;pointer-events:auto;background:transparent;border-color:transparent;box-shadow:none}
+/* a live channel with no rewind window: the seek bar has nothing to seek, so it is left out (space kept) */
+html.mk-live-flat #player #seek{visibility:hidden}
+html.mk-rx #player #rxTime:has(#pLive:not([hidden])) :is(#pxCur,.rx-sl,#pxEnd){display:none!important}
+/* 3.10.2 #2 phones sideways: the title page grows instead of pushing the name off the top */
+@media (orientation:landscape) and (max-height:560px){
+  html.pv-web #detailPanel .d-hero{height:auto;min-height:100svh;padding-top:max(16px,env(safe-area-inset-top,0px))}
+  html.pv-web #detailPanel .d-hero .logo3d .hero-logo{max-height:58px}
+  html.pv-web #detailPanel .pv-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+}
+/* 3.10.2 #5 short sideways screens: a message that pops up while a centred window is open goes to the top, not over the window's buttons */
+@media (orientation:landscape) and (max-height:560px){
+  body:not(.mk-player-on):has(> .layer-ov.center:not([hidden])) #toasts{top:calc(4px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:min(780px,calc(100% - 32px))!important}
+  body:not(.mk-player-on):has(> .layer-ov.center:not([hidden])) #toasts>*{padding-top:5px!important;padding-bottom:5px!important;font-size:13px!important;line-height:1.25!important}
+}
+/* 3.10.2 #3 track names wrap between words */
+#subMenu :is(.av-a,.av-s) button span{overflow-wrap:break-word;word-break:normal;-webkit-hyphens:auto;hyphens:auto}

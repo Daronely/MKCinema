@@ -54,21 +54,16 @@ Sign-in is plain email and password through Supabase Auth, with a password reset
 - Streams & addons: hide P2P sources or trailers, request timeout, always use the proxy.
 - Data: export, import and reset.
 
-## External players (Settings › Playback › Play streams in)
+## Outside apps (Settings › Playback › Play streams in)
 
-Like Stremio, MKCinema can hand a stream to another app instead of playing it in the browser. The list only shows what your platform supports:
+The built-in player is the default everywhere, and TVs always use it. Two outside choices remain where the platform allows them:
 
-| Platform | Players | How it opens |
+| Platform | Choice | How it opens |
 |---|---|---|
-| Android (Chrome, most browsers) | Ask every time, VLC, MX Player, MX Player Pro, Just Player, mpv | `intent://` link; opens the Play Store if the app is missing |
-| iPhone / iPad | VLC, Infuse, Outplayer, nPlayer | the app's own link scheme; Safari asks before switching |
-| Mac | Infuse, IINA, `.m3u` playlist | link scheme; VLC and mpv for Mac have none, so use the playlist |
-| Windows | PotPlayer, `.m3u` playlist | link scheme; VLC, mpv and MPC-HC have none, so the playlist opens in your default `.m3u` player |
-| Linux | `.m3u` playlist | opens in your default player |
+| Android | Ask every time (Android app picker) | `intent://` link |
+| Android, Mac, Windows, Linux | `.m3u` playlist | opens in your default playlist app |
 
-The choice is saved per platform and syncs with your account. The player's options menu also has "Open in another app" and "Copy stream link" for one-off hand-offs.
-
-Limits: torrent (magnet) sources, local files and YouTube trailers always play in MKCinema. Subtitles picked in MKCinema don't carry over. Streams that need custom headers are routed through your MKCinema proxy, so the outside app must be able to reach that address (a phone can't reach `127.0.0.1` on your PC). If a browser blocks the automatic switch, tap "Open again".
+The choice is saved per platform and syncs with your account.
 
 ## Player options
 
@@ -96,7 +91,7 @@ OpenSubtitles v3 is installed by default, so most IMDb titles get subtitles in m
 
 ## Local files (ported from webvlc)
 
-The folder button (or drag and drop anywhere) plays a video from your computer, with an optional subtitle file dropped alongside it. This takes the useful parts of addyosmani/webvlc (MIT): local playback, drag and drop, subtitle files and VLC-style hotkeys. Like webvlc, it uses the browser's own decoders. That means H.264, VP9 and AV1 video with AAC, MP3 or Opus audio play. HEVC/x265 video, or AC3, DTS and TrueHD audio (common in MKV releases), will not play in a browser; use desktop VLC for those.
+The folder button (or drag and drop anywhere) plays a video from your computer, with an optional subtitle file dropped alongside it. This takes the useful parts of addyosmani/webvlc (MIT): local playback, drag and drop, subtitle files and media-player hotkeys. Like webvlc, it uses the browser's own decoders. That means H.264, VP9 and AV1 video with AAC, MP3 or Opus audio play. HEVC/x265 video, or AC3, DTS and TrueHD audio (common in MKV releases), will not play in a browser on its own; MKCinema's engine handles those (see engine/README.md).
 
 Hotkeys: Space/K play, J/L or arrows seek, Up/Down volume, M mute, F fullscreen, V cycle subtitles, B cycle audio, `[` `]` speed, `=` normal speed, G/H subtitle delay, O options, S sources, N next episode.
 
@@ -113,7 +108,7 @@ Hotkeys: Space/K play, J/L or arrows seek, Up/Down volume, M mute, F fullscreen,
 - **Spoiler Guard** (Settings › Playback, or the chip on a show's episode list) hides thumbnails and descriptions of episodes you have not watched.
 
 ### Audio rescue (needs ffmpeg on your server)
-Many MKV releases use EAC3, AC3, DTS or TrueHD audio, which browsers cannot play: the picture works and the sound is silent. MKCinema notices the silence. If `mkcinema-server.js` runs on a machine with ffmpeg, it converts the audio to stereo AAC on the fly (`/remux`), copying the video untouched, so it costs little CPU. Seeking restarts the conversion at the nearest keyframe (`/remux/seek`) and MKCinema fast-forwards silently behind the loading screen to the exact second. Without ffmpeg you get a banner to try the next source or open the file in VLC or another player. Cloudflare Pages cannot run ffmpeg; this needs your own server (a PC, a Raspberry Pi, a VPS).
+Many MKV releases use EAC3, AC3, DTS or TrueHD audio, which browsers cannot play: the picture works and the sound is silent. MKCinema notices the silence. If `mkcinema-server.js` runs on a machine with ffmpeg, it converts the audio to stereo AAC on the fly (`/remux`), copying the video untouched, so it costs little CPU. Seeking restarts the conversion at the nearest keyframe (`/remux/seek`) and MKCinema fast-forwards silently behind the loading screen to the exact second. Without ffmpeg you get a banner to try the next source. Cloudflare Pages cannot run ffmpeg; this needs your own server (a PC, a Raspberry Pi, a VPS).
 
 Install ffmpeg: `winget install ffmpeg` (Windows), `brew install ffmpeg` (macOS), `sudo apt install ffmpeg` (Debian/Ubuntu). The server prints `Audio rescue: on (ffmpeg)` when it finds it.
 
@@ -145,8 +140,7 @@ Settings › Support has a Ko-fi button and QR code (ko-fi.com/mkcinema) for don
 ## Premium pass (2.4)
 - **New brand**: a Didone MK monogram whose letters share one stem, in a platinum double ring, with the MKCINEMA wordmark in Bodoni Moda. The splash draws the rings, turns the emblem in from the dark and sweeps light across it.
 - **Episodes**: tapping an episode opens a sheet with that episode's Play button, previous/next, and its full source list (a bottom sheet on phones, a side panel on wide screens). No more scrolling to find sources.
-- **Get started** (first item in Settings): install VLC from Google Play, the App Store or videolan.org; connect TorBox step by step (account, torbox.app/settings › API Key, paste, test); add sources; sign in.
-- **VLC recommended**: MKV sources carry an orange "VLC recommended" tag, and a failed MKV offers the VLC store link for your device.
+- **Get started** (first item in Settings): connect your debrid service step by step (account, API key, paste, test); add sources; sign in.
 - **Settings**: grouped sections; on phones a list of sections with a page per section and a back bar.
 - **Effects**: High is the default on every device. Buttons are raised with a brushed-metal edge and a light sweep; posters lift with a little perspective; the loading logo pulses in 3D. Phones get everything except frosted glass (blur caused black tiles on Android Chrome). Slow scrolling or a low battery drops to Low automatically.
 - **Trailers** close themselves at the end so YouTube's suggestion grid never shows. YouTube's own title, share link and "More videos" still appear while a trailer is paused or touched; YouTube's terms don't allow sites to cover them.
@@ -159,7 +153,6 @@ Settings › Support has a Ko-fi button and QR code (ko-fi.com/mkcinema) for don
 - **Featured banner**: swipe (or drag) sideways through the featured titles; arrows on hover on desktop; dots on phones too.
 - **Title pages**: the logo pops out in 3D, then floats gently with a slow light sweep (effects on).
 - **Ratings**: colour badges, green 7.5 and up, gold 6 to 7.4, coral below 6.
-- **Store badges**: Google Play, App Store and VLC desktop badges drawn like the official ones.
 - **Landscape phones**: the episode sheet fills the screen, the episode on the left and its sources on the right, each scrolling on its own.
 - **Intro sound**: a slow, warm pad and one soft chime replace the riser and the hit.
 
@@ -174,7 +167,7 @@ Every relay only reaches the four debrid API hosts, takes the user's own key per
 
 ## 2.6
 - **Dock**: search is a plain magnifier, the replay-intro button is gone (Settings › Sound still has it) and a **Watch party** button takes its place. When the dock runs out of room it drops labels and extras instead of letting tabs slide off screen.
-- **Browser only mode** (Settings › Playback, off by default): for devices where VLC or another player can't be installed. Only sources this browser can play with picture and sound are listed: H.264 (or HEVC/AV1 where the device supports them), no Dolby Vision, no 10-bit H.264, AAC/Opus-style sound, and MKV files only when they name browser-friendly sound. Torrents show only with a debrid service. With your own MKCinema server running, audio rescue makes Dolby/DTS sound playable, so those come back. It reads release names, so a mislabelled file can slip through; automatic source switching then moves on.
+- **Browser only mode** (Settings › Playback, off by default): for devices that can't play every format. Only sources this browser can play with picture and sound are listed: H.264 (or HEVC/AV1 where the device supports them), no Dolby Vision, no 10-bit H.264, AAC/Opus-style sound, and MKV files only when they name browser-friendly sound. Torrents show only with a debrid service. With your own MKCinema server running, audio rescue makes Dolby/DTS sound playable, so those come back. It reads release names, so a mislabelled file can slip through; automatic source switching then moves on.
 - **Profile photo**: Settings › Account, tap the avatar. It is cropped to a square, shrunk to 256 px and synced in your own account row.
 - **High text contrast** is the default (a choice you make yourself is kept).
 - **Support**: a "Support on Ko-fi" button in Ko-fi blue.

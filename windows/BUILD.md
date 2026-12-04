@@ -31,7 +31,7 @@ The exe is not code-signed, so Windows SmartScreen shows "Windows protected your
 `window.MKDesktop.dl` (start, list, remove, url, open, folder) through the bound `mkDL` function. At most two run at once.
 They resume after a dropped connection or a restart while the link still allows it. Finished files are served to the
 in-app player on 127.0.0.1 with a random token, and "Open in my player" hands the file to Windows' default video app.
-Subtitles are saved next to the film as .srt or .vtt, so VLC picks them up.
+Subtitles are saved next to the film as .srt or .vtt, so they stay with it.
 
 ## 1.3.1
 
@@ -54,7 +54,7 @@ Subtitles are saved next to the film as .srt or .vtt, so VLC picks them up.
 - Pass server (`pass/`): for hosts that do not let web pages read their files, the in-app engine asks a small local
   server (127.0.0.1, random token, public hosts only, GET and HEAD with Range only, answers readable only by
   MKCinema's own pages) to make the Range requests. Dolby, DTS and TrueHD sound is converted to AAC and HEVC decoded
-  on those hosts too, so they play in the app without VLC.
+  on those hosts too, so they play in the app.
 
 ## 1.6.0: native player
 

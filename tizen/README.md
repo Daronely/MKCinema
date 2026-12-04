@@ -29,7 +29,7 @@ Samsung TVs from **2019 or newer** (Tizen 5 and later). TVs from 2023 on run the
 have an older browser, so they are sent to a version of the app converted for it (`tv-legacy.html`, built at each
 release by `tools/legacy-tv`). That version is an early beta: it has not been tried on a real 2019-2022 TV yet.
 Samsung TVs from 2018 and older are not supported: their browser cannot lay out the app. Playback uses the TV's own video engine through the web player, so what plays depends on
-the TV. For files the TV can't play, use VLC on another device or the phone remote's "Listen on phone".
+the TV. For files the TV can't play, MKCinema moves on to a source the TV can play.
 
 ## Files
 

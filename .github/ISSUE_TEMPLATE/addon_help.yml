@@ -18,7 +18,7 @@ body:
     id: where
     attributes:
       label: Where are you playing?
-      options: [Inside MKCinema, Handed off to VLC or another player]
+      options: [Inside MKCinema, Handed off to another app]
   - type: input
     id: device
     attributes:

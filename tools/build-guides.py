@@ -193,13 +193,12 @@ PAGES = [
 </ul>
 
 <h2>When a file <em>still will not play</em></h2>
-<p>Some files are too heavy or use formats a browser cannot handle. MKCinema then tries the next best source, and you can also open the stream in VLC in one tap. VLC plays nearly everything.</p>
+<p>Some files are too heavy or use formats a browser cannot handle. MKCinema then moves on to the next best source that plays on your device.</p>
 <div class="cta"><a class="btn plat" href="https://app.mkcinema.app/">Open MKCinema</a><a class="btn ghost" href="/iphone-ipad/">iPhone and iPad</a></div>
 """,
   faq=[
    ('Does it need a plugin or server?', 'No. The conversion happens in the app. A companion server is optional and adds more audio conversion for heavy files.'),
    ('Is the picture quality reduced?', 'No. Video is copied as it is, only the container and unsupported audio are converted.'),
-   ('Why recommend VLC?', 'Browsers cannot decode every format. VLC can, and MKCinema hands a stream to it in one tap.'),
   ]),
  dict(
   slug='skip-intro',

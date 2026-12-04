@@ -134,7 +134,7 @@ Your stream requests then carry what the device can play as Stremio extra values
 
 | Key | Values |
 |---|---|
-| `player` | `web` (the in-app player), `tv` (the Android TV app's own player) or `external` (handed to VLC or similar) |
+| `player` | `web` (the in-app player), `tv` (the Android TV app's own player) or `external` (handed to another app on the device) |
 | `video` | Codecs that decode here: `h264`, `hevc`, `vp9`, `av1` |
 | `audio` | `aac`, `ac3`, `eac3`, `opus`, `flac`, `dts` |
 | `mkv` | `1` if MKV files play in place |

@@ -33,7 +33,7 @@
 
 ## Plays what browsers can't
 
-Most web players give up at the first MKV file and send you off to VLC. MKCinema doesn't. Its player engine runs inside the browser and handles what browsers can't on their own:
+Most web players give up at the first MKV file and send you off to another app. MKCinema doesn't. Its player engine runs inside the browser and handles what browsers can't on their own:
 
 - **MKV, MP4 and TS files** play directly, repackaged on the fly with no server in between.
 - **Dolby Digital, Dolby Digital Plus, DTS and TrueHD sound** is converted as it plays, 5.1 included, so you never get a silent film.
@@ -41,7 +41,7 @@ Most web players give up at the first MKV file and send you off to VLC. MKCinema
 - **Every audio and subtitle track** inside the file, including styled anime subtitles and picture-based (PGS) Blu-ray subtitles.
 - **iPhone and iPad** play MKV files in Safari, with nothing to install.
 
-For almost everything you watch, you won't need another app. Handing off to VLC is still one press away for the odd file the browser really can't decode, such as 4K HEVC on a phone.
+For almost everything you watch, you won't need another app. For the odd file a device really can't decode, such as 4K HEVC on an older phone, MKCinema moves on to a copy that plays.
 
 ## The Apple problem, solved
 
@@ -193,8 +193,8 @@ We've looked, and we haven't found these in other apps. Every one is live today.
 - **Sensory-friendly mode** softens sudden bangs and dims flashing light as it happens.
 - **Subtitles on smart glasses:** Even Realities G1 and G2 and Brilliant Labs Frame over Bluetooth, and Meta Ray-Ban Display through the Meta AI app.
 - **Your audio language first** on multi-language files, everywhere the device lets MKCinema choose.
-- **The in-browser engine** plays MKV, MP4 and TS, converts Dolby, DTS and TrueHD sound, shows PGS subtitles and decodes HEVC on computers, so an outside player is rarely needed.
-- **Hand off to VLC**, for the rare file that still needs one. Picture-in-picture, lock-screen controls, and Send to TV (Chromecast).
+- **The in-browser engine** plays MKV, MP4 and TS, converts Dolby, DTS and TrueHD sound, shows PGS subtitles and decodes HEVC on computers, so you never need an outside player.
+- **Picture-in-picture**, lock-screen controls, and Send to TV (Chromecast).
 - **Spoiler Guard**, **Never miss a line** after a pause, and **Last time…** to remind you where you were.
 - **Chapters** in Player › Options › More, **Shuffle a series**, and your **subtitle choice remembered for each title**, with forced subtitles for foreign-language scenes, an option to hide SDH, and an option to wait for your language at the start.
 - **Badges, your way.** Choose which quality labels show on sources, in the player and on posters (4K, Dolby Vision, Atmos, 7.1, Remux, IMAX and more), arrange them and pick their colours, shape and size. The player shows what is really playing, including the audio language.

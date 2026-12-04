@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
         if (tv) TvWake.listen(this); // 1.18.1: Live TV channel when the TV wakes (only when the person turned it on)
 
         if (b != null) web.restoreState(b);
-        else if (debugTest() != null) { web.loadUrl("about:blank"); UnderPlayer.selfTest(this, debugTest()); } // emulator test only
+        else if (debugTest() != null) { web.loadUrl("about:blank"); if (getIntent().getBooleanExtra("underTestTv", false)) UnderPlayer.selfTestTv(this, debugTest()); else UnderPlayer.selfTest(this, debugTest()); } // emulator test only
         else web.loadUrl(startUrl(getIntent()));
         if (b == null) channelLink(getIntent()); // 1.18.1: opened by a channel button or shortcut
     }

@@ -36,7 +36,45 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     int gen; volatile boolean want; final StringBuilder dbg = new StringBuilder();
     void note(String t) { android.util.Log.i("MKCPlayer", "under: " + t); synchronized (lock) { if (dbg.length() < 600) dbg.append(dbg.length() == 0 ? "" : " | ").append(t); extra.put("log", dbg.toString()); } }
 
-    UnderPlayer(MainActivity a) { this.a = a; }
+    /** the decoder draws straight onto the screen (TVs; the emulator test can ask for it, see selfTestTv) */
+    final boolean tv; static volatile boolean testTv;
+    UnderPlayer(MainActivity a) { this.a = a; this.tv = a.tv || testTv; }
+
+    /** 1.19.2: picture subtitles on TVs. Blu-ray (PGS), DVD and DVB subtitles are pictures, not words, so the page can't draw
+        them from "stext", and the TV's decoder (mediacodec_embed) leaves nothing for mpv to draw them on: a remux's
+        subtitles were listed, picked, and never showed. While one is on, mpv draws the film itself (its GPU output, the
+        decoder still in hardware through AImageReader) and puts the subtitle on top, like on phones. Any other choice
+        hands the picture back to the TV's decoder. One short blink at each switch; the film keeps its place. */
+    volatile boolean picSubs;
+    String vo() { return tv && !picSubs ? "mediacodec_embed" : "gpu"; }
+    static final Pattern PIC_SUB = Pattern.compile("pgs|dvd_sub|dvb_sub|xsub|vobsub", Pattern.CASE_INSENSITIVE);
+    /** after a subtitle change (on the player's thread): the picture output that can show the chosen subtitle */
+    void subMode(MPVLib x) {
+        if (!tv) return;
+        String codec = null; try { codec = x.getPropertyString("current-tracks/sub/codec"); } catch (Throwable ignored) { }
+        boolean pic = codec != null && PIC_SUB.matcher(codec).find();
+        if (pic == picSubs) return;
+        picSubs = pic; PlayTrace.step(pic ? "picsub1" : "picsub0");
+        note(pic ? "picture subtitles (" + codec + "): mpv draws the film" : "picture subtitles off: the TV's decoder draws the film");
+        output(x);
+    }
+    /** the decoder's output follows the picture output: mediacodec (straight onto the screen) only with mediacodec_embed,
+        mediacodec-copy with gpu, as on phones. vo=gpu with hwdec=mediacodec froze mpv on the emulator. The picture
+        output goes to null in between, so neither pair is ever half switched. */
+    String hwdec() { return tv && !picSubs ? "mediacodec" : "mediacodec-copy"; }
+    void output(MPVLib x) {
+        try {
+            note("output: vo null"); x.setPropertyString("vo", "null");
+            note("output: hwdec " + hwdec()); x.setPropertyString("hwdec", hwdec());
+        } catch (Throwable e) { note("picture output switch failed: " + e.getMessage()); return; }
+        // the TV's decoder has drawn on this surface, so the new picture output gets a fresh one: the surface view goes
+        // away for a frame and comes back, and surfaceCreated hands mpv the new surface with vo() (as after Home)
+        h.post(() -> {
+            if (sv == null || !shown) return;
+            note("output: new surface"); sv.setVisibility(View.GONE);
+            h.postDelayed(() -> { if (sv != null && shown) { sv.setVisibility(View.VISIBLE); fit(); } }, 32);
+        });
+    }
 
     static final String[] WATCHED = { "time-pos", "duration", "pause", "paused-for-cache", "seeking", "eof-reached", "idle-active",
         "volume", "mute", "speed", "aid", "sid", "secondary-sid", "track-list", "chapter-list", "demuxer-cache-time",
@@ -61,7 +99,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         switch (c) {
             case "probe": {
                 JSONObject o = new JSONObject();
-                boolean ok = client() != null; o.put("ok", ok); o.put("api", "android"); o.put("err", ok ? "" : initErr); o.put("tv", a.tv); o.put("embed", a.tv); o.put("up", ok && !a.tv && shaderDir != null); o.put("vsr", ""); o.put("fx", 2); return o.toString();
+                boolean ok = client() != null; o.put("ok", ok); o.put("api", "android"); o.put("err", ok ? "" : initErr); o.put("tv", a.tv); o.put("embed", tv); o.put("up", ok && !tv && shaderDir != null); o.put("vsr", ""); o.put("fx", 2); return o.toString();
             }
             // 1.17.19: what the HDMI connection says it takes (Sound to a receiver)
             case "audiocaps": return AudioOut.caps(a.getApplicationContext()).toString();
@@ -75,10 +113,10 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         final List<Op> ops = translate(c, arg); // refused commands still fail here, at once
         if ("spdif".equals(c)) PlayTrace.audio(null, 0, AudioOut.clean(arg));
         else if ("open".equals(c)) try { JSONObject r = new JSONObject(arg); PlayTrace.audio(null, 0, r.has("spdif") ? AudioOut.clean(r.optString("spdif")) : ""); } catch (Exception ignored) { }
-        if (TRACED.contains(c)) { if ("open".equals(c)) { PlayTrace.film(); PlayTrace.player("under", a.tv ? "embed" : "gpu"); } PlayTrace.step(c); } // 1.19.1 (see PlayTrace)
+        if (TRACED.contains(c)) { if ("open".equals(c)) { PlayTrace.film(); PlayTrace.player("under", tv ? "embed" : "gpu"); } PlayTrace.step(c); } // 1.19.1 (see PlayTrace)
         // 1.17.12: on TVs the decoder draws straight onto the surface and mpv's aspect, panscan and zoom don't reach it,
         // so Fit, Fill, Crop bars, the forced shapes and zoom size the picture surface itself (like PlayerActivity.fit)
-        if (a.tv && ("aspect".equals(c) || "fill".equals(c) || "zoom".equals(c))) {
+        if (tv && ("aspect".equals(c) || "fill".equals(c) || "zoom".equals(c))) {
             if ("aspect".equals(c)) ovA = ratio(arg); else if ("fill".equals(c)) fillOn = "1".equals(arg); else zoomK = Double.parseDouble(num(arg, 0.25, 4));
             h.post(this::fit); return "";
         }
@@ -111,6 +149,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                 long end = android.os.SystemClock.uptimeMillis() + 2500;
                 synchronized (surf) { while (want && !hasSurface) { long left = end - android.os.SystemClock.uptimeMillis(); if (left <= 0) break; surf.wait(left); } }
                 synchronized (lock) { if (g != gen) return; } // a newer film was asked for meanwhile
+                if (picSubs) { picSubs = false; output(x); } // 1.19.2: each film starts on the TV's decoder
                 note("open gen " + g + " surface " + hasSurface + " shown " + shown + " after " + (android.os.SystemClock.uptimeMillis() - openedAt) + " ms");
                 issued = g;
             }
@@ -121,6 +160,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             }
             if (open) { try { put("pause", parse("pause", x.getPropertyString("pause"))); } catch (Exception ignored) { } } // the page hears "playing" even when pause never changes
             if ("aid".equals(c) || "sid".equals(c)) android.util.Log.i("MKCPlayer", "under: " + c + " " + arg + " now " + x.getPropertyString(c));
+            if ("sid".equals(c) || "subadd".equals(c) || "subremove".equals(c)) subMode(x); // 1.19.2
             if (last != null) throw last;
         } catch (Throwable e) {
             String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -138,7 +178,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     /** TVs (UI thread): the surface takes the picture's shape, fitted (or, for Fill, covering the screen), times the zoom.
         A surface bigger than the screen is centred and the window crops what sticks out. */
     void fit() {
-        if (!a.tv || sv == null) return;
+        if (!tv || sv == null) return;
         int sw = a.root.getWidth(), shh = a.root.getHeight();
         double A = ovA > 0 ? ovA : num("dar");
         if (!(A > 0)) { double w = num("w"), ht = num("h"); A = w > 0 && ht > 0 ? w / ht : 0; }
@@ -397,6 +437,43 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             } catch (Throwable e) { android.util.Log.e(T, "under-test: FAIL " + e); }
         }).start();
     }
+    /** 1.19.2 TV mode on the emulator (the test build's underTestTv): the decoder draws straight onto the surface like
+        on a TV. Plays the TV test film (a text subtitle and a Blu-ray picture subtitle), turns the picture subtitle on
+        (mpv must take over drawing, the film must keep going; tools/android/player-test.sh checks the subtitle's magenta
+        box is on screen), then the text subtitle (the TV's decoder must draw again). */
+    static void selfTestTv(MainActivity a, String film) {
+        testTv = true;
+        new Thread(() -> {
+            String T = "MKCPlayer";
+            try {
+                Thread.sleep(3000);
+                UnderPlayer u; synchronized (a) { if (a.under == null) a.under = new UnderPlayer(a); u = a.under; }
+                if (!u.tv) { android.util.Log.e(T, "under-tv: FAIL not in TV mode"); return; }
+                u.cmd("probe", ""); u.cmd("show", "1"); Thread.sleep(1500);
+                u.cmd("open", new JSONObject().put("url", film).put("start", 0).put("alang", "eng").put("title", "Test").toString());
+                double t1 = 0;
+                for (int i = 0; i < 40 && (t1 = u.num("t")) < 2; i++) Thread.sleep(500);
+                JSONArray tr = u.tracks(); String pgs = null, txt = null;
+                for (int i = 0; i < tr.length(); i++) { JSONObject o = tr.getJSONObject(i); if (!"sub".equals(o.optString("type"))) continue;
+                    if (PIC_SUB.matcher(o.optString("codec")).find()) pgs = String.valueOf(o.optInt("id")); else txt = String.valueOf(o.optInt("id")); }
+                String vo1 = u.prop("current-vo");
+                android.util.Log.i(T, "under-tv: playing t=" + t1 + " vo=" + vo1 + " hwdec=" + u.str("hwdec") + " picture sub=" + pgs + " text sub=" + txt);
+                android.util.Log.i(T, "under-tv: shot before"); Thread.sleep(3000);
+                u.cmd("sid", pgs == null ? "no" : pgs); Thread.sleep(4000);
+                double t2 = u.num("t"); String vo2 = u.prop("current-vo");
+                android.util.Log.i(T, "under-tv: picture subtitle on t=" + t2 + " vo=" + vo2 + " hwdec=" + u.prop("hwdec-current") + " sid=" + u.str("sid"));
+                android.util.Log.i(T, "under-tv: shot now"); Thread.sleep(6000);
+                double t3 = u.num("t");
+                u.cmd("sid", txt == null ? "no" : txt); Thread.sleep(4000);
+                double t4 = u.num("t"); String vo3 = u.prop("current-vo");
+                android.util.Log.i(T, "under-tv: text subtitle t=" + t4 + " vo=" + vo3 + " hwdec=" + u.prop("hwdec-current") + " stext=" + u.str("stext"));
+                boolean ok = t1 >= 2 && pgs != null && txt != null && "mediacodec_embed".equals(vo1) && "gpu".equals(vo2) && "mediacodec_embed".equals(vo3)
+                    && !u.picSubs && t2 > t1 && t3 > t2 && t4 > t3;
+                android.util.Log.i(T, ok ? "under-tv: PASS" : "under-tv: FAIL");
+            } catch (Throwable e) { android.util.Log.e(T, "under-tv: FAIL " + e); }
+        }).start();
+    }
+    String prop(String k) { MPVLib x = m; if (x == null) return ""; try { String v = x.getPropertyString(k); return v == null ? "" : v; } catch (Throwable e) { return ""; } }
     double num(String k) { synchronized (lock) { Object v = vals.get(k); return v instanceof Number ? ((Number) v).doubleValue() : 0; } }
     String str(String k) { synchronized (lock) { Object v = vals.get(k); return v == null ? "" : String.valueOf(v); } }
     JSONArray tracks() { synchronized (lock) { Object v = vals.get("tracks"); return v instanceof JSONArray ? (JSONArray) v : new JSONArray(); } }
@@ -410,10 +487,10 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             MPVLib x = MPVLib.create(a.getApplicationContext());
             String[][] o = { { "config", "no" }, { "load-scripts", "no" }, { "ytdl", "no" }, { "osc", "no" }, { "osd-level", "0" },
                 { "input-default-bindings", "no" }, { "terminal", "no" }, { "idle", "yes" }, { "keep-open", "no" },
-                { "vo", a.tv ? "mediacodec_embed" : "gpu" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", a.tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
+                { "vo", tv ? "mediacodec_embed" : "gpu" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
                 // 1.19.0: phones and tablets get stereo, like the web player: a surround track opened as surround on a tablet's
                 // speaker output could fail to start and the film played silent. TVs keep surround for receivers.
-                { "ao", "audiotrack,opensles" }, { "audio-channels", a.tv ? "auto-safe" : "stereo" }, { "force-window", "no" },
+                { "ao", "audiotrack,opensles" }, { "audio-channels", tv ? "auto-safe" : "stereo" }, { "force-window", "no" },
                 { "cache", "yes" }, { "demuxer-max-bytes", MpvEngine.readAheadMb(a) + "MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
                 { "cache-pause-wait", "2" }, { "network-timeout", "30" },
                 { "stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=8" },
@@ -423,7 +500,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             if (ca != null) { x.setOptionString("tls-ca-file", ca); x.setOptionString("tls-verify", "yes"); }
             for (String[] kv : o) x.setOptionString(kv[0], kv[1]);
             x.init();
-            if (!a.tv) shaderDir = copyShaders(a.getApplicationContext());
+            if (!tv) shaderDir = copyShaders(a.getApplicationContext());
             x.addObserver(this);
             try { x.addLogObserver(this); x.requestLogMessages("warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
             for (String w : WATCHED) x.observeProperty(w, 1);
@@ -442,7 +519,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             sv = new SurfaceView(a); sv.getHolder().addCallback(this); sv.setVisibility(View.GONE);
             a.root.addView(sv, 0, new FrameLayout.LayoutParams(-1, -1));
             // 1.17.12: the screen's size can change while a film plays (a TV switching display mode): size the picture again
-            if (a.tv) a.root.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> { if (r - l != or - ol || bt - t != ob - ot) h.post(this::fit); });
+            if (tv) a.root.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> { if (r - l != or - ol || bt - t != ob - ot) h.post(this::fit); });
         }
         shown = on;
         if (sv != null) { below(); sv.setVisibility(on ? View.VISIBLE : View.GONE); if (on) fit(); }
@@ -458,7 +535,8 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         try {
             x.attachSurface(hd.getSurface());
             android.graphics.Rect r = hd.getSurfaceFrame(); if (r.width() > 0) x.setPropertyString("android-surface-size", r.width() + "x" + r.height());
-            x.setOptionString("force-window", "yes"); x.setPropertyString("vo", a.tv ? "mediacodec_embed" : "gpu");
+            x.setOptionString("force-window", "yes"); x.setPropertyString("vo", vo());
+            if (picSubs || tv) note("output: surface up, vo " + vo() + " hwdec " + prop("hwdec"));
         } catch (Throwable ignored) { }
         hasSurface = true; // 1.19.1: only now, so a film opening meanwhile waits until the picture can really go somewhere
         wake();
@@ -509,7 +587,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
 
     void put(String name, Object v) {
         String k = KEYS.containsKey(name) ? KEYS.get(name) : name; boolean shape;
-        synchronized (lock) { Object was = vals.put(k, v); dirty.add(k); shape = a.tv && ("w".equals(k) || "h".equals(k) || "dar".equals(k)) && (was == null ? v != null : !was.equals(v)); }
+        synchronized (lock) { Object was = vals.put(k, v); dirty.add(k); shape = tv && ("w".equals(k) || "h".equals(k) || "dar".equals(k)) && (was == null ? v != null : !was.equals(v)); }
         if (shape) h.post(this::fit); // 1.17.12: a new film (or a new shape mid-film) resizes the TV picture
         if (TRACE_KEYS.contains(k)) traceKind();
     }
@@ -605,7 +683,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                     // another copy of the film. Profiles 7/8 carry an HDR10/SDR picture and play fine.
                     int dvp = v.optInt("dolby-vision-profile", -1);
                     if (dvp >= 0) { synchronized (lock) { if (g != gen) return; } news("dvp", dvp); note("Dolby Vision profile " + dvp); flush(); }
-                    if (!a.tv) return;
+                    if (!tv) return;
                     double w = v.optDouble("demux-w", 0), ht = v.optDouble("demux-h", 0), par = v.optDouble("demux-par", 1);
                     if (!(w > 0 && ht > 0)) return;
                     if (!(par > 0.2 && par < 5)) par = 1;

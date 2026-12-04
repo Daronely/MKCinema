@@ -29,7 +29,7 @@ openfilm() { adb shell am start -W -a android.intent.action.VIEW -d http://10.0.
 log() { adb logcat -d -s MKCPlayer:* MKCinema:* mpv:* AndroidRuntime:E libc:F DEBUG:F > "$OUT/logcat.txt" || true; }
 wait_for() { for _ in $(seq 1 60); do log; grep -q "$1" "$OUT/logcat.txt" && return 0; sleep 2; done; echo "timed out waiting for: $1"; tail -150 "$OUT/logcat.txt"; stacks; return 1; }
 # when the app stops answering, the stacks of every thread go to the log (where mpv is waiting)
-stacks() { adb root > /dev/null 2>&1 || true; sleep 3; P=$(adb shell pidof com.mkcinema.app | tr -d '\r'); echo "stacks of pid $P"; adb shell "debuggerd -b $P" 2>&1 | grep -v "^$\|libart.so\|<anonymous\|framework.jar\|libwebviewchromium\|boot-framework\|boot.oat\|libandroid_runtime" | head -4000 || true; }
+stacks() { adb root > /dev/null 2>&1 || true; sleep 3; P=$(adb shell pidof com.mkcinema.app | tr -d '\r'); echo "stacks of pid $P"; { adb shell "debuggerd -b $P" 2>&1 | grep -q sysTid || sleep 5; adb shell "debuggerd -b $P" 2>&1; } | grep -v "^$\|libart.so\|<anonymous\|framework.jar\|libwebviewchromium\|boot-framework\|boot.oat\|libandroid_runtime" | head -4000 || true; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 # 1.17.17: true while the player screen is the one in front
 player_up() { adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" | grep -q PlayerActivity; }

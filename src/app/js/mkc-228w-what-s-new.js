@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.18.0', date: '2026-12-04', items: [
+    ['new', 'Your way of watching', 'Choose when a title counts as watched, mark a whole season or series watched, pick a second subtitle language, and mix random episodes from the shows on a list. Your addon subtitle stays on for the next episode, a film paused for hours carries on with a fresh link, and trailers can show subtitles.'],
+  ] },
   { v: '3.17.0', date: '2026-12-04', items: [
     ['new', 'Side menu on TV and computer', 'Every section is now one press away in a menu on the left. On a TV, press Left to open it. On a computer it stays pinned, and you can shrink it to icons. Phones and tablets keep their layout.'],
   ] },

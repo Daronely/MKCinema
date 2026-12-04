@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.17.0', date: '2026-12-04', items: [
+    ['new', 'Side menu on TV and computer', 'Every section is now one press away in a menu on the left. On a TV, press Left to open it. On a computer it stays pinned, and you can shrink it to icons. Phones and tablets keep their layout.'],
+  ] },
   { v: '3.16.0', date: '2026-12-04', items: [
     ['new', 'Start with your debrid key', 'New devices now ask once if you have a debrid account. Add your key (on a TV, with your phone) and what is already in your account fills Home. Sign in and every device gets it.'],
   ] },

@@ -633,7 +633,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         if (id == 8) { // FILE_LOADED
             PlayTrace.step("loaded"); news("loaded", true); if (issued == gen) loadedMs = android.os.SystemClock.uptimeMillis() - openedAt;
             note("file loaded " + loadedMs + " ms after open, size " + str("w") + "x" + str("h") + " hwdec " + str("hwdec") + " tracks " + tracks().length());
-            if (tv) shapeFromHeader();
+            shapeFromHeader();
             flush();
         } else if (id == 21) firstPicture(); // PLAYBACK_RESTART: the first picture is on screen (and again after each seek)
     }
@@ -647,7 +647,8 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         try { work.execute(() -> { MPVLib x = m; synchronized (lock) { if (x == null || g != gen) return; } try { x.setPropertyString("hr-seek", "default"); } catch (Throwable ignored) { } }); }
         catch (Exception ignored) { } // closed
     }
-    /** 1.19.2 TVs: the picture surface takes the film's shape from the file's header as soon as the file is open, before
+    /** 1.19.2: reads the header facts of the chosen video track once the file is open (Dolby Vision profile on every
+        device; on TVs also the shape). TVs: the picture surface takes the film's shape from the file's header as soon as the file is open, before
         the first picture is decoded. It used to keep the screen's (or the last film's) shape until the decoder reported
         the size, so a wide film's first picture showed stretched for a moment, then jumped into shape. */
     void shapeFromHeader() {
@@ -659,6 +660,12 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                 for (int i = 0; i < t.length(); i++) {
                     JSONObject v = t.getJSONObject(i);
                     if (!"video".equals(v.optString("type")) || !v.optBoolean("selected") || v.optBoolean("albumart")) continue;
+                    // 1.19.2: Dolby Vision profile 5 has no HDR10 picture underneath; mpv here cannot rebuild its colors
+                    // (that needs the gpu-next output), so it shows green/purple. The page hears "dvp" and can pick
+                    // another copy of the film. Profiles 7/8 carry an HDR10/SDR picture and play fine.
+                    int dvp = v.optInt("dolby-vision-profile", -1);
+                    if (dvp >= 0) { synchronized (lock) { if (g != gen) return; } news("dvp", dvp); note("Dolby Vision profile " + dvp); flush(); }
+                    if (!tv) return;
                     double w = v.optDouble("demux-w", 0), ht = v.optDouble("demux-h", 0), par = v.optDouble("demux-par", 1);
                     if (!(w > 0 && ht > 0)) return;
                     if (!(par > 0.2 && par < 5)) par = 1;

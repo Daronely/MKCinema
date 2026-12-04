@@ -15,7 +15,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +31,12 @@ jobs:
           exit 1
       - name: Journeys on the live app
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tools/journey-check.mjs https://app.mkcinema.app --out="$RUNNER_TEMP/journeys" --json="$RUNNER_TEMP/journeys/results.json"
+      # every feature one by one: every command, every setting, every player button and tab, every button on title pages
+      # and the other pages (tools/journey-features.mjs); runs even when the main journeys failed
+      - name: Every feature on the live app
+        if: always()
+        timeout-minutes: 100
+        run: JC_PART=all NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tools/journey-check.mjs https://app.mkcinema.app --journeys=features --out="$RUNNER_TEMP/journeys/features" --json="$RUNNER_TEMP/journeys/features/results.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -38,5 +44,7 @@ jobs:
           path: |
             ${{ runner.temp }}/journeys/frames/*.jpg
             ${{ runner.temp }}/journeys/results.json
+            ${{ runner.temp }}/journeys/features/frames/*.jpg
+            ${{ runner.temp }}/journeys/features/results.json
           retention-days: 14
           if-no-files-found: ignore

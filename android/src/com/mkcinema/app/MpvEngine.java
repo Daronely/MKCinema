@@ -158,7 +158,19 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         android.graphics.Rect r = holder.getSurfaceFrame();
         if (r.width() > 0) m.setPropertyString("android-surface-size", r.width() + "x" + r.height());
         m.setOptionString("force-window", "yes");
-        m.setPropertyString("vo", embed ? "mediacodec_embed" : "gpu");
+        m.setPropertyString("vo", vo());
+    }
+    /** 1.19.3: while a picture subtitle (Blu-ray PGS, DVD, DVB) is on, mpv draws the film on TVs too, so the subtitle shows
+        (see UnderPlayer.picSubs); otherwise the TV's decoder draws straight onto the screen */
+    boolean picSubs;
+    String vo() { return embed && !picSubs ? "mediacodec_embed" : "gpu"; }
+    void subMode() {
+        if (!embed || m == null) return;
+        String c = null; try { c = m.getPropertyString("current-tracks/sub/codec"); } catch (Throwable ignored) { }
+        boolean pic = c != null && UnderPlayer.PIC_SUB.matcher(c).find();
+        if (pic == picSubs) return;
+        picSubs = pic; android.util.Log.i("MKCPlayer", pic ? "picture subtitles: mpv draws the film" : "picture subtitles off: the TV's decoder draws the film");
+        try { m.setOptionString("gpu-context", "android"); m.setOptionString("opengl-es", "yes"); m.setPropertyString("vo", vo()); } catch (Throwable ignored) { }
     }
     public void surface(SurfaceHolder holder) {
         if (m == null) return;
@@ -228,7 +240,6 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
                 String c = codecName(codec, t.optString("codec-profile", ""));
                 if (t.optBoolean("forced")) label += "  ·  Forced";
                 if (!c.isEmpty()) label += "  ·  " + c;
-                if (wantSubs && embed && picture(codec)) label += " (needs ExoPlayer engine on TVs)";
                 out.add(new Track(String.valueOf(t.getInt("id")), label, t.optBoolean("selected")));
             }
         } catch (Exception ignored) { }
@@ -236,12 +247,12 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
     }
     public boolean select(boolean wantSubs, String id) {
         if (m == null) return false;
-        try { Integer.parseInt(id); m.setPropertyString(wantSubs ? "sid" : "aid", id); android.util.Log.i("MKCPlayer", (wantSubs ? "sid " : "aid ") + id + " now " + m.getPropertyString(wantSubs ? "sid" : "aid") + " at " + pos); if (wantSubs && embed) h.post(() -> l.text("", null, 0)); return true; }
+        try { Integer.parseInt(id); m.setPropertyString(wantSubs ? "sid" : "aid", id); if (wantSubs) subMode(); android.util.Log.i("MKCPlayer", (wantSubs ? "sid " : "aid ") + id + " now " + m.getPropertyString(wantSubs ? "sid" : "aid") + " at " + pos); if (wantSubs && embed) h.post(() -> l.text("", null, 0)); return true; }
         catch (Exception e) { return false; }
     }
-    public void subsOff() { if (m != null) m.setPropertyString("sid", "no"); l.text("", null, 0); }
+    public void subsOff() { if (m != null) { m.setPropertyString("sid", "no"); subMode(); } l.text("", null, 0); }
     /** subtitles that arrive after the film started are added live, no reopening */
-    public void addSubs(File f) { if (m != null && f != null) m.command(new String[] { "sub-add", f.getAbsolutePath(), "select", "Downloaded" }); }
+    public void addSubs(File f) { if (m != null && f != null) { m.command(new String[] { "sub-add", f.getAbsolutePath(), "select", "Downloaded" }); subMode(); } }
     public void release() {
         dead = true; h.removeCallbacksAndMessages(null);
         PlayTrace.step("release");

@@ -40,7 +40,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     final boolean tv; static volatile boolean testTv;
     UnderPlayer(MainActivity a) { this.a = a; this.tv = a.tv || testTv; }
 
-    /** 1.19.2: picture subtitles on TVs. Blu-ray (PGS), DVD and DVB subtitles are pictures, not words, so the page can't draw
+    /** 1.19.3: picture subtitles on TVs. Blu-ray (PGS), DVD and DVB subtitles are pictures, not words, so the page can't draw
         them from "stext", and the TV's decoder (mediacodec_embed) leaves nothing for mpv to draw them on: a remux's
         subtitles were listed, picked, and never showed. While one is on, mpv draws the film itself (its GPU output, the
         decoder still in hardware through AImageReader) and puts the subtitle on top, like on phones. Any other choice
@@ -59,21 +59,35 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         output(x);
     }
     /** the decoder's output follows the picture output: mediacodec (straight onto the screen) only with mediacodec_embed,
-        mediacodec-copy with gpu, as on phones. vo=gpu with hwdec=mediacodec froze mpv on the emulator. The picture
-        output goes to null in between, so neither pair is ever half switched. */
+        mediacodec-copy with gpu, as on phones. The switch never happens under a running decoder: changing vo or hwdec
+        while the film decodes makes mpv restart the decoder two or three times in a row, and stopping a decoder that
+        has only just started is where mpv stopped answering (emulator test, 5 of 5). So the picture is switched off
+        first (vid=no: the decoder ends from its steady state, the sound plays on), then the outputs change with no
+        decoder alive, the surface view comes back with a fresh surface (the TV's decoder drew on the old one), and
+        only then the picture is switched on again: one fresh decoder for the new output. */
     String hwdec() { return tv && !picSubs ? "mediacodec" : "mediacodec-copy"; }
+    volatile String vidBack;
     void output(MPVLib x) {
         try {
-            note("output: vo null"); x.setPropertyString("vo", "null");
-            note("output: hwdec " + hwdec()); x.setPropertyString("hwdec", hwdec());
+            String vid = x.getPropertyString("vid"); if (vid == null || vid.isEmpty() || "no".equals(vid)) vid = "auto";
+            note("output: picture off (vid " + vid + ")"); x.setPropertyString("vid", "no");
+            x.setPropertyString("vo", "null"); x.setPropertyString("hwdec", hwdec());
+            note("output: hwdec " + hwdec());
+            if (!hasSurface || sv == null || !shown) { x.setPropertyString("vid", vid); return; } // nothing on screen: surfaceCreated sets vo() later
+            vidBack = vid;
         } catch (Throwable e) { note("picture output switch failed: " + e.getMessage()); return; }
-        // the TV's decoder has drawn on this surface, so the new picture output gets a fresh one: the surface view goes
-        // away for a frame and comes back, and surfaceCreated hands mpv the new surface with vo() (as after Home)
         h.post(() -> {
-            if (sv == null || !shown) return;
+            if (sv == null || !shown) { pictureBack(); return; }
             note("output: new surface"); sv.setVisibility(View.GONE);
             h.postDelayed(() -> { if (sv != null && shown) { sv.setVisibility(View.VISIBLE); fit(); } }, 32);
+            h.postDelayed(this::pictureBack, 1500); // the surface did not come back: the film still gets its picture track
         });
+    }
+    /** the picture track comes back on, once, after the new picture output is up */
+    void pictureBack() {
+        final String v = vidBack; if (v == null) return; vidBack = null;
+        try { work.execute(() -> { MPVLib x = m; if (x == null) return; try { x.setPropertyString("vid", v); note("output: picture on, vo " + prop("current-vo") + " hwdec " + hwdec()); } catch (Throwable e) { note("picture did not come back: " + e.getMessage()); } }); }
+        catch (Exception ignored) { } // closed
     }
 
     static final String[] WATCHED = { "time-pos", "duration", "pause", "paused-for-cache", "seeking", "eof-reached", "idle-active",
@@ -149,7 +163,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                 long end = android.os.SystemClock.uptimeMillis() + 2500;
                 synchronized (surf) { while (want && !hasSurface) { long left = end - android.os.SystemClock.uptimeMillis(); if (left <= 0) break; surf.wait(left); } }
                 synchronized (lock) { if (g != gen) return; } // a newer film was asked for meanwhile
-                if (picSubs) { picSubs = false; output(x); } // 1.19.2: each film starts on the TV's decoder
+                if (picSubs) { picSubs = false; output(x); } // 1.19.3: each film starts on the TV's decoder
                 note("open gen " + g + " surface " + hasSurface + " shown " + shown + " after " + (android.os.SystemClock.uptimeMillis() - openedAt) + " ms");
                 issued = g;
             }
@@ -160,7 +174,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             }
             if (open) { try { put("pause", parse("pause", x.getPropertyString("pause"))); } catch (Exception ignored) { } } // the page hears "playing" even when pause never changes
             if ("aid".equals(c) || "sid".equals(c)) android.util.Log.i("MKCPlayer", "under: " + c + " " + arg + " now " + x.getPropertyString(c));
-            if ("sid".equals(c) || "subadd".equals(c) || "subremove".equals(c)) subMode(x); // 1.19.2
+            if ("sid".equals(c) || "subadd".equals(c) || "subremove".equals(c)) subMode(x); // 1.19.3
             if (last != null) throw last;
         } catch (Throwable e) {
             String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -437,7 +451,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             } catch (Throwable e) { android.util.Log.e(T, "under-test: FAIL " + e); }
         }).start();
     }
-    /** 1.19.2 TV mode on the emulator (the test build's underTestTv): the decoder draws straight onto the surface like
+    /** 1.19.3 TV mode on the emulator (the test build's underTestTv): the decoder draws straight onto the surface like
         on a TV. Plays the TV test film (a text subtitle and a Blu-ray picture subtitle), turns the picture subtitle on
         (mpv must take over drawing, the film must keep going; tools/android/player-test.sh checks the subtitle's magenta
         box is on screen), then the text subtitle (the TV's decoder must draw again). */
@@ -536,9 +550,9 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             x.attachSurface(hd.getSurface());
             android.graphics.Rect r = hd.getSurfaceFrame(); if (r.width() > 0) x.setPropertyString("android-surface-size", r.width() + "x" + r.height());
             x.setOptionString("force-window", "yes"); x.setPropertyString("vo", vo());
-            if (picSubs || tv) note("output: surface up, vo " + vo() + " hwdec " + prop("hwdec"));
         } catch (Throwable ignored) { }
-        hasSurface = true; // 1.19.1: only now, so a film opening meanwhile waits until the picture can really go somewhere
+        hasSurface = true;
+        pictureBack(); // 1.19.1: only now, so a film opening meanwhile waits until the picture can really go somewhere
         wake();
     }
     @Override public void surfaceChanged(SurfaceHolder hd, int f, int w, int ht) { MPVLib x = m; if (x != null && w > 0) try { x.setPropertyString("android-surface-size", w + "x" + ht); } catch (Throwable ignored) { } }
@@ -560,7 +574,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         final MPVLib y = x; // after anything still queued for it
         PlayTrace.step("release");
         // 1.19.1: no detachSurface first (see surfaceDestroyed): destroy() stops mpv, then frees the surface handle
-        try { work.execute(() -> { try { y.removeObserver(this); y.removeLogObserver(this); y.setPropertyString("vo", "null"); } catch (Throwable ignored) { } try { y.destroy(); } catch (Throwable ignored) { } }); work.shutdown(); }
+        try { work.execute(() -> { try { y.removeObserver(this); y.removeLogObserver(this); y.setPropertyString("vid", "no"); y.setPropertyString("vo", "null"); } catch (Throwable ignored) { } try { y.destroy(); } catch (Throwable ignored) { } }); work.shutdown(); }
         catch (Exception e) { try { y.removeObserver(this); y.destroy(); } catch (Throwable ignored) { } }
     }
     /** 1.19.1: memory is running low (MainActivity.onTrimMemory): the read-ahead shrinks to 96 MB (48 MB when critical)
@@ -665,7 +679,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         try { work.execute(() -> { MPVLib x = m; synchronized (lock) { if (x == null || g != gen) return; } try { x.setPropertyString("hr-seek", "default"); } catch (Throwable ignored) { } }); }
         catch (Exception ignored) { } // closed
     }
-    /** 1.19.2: reads the header facts of the chosen video track once the file is open (Dolby Vision profile on every
+    /** 1.19.3 (shape: 1.19.2): reads the header facts of the chosen video track once the file is open (Dolby Vision profile on every
         device; on TVs also the shape). TVs: the picture surface takes the film's shape from the file's header as soon as the file is open, before
         the first picture is decoded. It used to keep the screen's (or the last film's) shape until the decoder reported
         the size, so a wide film's first picture showed stretched for a moment, then jumped into shape. */
@@ -678,7 +692,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                 for (int i = 0; i < t.length(); i++) {
                     JSONObject v = t.getJSONObject(i);
                     if (!"video".equals(v.optString("type")) || !v.optBoolean("selected") || v.optBoolean("albumart")) continue;
-                    // 1.19.2: Dolby Vision profile 5 has no HDR10 picture underneath; mpv here cannot rebuild its colors
+                    // 1.19.3: Dolby Vision profile 5 has no HDR10 picture underneath; mpv here cannot rebuild its colors
                     // (that needs the gpu-next output), so it shows green/purple. The page hears "dvp" and can pick
                     // another copy of the film. Profiles 7/8 carry an HDR10/SDR picture and play fine.
                     int dvp = v.optInt("dolby-vision-profile", -1);

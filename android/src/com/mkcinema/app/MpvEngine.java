@@ -158,21 +158,7 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         android.graphics.Rect r = holder.getSurfaceFrame();
         if (r.width() > 0) m.setPropertyString("android-surface-size", r.width() + "x" + r.height());
         m.setOptionString("force-window", "yes");
-        m.setPropertyString("vo", vo());
-    }
-    /** 1.19.2: while a picture subtitle (Blu-ray PGS, DVD, DVB) is on, mpv draws the film on TVs too, so the subtitle shows
-        (see UnderPlayer.picSubs); otherwise the TV's decoder draws straight onto the screen */
-    boolean picSubs;
-    String vo() { return embed && !picSubs ? "mediacodec_embed" : "gpu"; }
-    void subMode() {
-        if (!embed || m == null) return;
-        String c = null; try { c = m.getPropertyString("current-tracks/sub/codec"); } catch (Throwable ignored) { }
-        boolean pic = c != null && UnderPlayer.PIC_SUB.matcher(c).find();
-        if (pic == picSubs) return;
-        picSubs = pic; android.util.Log.i("MKCPlayer", pic ? "picture subtitles: mpv draws the film" : "picture subtitles off: the TV's decoder draws the film");
-        // vo=gpu needs hwdec=mediacodec-copy (see UnderPlayer.output); the picture output goes to null in between
-        try { m.setOptionString("gpu-context", "android"); m.setOptionString("opengl-es", "yes"); m.setPropertyString("vo", "null");
-              m.setPropertyString("hwdec", picSubs ? "mediacodec-copy" : "mediacodec"); m.setPropertyString("vo", vo()); } catch (Throwable ignored) { }
+        m.setPropertyString("vo", embed ? "mediacodec_embed" : "gpu");
     }
     public void surface(SurfaceHolder holder) {
         if (m == null) return;
@@ -242,6 +228,7 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
                 String c = codecName(codec, t.optString("codec-profile", ""));
                 if (t.optBoolean("forced")) label += "  ·  Forced";
                 if (!c.isEmpty()) label += "  ·  " + c;
+                if (wantSubs && embed && picture(codec)) label += " (needs ExoPlayer engine on TVs)";
                 out.add(new Track(String.valueOf(t.getInt("id")), label, t.optBoolean("selected")));
             }
         } catch (Exception ignored) { }
@@ -249,12 +236,12 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
     }
     public boolean select(boolean wantSubs, String id) {
         if (m == null) return false;
-        try { Integer.parseInt(id); m.setPropertyString(wantSubs ? "sid" : "aid", id); if (wantSubs) subMode(); android.util.Log.i("MKCPlayer", (wantSubs ? "sid " : "aid ") + id + " now " + m.getPropertyString(wantSubs ? "sid" : "aid") + " at " + pos); if (wantSubs && embed) h.post(() -> l.text("", null, 0)); return true; }
+        try { Integer.parseInt(id); m.setPropertyString(wantSubs ? "sid" : "aid", id); android.util.Log.i("MKCPlayer", (wantSubs ? "sid " : "aid ") + id + " now " + m.getPropertyString(wantSubs ? "sid" : "aid") + " at " + pos); if (wantSubs && embed) h.post(() -> l.text("", null, 0)); return true; }
         catch (Exception e) { return false; }
     }
-    public void subsOff() { if (m != null) { m.setPropertyString("sid", "no"); subMode(); } l.text("", null, 0); }
+    public void subsOff() { if (m != null) m.setPropertyString("sid", "no"); l.text("", null, 0); }
     /** subtitles that arrive after the film started are added live, no reopening */
-    public void addSubs(File f) { if (m != null && f != null) { m.command(new String[] { "sub-add", f.getAbsolutePath(), "select", "Downloaded" }); subMode(); } }
+    public void addSubs(File f) { if (m != null && f != null) m.command(new String[] { "sub-add", f.getAbsolutePath(), "select", "Downloaded" }); }
     public void release() {
         dead = true; h.removeCallbacksAndMessages(null);
         PlayTrace.step("release");
@@ -275,6 +262,10 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
             long t0 = android.os.SystemClock.uptimeMillis();
             // 1.19.1: the picture output lets go of the surface first (the screen may take it away 1.5 s after Back),
             // then mpv stops and frees the surface handle itself; no detachSurface (see release)
+            // 1.19.3: the picture track goes off first, so the decoder ends from its steady state. vo=null alone made
+            // mpv start a new decoder for the null output, and destroy() right after that sometimes never came back
+            // (the emulator test: "mpv closed in" missing 3 runs of 11), which leaves a thread holding a decoder
+            try { x.setPropertyString("vid", "no"); } catch (Throwable ignored) { }
             try { x.setPropertyString("vo", "null"); } catch (Throwable ignored) { }
             try { x.destroy(); } catch (Throwable ignored) { }
             android.util.Log.i("MKCPlayer", "mpv closed in " + (android.os.SystemClock.uptimeMillis() - t0) + " ms");

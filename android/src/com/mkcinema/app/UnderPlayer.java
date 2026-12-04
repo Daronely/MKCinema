@@ -65,7 +65,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             }
             // 1.17.19: what the HDMI connection says it takes (Sound to a receiver)
             case "audiocaps": return AudioOut.caps(a.getApplicationContext()).toString();
-            case "show": { final boolean on = !"0".equals(arg); want = on; PlayTrace.step(on ? "show1" : "show0"); a.runOnUiThread(() -> show(on)); return ""; }
+            case "show": { final boolean on = !"0".equals(arg); want = on; if (!on) wake(); PlayTrace.step(on ? "show1" : "show0"); a.runOnUiThread(() -> show(on)); return ""; }
             case "get": {
                 // 1.17.8: answered from the news already gathered, so the page never waits on the player
                 for (String w : WATCHED) if (w.equals(arg)) { String k = KEYS.containsKey(w) ? KEYS.get(w) : w; synchronized (lock) { Object v = vals.get(k); return v == null || v == JSONObject.NULL ? "" : v instanceof Boolean ? ((Boolean) v ? "yes" : "no") : String.valueOf(v); } }
@@ -85,7 +85,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         if (client() == null) throw new IllegalStateException(initErr == null ? "no player" : initErr);
         final boolean open = "open".equals(c);
         int g0 = 0;
-        if (open) synchronized (lock) { g0 = ++gen; vals.clear(); dirty.clear(); extra.clear(); dbg.setLength(0); }
+        if (open) synchronized (lock) { g0 = ++gen; vals.clear(); dirty.clear(); extra.clear(); dbg.setLength(0); openedAt = android.os.SystemClock.uptimeMillis(); loadedMs = -1; earlyA = -1; }
         if (open) { String ra = readAhead(); ops.add(0, set("demuxer-max-bytes", ra)); ops.add(1, set("demuxer-max-back-bytes", trimMb == 0 ? "32MiB" : "8MiB")); }
         final int g = g0; final String cc = c, aa = arg;
         // 1.17.8: the page's call returns at once and mpv does the work on its own thread, in order. A JavaScript bridge
@@ -97,14 +97,22 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     /** 1.19.1: the commands kept in PlayTrace's note (what the person did, not every volume step) */
     static final Set<String> TRACED = new HashSet<>(java.util.Arrays.asList("open", "stop", "seek", "aid", "sid", "secondary-sid", "aofix", "spdif",
         "sound", "aeq", "upscale", "motion", "tonemap", "subadd", "speed", "picture", "deband"));
+    /** 1.19.2 start timing: when the page asked for the film, which film's loadfile went out, when it loaded, which
+        film's first picture was already counted */
+    volatile long openedAt, loadedMs = -1; volatile int issued = -1, picGen = -1;
+    final Object surf = new Object();
+    void wake() { synchronized (surf) { surf.notifyAll(); } }
     final java.util.concurrent.ExecutorService work = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "mkc-under"); t.setDaemon(true); return t; });
     void run(String c, String arg, List<Op> ops, boolean open, int g) {
         MPVLib x = client(); if (x == null) { if (open) { news("end", "error"); news("err", initErr == null ? "no player" : initErr); } return; }
         try {
             if (open) {
-                for (int i = 0; i < 50 && want && !hasSurface; i++) Thread.sleep(50); // the picture surface comes up a moment after "show"
+                // the picture surface comes up a moment after "show"; 1.19.2: woken the moment it is there (was checked every 50 ms)
+                long end = android.os.SystemClock.uptimeMillis() + 2500;
+                synchronized (surf) { while (want && !hasSurface) { long left = end - android.os.SystemClock.uptimeMillis(); if (left <= 0) break; surf.wait(left); } }
                 synchronized (lock) { if (g != gen) return; } // a newer film was asked for meanwhile
-                note("open gen " + g + " surface " + hasSurface + " shown " + shown);
+                note("open gen " + g + " surface " + hasSurface + " shown " + shown + " after " + (android.os.SystemClock.uptimeMillis() - openedAt) + " ms");
+                issued = g;
             }
             Exception last = null;
             for (Op o : ops) {
@@ -121,7 +129,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         }
     }
 
-    volatile double ovA = -1, zoomK = 1; volatile boolean fillOn;
+    volatile double ovA = -1, zoomK = 1, earlyA = -1; volatile boolean fillOn;
     /** "-1"/"no" = the film's own shape; "2.35" or "16:9" = a forced shape */
     static double ratio(String a) {
         try { int i = a.indexOf(':'); double r = i > 0 ? Double.parseDouble(a.substring(0, i)) / Double.parseDouble(a.substring(i + 1)) : Double.parseDouble(a); return r > 0.2 && r < 10 ? r : -1; }
@@ -134,6 +142,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         int sw = a.root.getWidth(), shh = a.root.getHeight();
         double A = ovA > 0 ? ovA : num("dar");
         if (!(A > 0)) { double w = num("w"), ht = num("h"); A = w > 0 && ht > 0 ? w / ht : 0; }
+        if (!(A > 0)) A = earlyA; // 1.19.2: the shape from the file's header, before the first picture is decoded
         FrameLayout.LayoutParams lp;
         if (sw <= 0 || shh <= 0 || !(A > 0)) lp = new FrameLayout.LayoutParams(-1, -1);
         else {
@@ -270,7 +279,15 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                         if (!HKEY.matcher(k).matches() || v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0 || v.indexOf('\0') >= 0 || v.length() > 2000 || n >= 16) continue; n++;
                         if ("user-agent".equalsIgnoreCase(k)) ua = v; else if ("referer".equalsIgnoreCase(k)) ref = v; else hf.add(run("change-list", "http-header-fields", "append", k + ": " + v)); } }
                 ops.add(set("user-agent", ua)); ops.add(set("referrer", ref)); ops.addAll(hf);
-                ops.add(set("start", num(String.valueOf(r.optDouble("start", 0)), 0, 1e7)));
+                // 1.19.2: a film from the beginning has no start at all. "start 0" made mpv seek to 0 right after opening,
+                // which for an MKV is two more requests to the link (its index, then back): 0.43 s on a 400 ms link.
+                double st = r.optDouble("start", 0);
+                ops.add(set("start", st > 0 ? num(String.valueOf(st), 0, 1e7) : "none"));
+                // 1.19.2: a film that resumes starts on the picture just before the saved second (one keyframe gap earlier
+                // at most, usually 1 to 5 s) instead of reading and decoding everything up to that exact second first. The first picture of
+                // a resume came 1.3 s sooner on a 400 ms link (bench in the pull request). Exact again after the first
+                // picture (see firstPicture); the page's own seeks always ask for exact. "exact": true keeps the old way.
+                ops.add(set("hr-seek", st > 0 && !r.optBoolean("exact", false) ? "no" : "default"));
                 ops.add(set("alang", langs(r.optString("alang")))); String sl = langs(r.optString("slang"));
                 ops.add(set("slang", sl)); ops.add(set("force-media-title", clean(r.optString("title"), 300)));
                 if (r.has("spdif")) ops.add(set("audio-spdif", AudioOut.clean(r.optString("spdif"))));
@@ -436,7 +453,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     void below() { if (sv != null && a.root.indexOfChild(sv) != 0) { android.view.ViewGroup.LayoutParams lp = sv.getLayoutParams(); a.root.removeView(sv); a.root.addView(sv, 0, lp != null ? lp : new FrameLayout.LayoutParams(-1, -1)); } }
 
     @Override public void surfaceCreated(SurfaceHolder hd) {
-        MPVLib x = m; if (x == null) { hasSurface = true; return; }
+        MPVLib x = m; if (x == null) { hasSurface = true; wake(); return; }
         PlayTrace.step("surf+");
         try {
             x.attachSurface(hd.getSurface());
@@ -444,6 +461,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             x.setOptionString("force-window", "yes"); x.setPropertyString("vo", a.tv ? "mediacodec_embed" : "gpu");
         } catch (Throwable ignored) { }
         hasSurface = true; // 1.19.1: only now, so a film opening meanwhile waits until the picture can really go somewhere
+        wake();
     }
     @Override public void surfaceChanged(SurfaceHolder hd, int f, int w, int ht) { MPVLib x = m; if (x != null && w > 0) try { x.setPropertyString("android-surface-size", w + "x" + ht); } catch (Throwable ignored) { } }
     /** 1.19.1: the picture output lets go of the surface, but mpv keeps its handle to it (no detachSurface). Detaching
@@ -552,8 +570,46 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     @Override public void eventProperty(String p, boolean v) { put(p, v); }
     @Override public void eventProperty(String p, String v) { put(p, parse(p, v)); }
     @Override public void event(int id) {
-        if (id == 8) { PlayTrace.step("loaded"); news("loaded", true); note("file loaded, size " + str("w") + "x" + str("h") + " hwdec " + str("hwdec") + " tracks " + tracks().length()); } // FILE_LOADED
+        if (id == 8) { // FILE_LOADED
+            PlayTrace.step("loaded"); news("loaded", true); if (issued == gen) loadedMs = android.os.SystemClock.uptimeMillis() - openedAt;
+            note("file loaded " + loadedMs + " ms after open, size " + str("w") + "x" + str("h") + " hwdec " + str("hwdec") + " tracks " + tracks().length());
+            if (a.tv) shapeFromHeader();
+            flush();
+        } else if (id == 21) firstPicture(); // PLAYBACK_RESTART: the first picture is on screen (and again after each seek)
     }
+    /** 1.19.2: the page hears about the first picture at once (it used to wait for the next of the 8-a-second news), the
+        play log gets "first picture N ms after open", and seeks are exact again after a resume (see translate "open") */
+    void firstPicture() {
+        final int g; synchronized (lock) { g = gen; if (issued != g || picGen == g || loadedMs < 0) return; picGen = g; }
+        long ms = android.os.SystemClock.uptimeMillis() - openedAt;
+        PlayTrace.step("pic"); news("pic", ms); note("first picture " + ms + " ms after open (file loaded at " + loadedMs + " ms)");
+        flush();
+        try { work.execute(() -> { MPVLib x = m; synchronized (lock) { if (x == null || g != gen) return; } try { x.setPropertyString("hr-seek", "default"); } catch (Throwable ignored) { } }); }
+        catch (Exception ignored) { } // closed
+    }
+    /** 1.19.2 TVs: the picture surface takes the film's shape from the file's header as soon as the file is open, before
+        the first picture is decoded. It used to keep the screen's (or the last film's) shape until the decoder reported
+        the size, so a wide film's first picture showed stretched for a moment, then jumped into shape. */
+    void shapeFromHeader() {
+        final int g = gen;
+        try { work.execute(() -> {
+            MPVLib x = m; if (x == null) return;
+            try {
+                JSONArray t = new JSONArray(x.getPropertyString("track-list"));
+                for (int i = 0; i < t.length(); i++) {
+                    JSONObject v = t.getJSONObject(i);
+                    if (!"video".equals(v.optString("type")) || !v.optBoolean("selected") || v.optBoolean("albumart")) continue;
+                    double w = v.optDouble("demux-w", 0), ht = v.optDouble("demux-h", 0), par = v.optDouble("demux-par", 1);
+                    if (!(w > 0 && ht > 0)) return;
+                    if (!(par > 0.2 && par < 5)) par = 1;
+                    synchronized (lock) { if (g != gen) return; }
+                    earlyA = w * par / ht; h.post(this::fit); return;
+                }
+            } catch (Throwable ignored) { }
+        }); } catch (Exception ignored) { } // closed
+    }
+    /** hands the gathered news to the page now instead of at the next tick */
+    void flush() { h.removeCallbacks(pump); h.post(pump); }
     @Override public void eventEndFile(int reason, int error) {
         // reason 0: the end of the film; 4: an error
         note("end-file reason " + reason + " error " + error + " t=" + num("t"));

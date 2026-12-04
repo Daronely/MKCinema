@@ -20,6 +20,11 @@ All notable changes to MKCinema. The web app version and the native app versions
 - Player settings keep their place when you pick an option.
 - MKCinema player: when a film's sound doesn't start, it switches to stereo and tries again, and remembers what worked for that audio format.
 
+## Android app 1.19.2 (faster start)
+
+- MKCinema player on phones and TVs: MKV films from the beginning start sooner, and resumed films show their first picture about a second sooner, starting on the picture just before where you stopped.
+- MKCinema player on TVs: a wide film takes its shape before its first picture, so it no longer shows stretched for a moment.
+
 ## Android app 1.19.1 (steadier player)
 
 - MKCinema player on TVs: opening, closing and switching films is steadier, and the film's read-ahead shrinks when the TV runs low on memory, so smaller TV boxes keep playing.

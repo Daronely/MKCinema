@@ -337,8 +337,10 @@
     // inside a mix the next one is another series, so the show's own "next episode" stays out of the way
     nextVideo = function (meta, v) { if (Mix.on(meta, v) && !(window.MkShuffle && MkShuffle.on(meta))) return null; return nv.apply(this, arguments); };
   }
-  // Library code may load after Home (split start): hook the list bar once it is in
-  const mixHookQ = () => { if (!(window.MkQueue && MkQueue.html) || mixHookQ.done) return; mixHookQ.done = 1;
+  // the Library code (window.MkQueue) can arrive after Home in a lazy file: hook it as soon as it is there
+  const hookMix = () => {
+    if (!window.MkQueue || !MkQueue.html || MkQueue._mkMix) return;
+    MkQueue._mkMix = true;
     const qh = MkQueue.html.bind(MkQueue);
     MkQueue.html = function (tab) {
       const h = qh(tab);
@@ -347,5 +349,5 @@
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-mkmix]'); if (!b) return; try { Mix.start(Library.st.tab); } catch (x) { /* list closed */ } });
     video.addEventListener('ended', () => setTimeout(() => Mix.ended(), 300));
   };
-  mixHookQ(); if (!mixHookQ.done) window.addEventListener('mkc:lazy', mixHookQ);
+  if (window.MkQueue) hookMix(); else addEventListener('mkc:lazy', hookMix, { once: true });
 })();

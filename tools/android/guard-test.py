@@ -5,6 +5,7 @@
      - a request to a listed domain gets the filter's empty answer (204); a kept one goes out
      - a window MKCinema's page opens itself still opens (here: status.html, which loads in the app)
      - a window or a move started inside a frame from another site is stopped, and the page stays
+   The other site's frame is a YouTube player (the privacy page's rules allow only player frames).
    python3 guard-test.py <devtools port>     exit 0 = all passed, 2 = the page could not load (no network)"""
 import json, sys, time, urllib.request, websocket
 
@@ -41,12 +42,12 @@ kept = js("fetch('https://api.themoviedb.org/3/configuration').then(r=>r.status,
 check(kept != 204, 'kept domain goes out', kept)
 
 # a window from a frame of another site: stopped, the page stays
-js("new Promise(r=>{const f=document.createElement('iframe');f.src='https://example.com/';f.onload=()=>r(1);document.body.appendChild(f);setTimeout(()=>r(0),15000)})")
+js("new Promise(r=>{const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/jfKfPfyJRdk';f.onload=()=>r(1);document.body.appendChild(f);setTimeout(()=>r(0),15000)})")
 tree = call('Page.getFrameTree')
 kids = tree.get('frameTree', {}).get('childFrames', [])
-fid = next((k['frame']['id'] for k in kids if 'example.com' in k['frame'].get('url', '')), None)
+fid = next((k['frame']['id'] for k in kids if 'youtube-nocookie.com' in k['frame'].get('url', '')), None)
 if not fid:
-    print('SKIP no frame from example.com (no network?)', [k['frame'].get('url') for k in kids]); sys.exit(2)
+    print('SKIP no frame from youtube-nocookie.com (no network?)', [k['frame'].get('url') for k in kids]); sys.exit(2)
 ctx = call('Page.createIsolatedWorld', frameId=fid, worldName='mktest').get('executionContextId')
 before = stats().get('stopped', 0); here = url()
 js("window.open('https://mkcinema.pages.dev/status.html');1", ctx); time.sleep(3)

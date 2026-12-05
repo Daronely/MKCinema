@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
     static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.19.4";
+    static final String VER = "1.19.5";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -301,6 +301,9 @@ public class MainActivity extends Activity {
     void reloadWeb() {
         webDead = false;
         String u = lastUrl != null && "https".equals(Uri.parse(lastUrl).getScheme()) && HOST.equals(Uri.parse(lastUrl).getHost()) ? lastUrl : HOME;
+        // web 3.20.1: ?rebuilt=1 tells the page it was rebuilt, so it reopens the screen the person was on (its note,
+        // mkc:resumeAt, then counts for 30 minutes instead of 10). The page takes the flag out of the address at once.
+        if (u.equals(lastUrl)) { try { Uri p = Uri.parse(u); if (p.getQueryParameter("rebuilt") == null) u = p.buildUpon().appendQueryParameter("rebuilt", "1").build().toString(); } catch (Exception ignored) { } }
         web.loadUrl(u);
         if (tv) web.requestFocus();
     }
@@ -1379,8 +1382,26 @@ public class MainActivity extends Activity {
         super.onTrimMemory(level);
         if (level != TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_RUNNING_CRITICAL && level != TRIM_MEMORY_COMPLETE) return;
         android.util.Log.w("MKCPlayer", "memory running low (" + level + ")");
-        UnderPlayer u = under; if (u != null) u.trim(level);
+        UnderPlayer u = under; if (u != null) u.trim(level); else MpvEngine.trimTo(this, level); // 1.19.5: the next film opens smaller too
         if (web != null) { final int lv = level; runOnUiThread(() -> { try { web.evaluateJavascript("window.MkTrim&&MkTrim(" + lv + ")", null); } catch (Throwable ignored) { } }); }
+
+        pushCritical(level);
+    }
+
+    /** 1.19.5: WebView hears Android's "running critical" (15) only as a moderate warning, which frees none of its cache of
+        decoded pictures (in tests that cache was most of the page's memory on TV Home and only a critical warning emptied
+        it). On boxes with 2.5 GB or less, while the app is on screen, pass that warning on as critical, at most once a
+        minute. Pictures are decoded again when next drawn. Off on one device: SharedPreferences mk/memPushOff = true. */
+    private long lastPush;
+    private void pushCritical(int level) {
+        try {
+            if (level != TRIM_MEMORY_RUNNING_CRITICAL || !resumed) return;
+            if (getSharedPreferences("mk", MODE_PRIVATE).getBoolean("memPushOff", false)) return;
+            if (MpvEngine.ramTenths(this) > 25) return;
+            long now = android.os.SystemClock.elapsedRealtime(); if (now - lastPush < 60_000L) return; lastPush = now;
+            android.util.Log.w("MKCPlayer", "passing the low-memory warning on to the page as critical");
+            getApplication().onTrimMemory(TRIM_MEMORY_COMPLETE); // reaches the ComponentCallbacks WebView registered on the app
+        } catch (Throwable ignored) { }
     }
 
     @Override protected void onStop() {

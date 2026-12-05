@@ -30,7 +30,7 @@ import org.json.JSONObject;
     HDR go to the screen untouched, and the page draws the subtitle text it hears as "stext" (embed has no OSD). */
 final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, SurfaceHolder.Callback {
     final MainActivity a; final Handler h = new Handler(Looper.getMainLooper());
-    SurfaceView sv; MPVLib m; String initErr; boolean shown; volatile boolean hasSurface;
+    SurfaceView sv; volatile MPVLib m; String initErr; boolean shown; volatile boolean hasSurface;
     final Object lock = new Object();
     final Map<String, Object> vals = new HashMap<>(); final Set<String> dirty = new HashSet<>(); final Map<String, Object> extra = new HashMap<>();
     int gen; volatile boolean want; final StringBuilder dbg = new StringBuilder();
@@ -139,7 +139,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         final boolean open = "open".equals(c);
         int g0 = 0;
         if (open) synchronized (lock) { g0 = ++gen; vals.clear(); dirty.clear(); extra.clear(); dbg.setLength(0); openedAt = android.os.SystemClock.uptimeMillis(); loadedMs = -1; earlyA = -1; }
-        if (open) { String ra = readAhead(); ops.add(0, set("demuxer-max-bytes", ra)); ops.add(1, set("demuxer-max-back-bytes", trimMb == 0 ? "32MiB" : "8MiB")); }
+        if (open) { long t = MpvEngine.trimmedMb(); ops.add(0, set("demuxer-max-bytes", (t > 0 ? t : MpvEngine.readAheadMb(a)) + "MiB")); ops.add(1, set("demuxer-max-back-bytes", (t > 0 ? 8 : MpvEngine.backMb(a)) + "MiB")); }
         final int g = g0; final String cc = c, aa = arg;
         // 1.17.8: the page's call returns at once and mpv does the work on its own thread, in order. A JavaScript bridge
         // call blocks the whole page until it returns, and mpv can hold a command while it opens or buffers a film, so a
@@ -165,7 +165,9 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
                 synchronized (surf) { while (want && !hasSurface) { long left = end - android.os.SystemClock.uptimeMillis(); if (left <= 0) break; surf.wait(left); } }
                 synchronized (lock) { if (g != gen) return; } // a newer film was asked for meanwhile
                 if (picSubs) { picSubs = false; output(x, true); } // 1.19.3: each film starts on the TV's decoder
-                note("open gen " + g + " surface " + hasSurface + " shown " + shown + " after " + (android.os.SystemClock.uptimeMillis() - openedAt) + " ms");
+                note("open gen " + g + " surface " + hasSurface + " picture " + wid + " shown " + shown + " after " + (android.os.SystemClock.uptimeMillis() - openedAt) + " ms");
+                // 1.19.5: the film opens without a picture output (sound only) until the surface is up; the trace says so
+                if (!wid) PlayTrace.step("nowid");
                 issued = g;
             }
             Exception last = null;
@@ -503,11 +505,11 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             MPVLib x = MPVLib.create(a.getApplicationContext());
             String[][] o = { { "config", "no" }, { "load-scripts", "no" }, { "ytdl", "no" }, { "osc", "no" }, { "osd-level", "0" },
                 { "input-default-bindings", "no" }, { "terminal", "no" }, { "idle", "yes" }, { "keep-open", "no" },
-                { "vo", tv ? "mediacodec_embed" : "gpu" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
+                { "vo", "null" }, { "gpu-context", "android" }, { "opengl-es", "yes" }, { "hwdec", tv ? "mediacodec" : "mediacodec-copy" }, { "hwdec-codecs", "all" },
                 // 1.19.0: phones and tablets get stereo, like the web player: a surround track opened as surround on a tablet's
                 // speaker output could fail to start and the film played silent. TVs keep surround for receivers.
                 { "ao", "audiotrack,opensles" }, { "audio-channels", tv ? "auto-safe" : "stereo" }, { "force-window", "no" },
-                { "cache", "yes" }, { "demuxer-max-bytes", MpvEngine.readAheadMb(a) + "MiB" }, { "demuxer-max-back-bytes", "32MiB" }, { "demuxer-readahead-secs", "60" },
+                { "cache", "yes" }, { "demuxer-max-bytes", MpvEngine.readAheadMb(a) + "MiB" }, { "demuxer-max-back-bytes", MpvEngine.backMb(a) + "MiB" }, { "demuxer-readahead-secs", "60" },
                 { "cache-pause-wait", "2" }, { "network-timeout", "30" },
                 { "stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=8" },
                 { "sub-font-size", "46" }, { "sub-border-size", "2.6" }, { "sub-shadow-offset", "1" }, { "sub-ass-override", "scale" },
@@ -521,7 +523,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             try { x.addLogObserver(this); x.requestLogMessages("warn"); } catch (Throwable ignored) { } // 1.19.0: sound errors reach the page's log
             for (String w : WATCHED) x.observeProperty(w, 1);
             m = x;
-            if (hasSurface && sv != null) surfaceCreated(sv.getHolder()); // the picture surface came up before the player did
+            if (hasSurface && sv != null) { give(sv.getHolder()); pictureBack(); } // the picture surface came up before the player did
             android.util.Log.i("MKCPlayer", "under: mpv ready");
             h.post(pump);
         } catch (Throwable e) { initErr = "the player could not start (" + e.getClass().getSimpleName() + ")"; android.util.Log.w("MKCPlayer", "under: " + initErr); }
@@ -545,17 +547,35 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
     /** keeps the surface below the page (the page's WebView can be rebuilt after its renderer stopped) */
     void below() { if (sv != null && a.root.indexOfChild(sv) != 0) { android.view.ViewGroup.LayoutParams lp = sv.getLayoutParams(); a.root.removeView(sv); a.root.addView(sv, 0, lp != null ? lp : new FrameLayout.LayoutParams(-1, -1)); } }
 
+    /** 1.19.5: the picture output only ever runs with a live surface handed to mpv. mpv's TV output (mediacodec_embed)
+        asserts in its own "vo" thread that it was given a surface, and that assertion ends the whole app (a native
+        crash on a TV, thread "vo", SIGABRT). mpv used to start with that output chosen, before any surface: a film whose
+        picture surface was not up yet when it opened (the 2.5 s wait ran out on a busy box, the film was hidden again
+        while it opened, or the surface came up in the same moment mpv was made, see client) made mpv start the output
+        with no surface and the app closed. Now mpv starts with no picture output ("null"; the sound plays), and the
+        output is chosen here, only after the surface is handed over. surfaceCreated (UI thread) and client (the
+        page's thread) both come here; one lock keeps a surface going away from crossing a surface being handed over. */
+    final Object surfLock = new Object();
+    /** mpv holds the live surface and draws on it (false: no surface, or it went away) */
+    volatile boolean wid;
     @Override public void surfaceCreated(SurfaceHolder hd) {
-        MPVLib x = m; if (x == null) { hasSurface = true; wake(); return; }
-        PlayTrace.step("surf+");
-        try {
-            x.attachSurface(hd.getSurface());
-            android.graphics.Rect r = hd.getSurfaceFrame(); if (r.width() > 0) x.setPropertyString("android-surface-size", r.width() + "x" + r.height());
-            x.setOptionString("force-window", "yes"); x.setPropertyString("vo", vo());
-        } catch (Throwable ignored) { }
-        hasSurface = true;
+        hasSurface = true; // first: client() looks at it after it publishes m, so one of the two always hands the surface over
+        give(hd);
         pictureBack(); // 1.19.1: only now, so a film opening meanwhile waits until the picture can really go somewhere
         wake();
+    }
+    void give(SurfaceHolder hd) {
+        synchronized (surfLock) {
+            MPVLib x = m; if (x == null || !hasSurface || wid) return;
+            android.view.Surface s = hd.getSurface();
+            if (s == null || !s.isValid()) { PlayTrace.step("nowid"); note("picture surface not live yet"); return; }
+            PlayTrace.step("surf+");
+            try {
+                x.attachSurface(s); wid = true;
+                android.graphics.Rect r = hd.getSurfaceFrame(); if (r.width() > 0) x.setPropertyString("android-surface-size", r.width() + "x" + r.height());
+                x.setOptionString("force-window", "yes"); x.setPropertyString("vo", vo());
+            } catch (Throwable e) { note("picture surface not taken: " + e.getMessage()); }
+        }
     }
     @Override public void surfaceChanged(SurfaceHolder hd, int f, int w, int ht) { MPVLib x = m; if (x != null && w > 0) try { x.setPropertyString("android-surface-size", w + "x" + ht); } catch (Throwable ignored) { } }
     /** 1.19.1: the picture output lets go of the surface, but mpv keeps its handle to it (no detachSurface). Detaching
@@ -564,9 +584,13 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         Android then ends the app (a native crash). The handle is swapped for the new one the next time the surface
         comes up (one small handle per film, freed when mpv closes), and mpv frees the last one itself when it closes. */
     @Override public void surfaceDestroyed(SurfaceHolder hd) {
-        hasSurface = false; MPVLib x = m; if (x == null) return;
-        PlayTrace.step("surf-");
-        try { x.setPropertyString("vo", "null"); x.setOptionString("force-window", "no"); } catch (Throwable ignored) { }
+        synchronized (surfLock) {
+            hasSurface = false; MPVLib x = m; if (x == null) return;
+            boolean had = wid; wid = false;
+            if (!had) return; // mpv never drew on this one
+            PlayTrace.step("surf-");
+            try { x.setPropertyString("vo", "null"); x.setOptionString("force-window", "no"); } catch (Throwable ignored) { }
+        }
     }
 
     /** the app was closed: mpv goes too */
@@ -579,21 +603,15 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         try { work.execute(() -> { try { y.removeObserver(this); y.removeLogObserver(this); y.setPropertyString("vid", "no"); y.setPropertyString("vo", "null"); } catch (Throwable ignored) { } try { y.destroy(); } catch (Throwable ignored) { } }); work.shutdown(); }
         catch (Exception e) { try { y.removeObserver(this); y.destroy(); } catch (Throwable ignored) { } }
     }
-    /** 1.19.1: memory is running low (MainActivity.onTrimMemory): the read-ahead shrinks to 96 MB (48 MB when critical)
-        and stays smaller for the next films for 10 minutes. mpv lets go of what is over the new limit as the film plays. */
-    static volatile long trimmedAt; static volatile int trimMb;
+    /** 1.19.1: memory is running low (MainActivity.onTrimMemory): the read-ahead shrinks (see MpvEngine.trimTo, 1.19.5:
+        sized for the box) and stays smaller for the next films for 10 minutes. mpv lets go of what is over the new limit
+        as the film plays. */
     void trim(int level) {
-        final MPVLib x = m; final int mb = level >= 15 && level < 20 ? 48 : 96;
+        final MPVLib x = m; final long mb = MpvEngine.trimTo(a, level);
         PlayTrace.step(level >= 80 ? "trimbg" : level >= 15 ? "trimcrit" : "trimlow");
-        trimmedAt = android.os.SystemClock.uptimeMillis(); trimMb = trimMb == 0 ? mb : Math.min(trimMb, mb);
         if (x == null) return;
-        try { work.execute(() -> { try { x.setPropertyString("demuxer-max-bytes", mb + "MiB"); x.setPropertyString("demuxer-max-back-bytes", "8MiB"); note("memory low: read-ahead " + mb + " MB"); } catch (Throwable ignored) { } }); }
+        try { work.execute(() -> { if (m != x) return; try { x.setPropertyString("demuxer-max-bytes", mb + "MiB"); x.setPropertyString("demuxer-max-back-bytes", "8MiB"); note("memory low: read-ahead " + mb + " MB"); } catch (Throwable ignored) { } }); }
         catch (Exception ignored) { } // closed
-    }
-    /** the read-ahead for a new film: the usual amount, or the smaller one for 10 minutes after a memory warning */
-    String readAhead() {
-        if (trimMb > 0 && android.os.SystemClock.uptimeMillis() - trimmedAt < 600_000L) return trimMb + "MiB";
-        trimMb = 0; return MpvEngine.readAheadMb(a) + "MiB";
     }
 
     /** the app went to the background (not picture in picture): the film pauses, like a web video */

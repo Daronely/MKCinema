@@ -732,6 +732,13 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     // the place is handed back on every pause too: reopening the app from its icon closes this screen without Back
     @Override protected void onPause() { super.onPause(); fg = false; if (!isFinishing()) { try { setResult(RESULT_OK, result()); } catch (Exception ignored) { } } modeHold = false; if (eng != null && prepared && eng.playing()) eng.pause(); if (assView != null) liveAss(false); }
     @Override protected void onResume() { super.onResume(); fg = true; if (assView != null) liveAss(true); }
+    /** 1.19.5: Android's memory warning while the TV player screen is open: mpv's read-ahead shrinks (see MpvEngine.trim),
+        like the player under the page */
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level != TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_RUNNING_CRITICAL && level != TRIM_MEMORY_COMPLETE) return;
+        if (eng instanceof MpvEngine) ((MpvEngine) eng).trim(level);
+    }
     @Override protected void onDestroy() { super.onDestroy(); h.removeCallbacks(clockTick); android.util.Log.i("MKCPlayer", "player screen gone" + (isChangingConfigurations() ? " (recreated for a configuration change)" : "")); open = false; stopPlayer(); liveAss(false); }
 
     /** 1.11.1: the player (its decoders and its audio output) is let go the moment this screen closes. Android runs

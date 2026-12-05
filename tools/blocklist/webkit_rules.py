@@ -3,7 +3,7 @@
    WKContentRuleList on Mac and WebKitUserContentFilter on Linux), for the Mac and Linux apps' package scripts.
    python3 -I tools/blocklist/webkit_rules.py OUT_DIR
    writes OUT_DIR/blocklist-0.json, blocklist-1.json, ... (CHUNK domains each, below WebKit's per-list rule limit)
-   and OUT_DIR/blocklist.id (one identifier per list, which changes whenever the list does, so apps recompile).
+   OUT_DIR/NOTICE (the list's licence and credit) and OUT_DIR/blocklist.id (one identifier per list, which changes whenever the list does, so apps recompile).
    Every list ends with the keep.txt domains as ignore-previous-rules, so a kept domain always loads."""
 import hashlib, json, os, sys
 
@@ -33,6 +33,9 @@ def main(out):
         with open(os.path.join(out, f'blocklist-{n}.json'), 'w', encoding='utf-8') as f: f.write(text)
         ids.append(f'mkc-block-{n}-' + hashlib.sha256(text.encode()).hexdigest()[:12])
     with open(os.path.join(out, 'blocklist.id'), 'w') as f: f.write('\n'.join(ids) + '\n')
+    # the list's licence and credit travel with it (the header of blocklist.txt)
+    head = [l for l in open(os.path.join(ROOT, 'blocklist', 'blocklist.txt'), encoding='utf-8') if l.startswith('#')]
+    with open(os.path.join(out, 'NOTICE'), 'w', encoding='utf-8') as f: f.write(''.join(head))
     print(f'{len(bl)} domains in {len(ids)} WebKit rule lists, {len(keep)} kept')
 
 if __name__ == '__main__':

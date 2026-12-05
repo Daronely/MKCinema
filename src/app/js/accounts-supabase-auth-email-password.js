@@ -817,7 +817,7 @@ const Account = {
     this.applying = true;
     try {
       const ks = []; for (let i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i));
-      ks.forEach((k) => { if (/^mkc:seat:/.test(k) || (/^mkc:/.test(k) && drop.includes(k.slice(4)))) localStorage.removeItem(k); });
+      ks.forEach((k) => { if (/^mkc:seat:/.test(k) || /^mktg:/.test(k) || (/^mkc:/.test(k) && drop.includes(k.slice(4)))) localStorage.removeItem(k); });
     } catch (e) { /* storage blocked */ } finally { this.applying = false; }
     this.meta = null; this.keyRec = null; this.secCache = null; this.remoteSecrets = undefined;
     SyncCrypt.forget();

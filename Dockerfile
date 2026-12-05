@@ -10,6 +10,7 @@ WORKDIR /app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY app/ ./
+COPY blocklist/blocklist.txt blocklist/keep.txt ./blocklist/
 RUN rm -rf supabase supabase.sql node_modules/.cache
 
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=7000

@@ -7,6 +7,8 @@ SDK=${SDK:-$ANDROID_HOME}; BT=$SDK/build-tools/35.0.0; JAR=$SDK/platforms/androi
 MV=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)
 grep -q "static final String VER = \"$MV\";" src/com/mkcinema/app/MainActivity.java || { echo "MainActivity.VER does not match versionName $MV" >&2; exit 1; }
 OUT=${OUT:-build}; rm -rf $OUT; mkdir -p $OUT/c $OUT/classes $OUT/dex
+# 1.19.6: the request filter's list comes from blocklist/ (tools/blocklist/update.py builds it)
+cp ../blocklist/blocklist.txt assets/blocklist.txt
 $BT/aapt2 compile --dir res -o $OUT/c/res.zip
 # 1.15.0: DEBUG_APK=1 (the emulator test only, never a release) makes a debuggable build so the test can drive the page
 $BT/aapt2 link -I $JAR --manifest AndroidManifest.xml -o $OUT/base.apk $OUT/c/res.zip --auto-add-overlay -A assets ${DEBUG_APK:+--debug-mode}

@@ -148,8 +148,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         e2e = !tv && Build.VERSION.SDK_INT >= 30 && webViewMajor() >= 144;
         if (e2e) edgeToEdge();
-        // 1.19.6: the request filter's list (assets/blocklist.txt), before the page's first request
-        try { int n = Filter.load(getAssets().open("blocklist.txt")); android.util.Log.i("MKCFilter", n + " blocked domains"); } catch (Exception e) { android.util.Log.w("MKCFilter", "no list: " + e); }
+        // 1.19.6: the request filter's list (assets/blocklist.txt) is read before this, when the process starts (UpdateFiles)
         Iptv.load(this); // 1.10.0: the TV servers the person added (Live TV › Add playlist)
         PrivateDns.boot(getApplicationContext()); // 1.17.20: Private DNS, before the page's first request
         buildWeb();
@@ -1103,7 +1102,7 @@ public class MainActivity extends Activity {
         /** 1.19.6: {"list":domains,"blocked":requests,"stopped":windows and moves} since the app started */
         @JavascriptInterface public String filterStats(String k) {
             if (!ok(k)) return "{}";
-            return "{\"list\":" + Filter.size() + ",\"blocked\":" + Filter.hits.get() + ",\"stopped\":" + stopped.get() + ",\"off\":" + guardOff + "}";
+            return "{\"list\":" + Filter.size() + ",\"blocked\":" + Filter.hits.get() + ",\"stopped\":" + stopped.get() + ",\"off\":" + guardOff + ",\"loadMs\":" + Filter.loadMs + "}";
         }
         @JavascriptInterface public String apDiag(String k) { return ok(k) ? AirPlayService.diag() : "[]"; }
         @JavascriptInterface public String apState(String k) {
@@ -1174,7 +1173,7 @@ public class MainActivity extends Activity {
     static boolean webUrl(String u) {
         if (u == null) return false;
         String l = u.toLowerCase(Locale.US);
-        return l.startsWith("https://") || l.startsWith("http://");
+        return (l.startsWith("https://") || l.startsWith("http://")) && !Filter.blockedUrl(u); // 1.19.6: never a blocked domain
     }
 
     /** plain http:// from the page goes only to this device and the home network (Jellyfin, Emby, the torrent
@@ -1290,7 +1289,7 @@ public class MainActivity extends Activity {
             java.net.HttpURLConnection c = null;
             try {
                 apk.getParentFile().mkdirs(); part.delete(); dlDone = 0; dlSt = 1;
-                c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c = (java.net.HttpURLConnection) Filter.check(new java.net.URL(url)).openConnection();
                 c.setInstanceFollowRedirects(true); c.setConnectTimeout(20000); c.setReadTimeout(30000);
                 int code = c.getResponseCode();
                 if (!"https".equals(c.getURL().getProtocol())) { why = "the download link left https"; break; }

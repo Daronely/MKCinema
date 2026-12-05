@@ -222,7 +222,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     boolean allowed(String u, boolean path) {
         if (u == null) return false;
         String l = u.toLowerCase(java.util.Locale.US);
-        if (l.startsWith("https://") || l.startsWith("http://")) return true;
+        if (l.startsWith("https://") || l.startsWith("http://")) return !Filter.blockedUrl(u); // 1.19.6: never a blocked domain
         // 1.14.0: a file another app handed to "Open with MKCinema" (OpenActivity), with read permission for it
         if (!path && l.startsWith("content://")) return getIntent().getBooleanExtra("local", false) && u.equals(String.valueOf(getIntent().getData()));
         String f = path && u.startsWith("/") ? u : !path && l.startsWith("file:") ? android.net.Uri.parse(u).getPath() : null;
@@ -534,7 +534,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         try {
             java.io.InputStream src;
             if (subUrl.startsWith("/")) src = new java.io.FileInputStream(subUrl);
-            else { HttpURLConnection c = (HttpURLConnection) new URL(subUrl).openConnection(); c.setConnectTimeout(8000); c.setReadTimeout(12000); src = c.getInputStream(); }
+            else { HttpURLConnection c = (HttpURLConnection) Filter.check(new URL(subUrl)).openConnection(); c.setConnectTimeout(8000); c.setReadTimeout(12000); src = c.getInputStream(); }
             StringBuilder sb = new StringBuilder();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(src, StandardCharsets.UTF_8))) { String l; while ((l = r.readLine()) != null) sb.append(l).append('\n'); }
             String s = sb.toString().replace("﻿", "");

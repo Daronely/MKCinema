@@ -220,7 +220,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
 
     static boolean webUrl(String s) {
         if (s == null || s.length() > 8000 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0 || s.indexOf('\0') >= 0) return false;
-        try { java.net.URI u = new java.net.URI(s); String sc = u.getScheme(); return u.getHost() != null && ("http".equalsIgnoreCase(sc) || "https".equalsIgnoreCase(sc)); }
+        try { java.net.URI u = new java.net.URI(s); String sc = u.getScheme(); return u.getHost() != null && ("http".equalsIgnoreCase(sc) || "https".equalsIgnoreCase(sc)) && !Filter.blocked(u.getHost()); }
         catch (Exception e) { return false; }
     }
     static String langs(String s) {

@@ -139,7 +139,7 @@ final class Downloads {
 
     static void fetchSubs(String url, File to) {
         try {
-            HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+            HttpURLConnection h = (HttpURLConnection) Filter.check(new URL(url)).openConnection();
             h.setConnectTimeout(10000); h.setReadTimeout(20000);
             try (InputStream in = h.getInputStream(); FileOutputStream out = new FileOutputStream(to)) {
                 byte[] b = new byte[16384]; int n; long total = 0;

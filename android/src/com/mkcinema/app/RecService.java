@@ -333,7 +333,7 @@ public class RecService extends Service {
 
         HttpURLConnection open(String at, String range) throws IOException {
             for (int hop = 0; hop < 6; hop++) {
-                HttpURLConnection h = (HttpURLConnection) new URL(at).openConnection();
+                HttpURLConnection h = (HttpURLConnection) Filter.check(new URL(at)).openConnection();
                 h.setInstanceFollowRedirects(false); h.setConnectTimeout(15000); h.setReadTimeout(30000); h.setUseCaches(false);
                 if (headers != null) for (Iterator<String> it = headers.keys(); it.hasNext(); ) { String k = it.next(); if (k.matches("(?i)user-agent|referer|origin|cookie|authorization")) h.setRequestProperty(k, headers.optString(k)); }
                 if (range != null) h.setRequestProperty("Range", range);

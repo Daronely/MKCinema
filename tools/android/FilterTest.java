@@ -29,9 +29,28 @@ public class FilterTest {
         is(false, Filter.blocked("cdn.kick.com"), "kept: kick.com");
         is(false, Filter.blocked(null), "no host");
         is(false, Filter.blocked(""), "empty host");
+        is(true, Filter.blockedUrl("https://c1.popads.net/x?y=1"), "blockedUrl: an address on a listed domain");
+        is(false, Filter.blockedUrl("https://api.themoviedb.org/3"), "blockedUrl: an address elsewhere");
+        is(false, Filter.blockedUrl("not a url"), "blockedUrl: not an address");
+        boolean threw = false; try { Filter.check(new java.net.URL("https://x.popads.net/")); } catch (java.io.IOException e) { threw = true; }
+        is(true, threw, "check: a connection to a listed domain is refused");
+        if (a.length > 1) {
+            java.util.Set<String> file = new java.util.TreeSet<>(), code = new java.util.TreeSet<>(java.util.Arrays.asList(Filter.KEEP));
+            for (String l : java.nio.file.Files.readAllLines(java.nio.file.Paths.get(a[1]))) { String d = Filter.clean(l); if (d != null) file.add(d); }
+            is(true, file.equals(code), "Filter.KEEP is the same as blocklist/keep.txt" + (file.equals(code) ? "" : ": file " + file + " code " + code));
+        }
         if (a.length > 0) {
+            Runtime rt = Runtime.getRuntime();
+            for (int i = 0; i < 3; i++) { System.gc(); Thread.sleep(50); }
+            long before = rt.totalMemory() - rt.freeMemory();
             int m = Filter.load(new FileInputStream(a[0]));
+            for (int i = 0; i < 3; i++) { System.gc(); Thread.sleep(50); }
+            long after = rt.totalMemory() - rt.freeMemory();
+            System.out.println("     list: " + m + " domains, read in " + Filter.loadMs + " ms, kept in memory: about " + (m * 8 / 1024) + " KB (heap grew " + ((after - before) / 1024) + " KB)");
             is(true, m > 50, "the app's blocklist.txt reads (" + m + " domains)");
+            long t0 = System.nanoTime(); int hitsN = 0;
+            for (int i = 0; i < 100000; i++) if (Filter.blocked("img" + (i % 50) + ".cdn.some-film-site" + (i % 7) + ".com")) hitsN++;
+            System.out.println("     100,000 lookups of a 4-part host: " + ((System.nanoTime() - t0) / 1000000) + " ms");
             String[] mustPlay = { "app.mkcinema.app", "mkcinema.pages.dev", "wogffhgdixgrayowewnf.supabase.co", "image.tmdb.org", "api.themoviedb.org",
                 "www.youtube-nocookie.com", "rr1---sn-a.googlevideo.com", "i.ytimg.com", "googleads.g.doubleclick.net", "player.twitch.tv",
                 "video-weaver.fra05.hls.ttvnw.net", "static-cdn.jtvnw.net", "player.kick.com", "kick.com", "telegram.org", "static.cloudflareinsights.com",

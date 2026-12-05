@@ -36,7 +36,7 @@ def stats(): return json.loads(js("MKAndroid.filterStats()") or '{}')
 def url(): return js("location.href")
 
 s0 = stats()
-check(s0.get('list', 0) > 50 and s0.get('off') is False, 'list loaded, guard on', s0)
+check(s0.get('list', 0) > 100000 and s0.get('off') is False, 'full list loaded, guard on', s0)
 check(js("fetch('https://c.popads.net/mk-test').then(r=>r.status,e=>'error '+e)") == 204, 'listed domain answered empty', js("fetch('https://c.popads.net/mk-test2').then(r=>r.status,e=>'error '+e)"))
 kept = js("fetch('https://api.themoviedb.org/3/configuration').then(r=>r.status,e=>'error '+e)")
 check(kept != 204, 'kept domain goes out', kept)

@@ -6,7 +6,7 @@ name: Android player
 # Screenshots and the player's log are kept as an artifact.
 on:
   pull_request:
-    paths: ['android/**', 'tools/android/**', '.github/workflows/android-player.yml']
+    paths: ['android/**', 'blocklist/**', 'tools/android/**', 'tools/blocklist/**', '.github/workflows/android-player.yml']
   workflow_dispatch:
 
 permissions:

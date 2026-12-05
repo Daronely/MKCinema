@@ -95,6 +95,108 @@
   };
   window.MkCreatorsAsk = Ask;
 
+  /* ================= 1b. Easy to find (3.19.2, the owner 12-05: "too hard to find how to add Twitch, YouTube etc")
+     Everything stays off by default. While none of them is on, three ways in lead to the same switches:
+     a Home row with the logos (movable and hideable like any row; "Not now" hides it on this device),
+     an "Add YouTube, Twitch and more" item in the side menu / phone Menu, and search words (youtube, twitch, kick, telegram).
+     The sheet holds the switches and, for each one that is on, the button that goes there.
+     Telegram (3.20-telegram) joins on its own when that block is in the build. */
+  const Find = {
+    tg: () => !!(window.MkTelegram && window.MkLogos && MkLogos.telegram),
+    items() {
+      const l = Ask.ITEMS.slice();
+      if (this.tg()) l.push(['tgOn', 'telegram', 'Telegram', 'Videos from the Telegram chats you choose, in MKCinema’s player.']);
+      return l;
+    },
+    logo(logo) {
+      const L = window.MkLogos || LOGO;
+      if (logo === 'telegram') return `<span class="yh-logo yh-logo-telegram"><span class="tg-mark" translate="no">${L.telegram}<b>Telegram</b></span></span>`;
+      return `<span class="yh-logo yh-logo-${logo}" translate="no">${L[logo] || ''}</span>`;
+    },
+    any() { return this.items().some(([k]) => !!CFG[k]); },
+    hidden: () => kids() || ok(() => Store.get('crRowOff', false), false),
+    goTo(k) {
+      ok(() => X8.close('yhCreators'));
+      if (k === 'ytHub') { ok(() => go('yth')); return; }
+      if (k === 'tgOn') { ok(() => go('tgv')); return; }
+      // Twitch / Kick: Live TV, then its "Live streams" switch ([data-sttab], 3.19-streamers); a cold Live TV can take ~2.5 s
+      ok(() => go('tv'));
+      let n = 0; const t = setInterval(() => { n++; const b = $('#lhHub [data-sttab]') || $$('#lhHub .lh-sw button').find((x) => /live streams/i.test(x.textContent)); if (b) { clearInterval(t); b.click(); if (IS_TV && typeof Nav !== 'undefined') Nav.focus(b, true); } else if (n > 40) clearInterval(t); }, 150);
+    },
+    tiles() {
+      return this.items().map(([k, logo, name, d]) => `<button type="button" class="yh-tile" role="switch" data-nav data-yhk="${k}" aria-checked="${!!CFG[k]}" aria-label="${esc(name)}">${this.logo(logo)}<small>${d}</small><span class="switch${CFG[k] ? ' on' : ''}" aria-hidden="true"></span></button>`).join('');
+    },
+    paint(body) {
+      const on = this.items().filter(([k]) => CFG[k]);
+      body.innerHTML = `<div class="yh-find"><h3 class="x8-h">Add YouTube, Twitch and more</h3><p class="sub">Whatever you turn on appears next to your films and series. Turn it off again here or in Settings › Home.</p>
+        <div class="yh-tiles">${this.tiles()}</div>
+        ${on.length ? `<div class="yh-fgo">${on.map(([k, , name]) => `<button type="button" class="btn btn-ghost btn-sm" data-nav data-yhgoto="${k}"><i data-lucide="arrow-right"></i><span>Open ${name}</span></button>`).join('')}</div>` : ''}</div>`;
+      $$('[data-yhk]', body).forEach((b) => { b.onclick = () => { const k = b.dataset.yhk, v = b.getAttribute('aria-checked') !== 'true'; Ask.set(k, v); ok(() => Usage.add('yh', `find:${k}:${v ? 'on' : 'off'}`)); this.paint(body); const f = $(`[data-yhk="${k}"]`, body); if (f && IS_TV && typeof Nav !== 'undefined') Nav.focus(f, true); }; });
+      $$('[data-yhgoto]', body).forEach((b) => { b.onclick = () => this.goTo(b.dataset.yhgoto); });
+      icons();
+    },
+    open(from) {
+      if (kids()) return;
+      X8.layer('yhCreators', { label: 'Add YouTube, Twitch and more', icon: 'plus', eyebrow: 'Your Home' });
+      this.paint(X8.body('yhCreators')); X8.open('yhCreators');
+      ok(() => Usage.add('yh', `find:open:${from || 'other'}`));
+      if (IS_TV) setTimeout(() => { const f = $('#yhCreators [data-yhk]'); if (f && typeof Nav !== 'undefined') Nav.focus(f, true); }, 80);
+    },
+    // the Home row: one logo card each, shown while none is on
+    rowHtml() {
+      return `<section class="row yh-addrow" data-rk="creators-add" aria-label="Add YouTube, Twitch and more"><div class="row-head"><h2 class="row-title">Add YouTube, Twitch and more</h2><button class="btn btn-ghost btn-sm yh-rowoff" type="button" data-nav data-yhrowoff>Not now</button></div>
+        <div class="yh-addg">${this.items().map(([k, logo, name, d]) => `<button type="button" class="yh-addc" data-nav data-yhadd="${k}" aria-label="${esc(name)}">${this.logo(logo)}<small>${d}</small><span class="yh-addb"><i data-lucide="plus"></i>Add to Home</span></button>`).join('')}</div></section>`;
+    },
+    // near the top: under the streaming apps row (which keeps itself under Top 10), else under the first row;
+    // once the person moves it with Arrange Home, their place wins
+    anchor: (rows) => rows.querySelector(':scope > #netRow') || rows.querySelector(':scope > section.row:not(.yh-addrow)'),
+    place(el, rows) {
+      if (ok(() => Arrange.get().order.includes('creators-add'), false)) return;
+      const a = this.anchor(rows); if (a && a !== el && a.nextElementSibling !== el) a.after(el);
+    },
+    row() {
+      const rows = $('#homeRows'); if (!rows) return;
+      const el = $('section.yh-addrow', rows);
+      if (this.any() || this.hidden()) { if (el) el.remove(); return; }
+      if (el) { if ($$('[data-yhadd]', el).length === this.items().length) { this.place(el, rows); return; } el.remove(); }
+      const first = this.anchor(rows); if (!first) return;
+      first.insertAdjacentHTML('afterend', this.rowHtml()); const sec = $('section.yh-addrow', rows);
+      $$('[data-yhadd]', sec).forEach((b) => { b.onclick = () => {
+        const k = b.dataset.yhadd; Ask.set(k, true); ok(() => Usage.add('yh', `find:${k}:on`));
+        toast(k === 'ytHub' ? 'YouTube is on. Follow your first channel here.' : k === 'tgOn' ? 'Telegram is on. Connect your account here.' : `${k === 'stTwitch' ? 'Twitch' : 'Kick'} is on. Follow people in Live TV › Live streams.`, 'ok', 4000);
+        this.goTo(k);
+      }; });
+      const off = $('[data-yhrowoff]', sec);
+      if (off) off.onclick = () => { Store.set('crRowOff', true); ok(() => Usage.add('yh', 'find:rowoff')); const n = sec.nextElementSibling && sec.nextElementSibling.querySelector('[data-nav]'); sec.remove(); if (n && IS_TV && typeof Nav !== 'undefined') Nav.focus(n, true); toast('Hidden. You can still add them from the menu or Settings › Home.', 'info', 4000); };
+      icons();
+    },
+    // the menu item while none is on (side menu on TVs and computers, Menu on phones)
+    tab() {
+      let t = $('#tabs .tab[data-view="crAdd"]');
+      if (!t) {
+        const tabs = $('#tabs'); if (!tabs) return;
+        tabs.insertAdjacentHTML('beforeend', '<button class="tab yh-crtab" data-view="crAdd" data-nav type="button" title="YouTube, Twitch, Kick" aria-label="Add YouTube, Twitch and more"><i data-lucide="plus"></i><span class="lbl" translate="no">YouTube, Twitch, Kick</span></button>');
+        t = $('#tabs .tab[data-view="crAdd"]'); t._was = null;
+        t.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); this.open('menu'); }, true); icons();
+      }
+      const h = this.any() || kids(); t.hidden = h;
+      if (t._was !== h) { t._was = h; ok(() => window.MKRail && MKRail.build(true)); }
+    },
+    init() {
+      const cmd = (n) => { if (typeof COMMANDS !== 'undefined' && !COMMANDS.some((c) => c.label === `Add ${n} to your Home`)) COMMANDS.push({ label: `Add ${n} to your Home`, icon: 'plus', run: () => this.open('search') }); };
+      ['YouTube', 'Twitch', 'Kick'].forEach(cmd);
+      const tgc = () => ok(() => { if (this.tg()) cmd('Telegram'); });
+      setTimeout(tgc, 0); window.addEventListener('load', tgc, { once: true });
+      ok(() => { if (typeof Miko !== 'undefined' && Array.isArray(Miko.VIEWS)) Miko.VIEWS.splice(1, 0, [/^(twitch|kick|creators|add youtube|add twitch|add kick|add telegram)$/, 'crAdd', 'Add YouTube, Twitch and more']); });
+      const g0 = go; go = function (view) { if (view === 'crAdd') { Find.open('go'); return; } return g0.apply(this, arguments); };
+      if (typeof renderHome === 'function') { const rh = renderHome; renderHome = function () { const p = rh.apply(this, arguments); Promise.resolve(p).then(() => ok(() => Find.row())); return p; }; }
+      if (typeof CFG_HOOKS !== 'undefined') CFG_HOOKS.push((key) => { if (/^(ytHub|stTwitch|stKick|tgOn)$/.test(key)) { this.tab(); ok(() => this.row()); } });
+      this.tab(); setTimeout(() => ok(() => this.row()), 0);
+      const R = window.MKRail;
+      if (R && !R._crAdd) { R._crAdd = true; const t0 = R.tabs.bind(R); R.tabs = function () { const l = t0(); const c = $('#tabs .tab[data-view="crAdd"]'); if (c && !c.hidden && !l.includes(c)) l.push(c); return l; }; ok(() => R.build(true)); }
+    },
+  };
+  window.MkCreatorsFind = Find;
   /* ================= 2. Videos: where you stopped, Shorts, chapters ================= */
   const Pos = {
     all() { return ok(() => Store.raw.get('ytPos', {}), {}) || {}; },
@@ -477,7 +579,7 @@
       R.card = (i, n, kind) => { let h = c0(i, n, kind); if (i && i.yt) { h = h.replace(/<span class="fd-yt"[\s\S]*?<\/svg>YouTube<\/span>/, ''); h = h.replace('<div class="pills"><span class="pill" translate="no">', '<div class="pills"><span class="pill" translate="no"><b class="mk-svc mk-svc-yt">YouTube</b> '); } return h; };
     },
   };
-  ok(() => Ask.init()); ok(() => Set3.init());
+  ok(() => Ask.init()); ok(() => Set3.init()); ok(() => Find.init());
   const late = () => {
     if (late.done || !window.MkFeeds) return; late.done = true; ({ Feeds, YT } = window.MkFeeds);
     ok(() => Look.init()); ok(() => W.init()); ok(() => YH.init()); ok(() => Each.init());
@@ -486,6 +588,6 @@
   };
   if (window.MkFeeds) late(); else addEventListener('mkc:lazy', late);
   // seats can differ: the tab follows the seat
-  setInterval(() => ok(() => YH.tab()), 2000);
+  setInterval(() => { ok(() => YH.tab()); ok(() => Find.tab()); if (typeof S !== 'undefined' && S.view === 'home' && !document.hidden) ok(() => Find.row()); }, 2000);
   window.MkYouTubeHub = { Ask, W, YH, Each, Pos, Sponsor, chapters, YD, Lists, Comments };
 })();

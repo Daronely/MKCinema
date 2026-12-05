@@ -7,7 +7,7 @@
    CDN libraries with an exact version in the URL, and font files, are kept for good. Font stylesheets, interface
    languages and the app's own artwork and data files are served from the cache and refreshed in the background.
    Addons, streams, debrid, accounts and everything else always go straight to the network and are never stored. */
-const VERSION = 'mkc-3.19.1';
+const VERSION = 'mkc-3.20.1';
 const PINNED = /^https:\/\/(?:(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)\/\S*?(?:@|\/)\d+\.\d+\.\d+(?:\/|$)|fonts\.gstatic\.com\/)/;
 const REFRESHED = /^https:\/\/fonts\.googleapis\.com\//;
 const LOCAL = /\/(?:engine\/mkv-engine\.js|captions\/auto-captions\.js|addons\/directory\.json|i18n\/[a-z]{2}\.json|kids\/ages\.json|universes(?:-home)?\.json|browse-home\.json|browse\/[\w-]+\.json|networks\.json|(?:net|net\/ch|rate|anime|av|es|rn|em)\/[\w-]+\.(?:svg|webp|png)|manifest\.webmanifest|remote\.webmanifest|icon-[\w-]+\.png|apple-touch-icon\.png)$/;
@@ -129,10 +129,31 @@ self.addEventListener('message', (e) => {
   const port = e.ports && e.ports[0];
   e.waitUntil(check(d.page === 'remote.html' ? 'remote.html' : 'index.html', true).then((changed) => { if (port) port.postMessage({ ok: true, changed }); }));
 });
+/* 3.20 Telegram videos: /tgs/<id>/<name> is read from Telegram by the page that plays it (bytes asked for by range) */
+const TGS = /^\/tgs\/([^/]+)/;
+async function tgs(e, url) {
+  if (e.request.mode === 'navigate' || !['video', 'audio', ''].includes(e.request.destination)) return new Response('', { status: 404 });
+  const id = decodeURIComponent(url.pathname.match(TGS)[1]);
+  let c = e.clientId ? await self.clients.get(e.clientId) : null;
+  if (!c) { const all = await self.clients.matchAll({ type: 'window' }); c = all.find((x) => x.focused) || all[0]; }
+  if (!c) return new Response('', { status: 404 });
+  const m = /bytes=(\d+)-(\d*)/.exec(e.request.headers.get('range') || '');
+  const start = m ? Number(m[1]) : 0, end = m && m[2] ? Number(m[2]) : null;
+  const ans = await new Promise((res) => {
+    const ch = new MessageChannel(), t = setTimeout(() => res({ ok: false }), 45000);
+    ch.port1.onmessage = (ev) => { clearTimeout(t); res(ev.data || { ok: false }); };
+    c.postMessage({ type: 'mktg:read', id, start, end }, [ch.port2]);
+  });
+  if (!ans.ok) return new Response('', { status: 504 });
+  const n = ans.buf.byteLength;
+  if (start >= ans.total) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${ans.total}`, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'" } });
+  return new Response(ans.buf, { status: 206, headers: { 'Content-Type': /^(video|audio)\/[\w.+-]+$/i.test(ans.mime || '') ? ans.mime : 'video/mp4', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'", 'Content-Length': String(n), 'Content-Range': `bytes ${start}-${start + n - 1}/${ans.total}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' } });
+}
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.origin === location.origin && TGS.test(url.pathname)) { e.respondWith(tgs(e, url)); return; }
   if (req.mode === 'navigate' && url.origin === location.origin) {
     const page = pageFor(url.pathname);
     if (page) e.respondWith(serve(page, e));

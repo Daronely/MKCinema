@@ -22,6 +22,10 @@
   var arr = function (v) { return Array.isArray(v) ? v : []; };
   var h = function (s) { return ok(function () { return esc(s); }, String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; })); };
   var note = function (m, k) { ok(function () { toast(m, k); }); };
+  /* 3.19.2: the stream players play inside MKCinema and nothing in them can open a page: no new tab, no
+     ad page, no "Visit KICK/Twitch" jump, and never replacing MKCinema. Their own buttons stay where they are.
+     Twitch chat (computer only) may still open Twitch's sign-in or a posted link in a new tab. mkc:sbOff=1 = old way. */
+  var SB = ok(function () { return localStorage.getItem('mkc:sbOff') === '1'; }, false) ? '' : 'allow-scripts allow-same-origin allow-presentation';
   var SV = { tw: { n: 'Twitch', c: '#bf94ff' }, kk: { n: 'Kick', c: '#53fc18' } };
   var on = function (s) { return !kids() && (s === 'tw' ? CFG.stTwitch === true : s === 'kk' ? CFG.stKick === true : (CFG.stTwitch === true || CFG.stKick === true)); };
   var svcs = function () { return ['tw', 'kk'].filter(on); };
@@ -306,10 +310,13 @@
     },
     open: function (i, list) {
       if (!i || !SV[i.s]) return;
+      /* 3.20.1: a YouTube video left in the corner closes instead of playing on under the stream (rollback mkc:ytFreeOff=1) */
+      try { if (localStorage.getItem('mkc:ytFreeOff') !== '1' && window.MkYouTubeHub && MkYouTubeHub.W && MkYouTubeHub.W.i && !document.getElementById('trailer').hidden && typeof closeTrailer === 'function') closeTrailer(); } catch (e) { /* already closed */ }
       var el = this.el(); this.cur = i;
       this.list = arr(list).slice(0, 30); this.chat = false; this.side = true; SP.give();
+      el.classList.toggle('stp-tw', i.s === 'tw');
       el.classList.toggle('stp-ph', !TVM && ok(function () { return matchMedia('(orientation: portrait) and (max-width: 820px)').matches; }, false));
-      $1('.stp-v', el).innerHTML = '<iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="' + h(SV[i.s].n) + '" referrerpolicy="strict-origin-when-cross-origin" src="' + h(this.src(i)) + '"></iframe>';
+      $1('.stp-v', el).innerHTML = '<iframe' + (SB ? ' sandbox="' + SB + '"' : '') + ' allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="' + h(SV[i.s].n) + '" referrerpolicy="strict-origin-when-cross-origin" src="' + h(this.src(i)) + '"></iframe>';
       ok(function () { openLayer('stLayer'); }); el.hidden = false; el.classList.remove('stp-hide');
       this.foc = Math.max(0, this.list.findIndex(function (x) { return x.s === i.s && x.id === i.id; }));
       this.drawSide();
@@ -324,7 +331,7 @@
       side.innerHTML = '<div class="stp-top"><button type="button" class="stp-back" data-nav data-stpx aria-label="' + h('Back') + '">' + SVG(IC.back, 18) + '</button><div class="stp-nm"><b translate="no">' + h(i.n || i.id) + '</b><span><span class="st-svc" style="--stc:' + SV[i.s].c + '" translate="no">' + SV[i.s].n + '</span>' + (i.cat ? ' · <span translate="no">' + h(i.cat) + '</span>' : '') + '</span></div></div>'
         + '<div class="stp-acts"><button type="button" class="chip stp-fol' + (f ? ' on' : '') + '" data-nav data-stpf>' + SVG(f ? IC.check : IC.plus, 14) + h(f ? 'Followed' : 'Follow') + '</button>' + (SP.on() ? '<button type="button" class="chip stp-fol stp-pty' + (pv ? ' on' : '') + '" data-nav data-stpp aria-pressed="' + pv + '">' + SVG(IC.party, 14) + (SP.code() ? '<span translate="no">' + h(SP.code()) + '</span> · ' + SP.count() : h('Watch party')) + '</button>' : '') + '</div>'
         + (pv ? '<div class="stp-lh">' + h('Watch party') + '</div><div class="stp-party"></div>' : i.s === 'tw' && !TVM ? '<div class="segc stp-tabs" role="tablist"><button type="button" role="tab" data-nav data-stpt="0" class="' + (chat ? '' : 'on') + '">' + SVG(IC.list, 14) + h('Live streams') + '</button><button type="button" role="tab" data-nav data-stpt="1" class="' + (chat ? 'on' : '') + '">' + SVG(IC.chat, 14) + h('Chat') + '</button></div>' : '<div class="stp-lh">' + h('Live streams') + '</div>')
-        + (pv ? '' : chat ? '<iframe class="stp-chat" title="' + h('Chat') + '" src="https://www.twitch.tv/embed/' + encodeURIComponent(i.id) + '/chat?parent=' + encodeURIComponent(location.hostname) + '&darkpopout"></iframe>'
+        + (pv ? '' : chat ? '<iframe class="stp-chat"' + (SB ? ' sandbox="' + SB + ' allow-forms allow-popups allow-popups-to-escape-sandbox"' : '') + ' title="' + h('Chat') + '" src="https://www.twitch.tv/embed/' + encodeURIComponent(i.id) + '/chat?parent=' + encodeURIComponent(location.hostname) + '&darkpopout"></iframe>'
           : '<div class="stp-list">' + this.list.map(function (x, n) { return '<button type="button" class="stp-i' + (x.s === i.s && x.id === i.id ? ' on' : '') + '" data-nav data-stpi="' + n + '">' + (x.img ? '<img src="' + h(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="stp-noimg"></span>') + '<span><b translate="no">' + h(x.n || x.id) + '</b><small><span class="st-svc" style="--stc:' + SV[x.s].c + '" translate="no">' + SV[x.s].n + '</span>' + (x.v ? ' ' + fmtV(x.v) : '') + '</small></span></button>'; }).join('') + '</div>')
         + (TVM ? '<div class="stp-hint"><span><kbd>OK</kbd>' + h('Switch stream') + '</span><span><kbd>' + SVG(IC.back, 12) + '</kbd>' + h('Hide list') + '</span></div><p class="stp-tip">' + h('With the list hidden, OK lets you use the player\'s own buttons.') + '</p>' : '');
       $1('[data-stpx]', side).addEventListener('click', function () { Player.close(); });
@@ -336,7 +343,7 @@
       if (TVM && this.side) this.focusList();
     },
     swap: function (x) {
-      this.cur = x; var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x); SP.tell(); SP.note();
+      this.cur = x; $1('#stLayer').classList.toggle('stp-tw', x.s === 'tw'); var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x); SP.tell(); SP.note();
       this.foc = Math.max(0, this.list.findIndex(function (y) { return y.s === x.s && y.id === x.id; })); this.drawSide();
     },
     redrawChip: function () { var b = $1('#stLayer [data-stpp]'); if (!b) return; var c = SP.code(); b.innerHTML = SVG(IC.party, 14) + (c ? '<span translate="no">' + h(c) + '</span> · ' + SP.count() : h('Watch party')); },
@@ -414,6 +421,8 @@
     // member: follow the host's stream
     take2: function (m, from) {
       if (from !== Party.hostId) return;
+      // 3.20.1: a kids seat never gets a live stream pushed to it by a party
+      if (kids()) { if (!m.off && !SP.kidTold) { SP.kidTold = true; ok(function () { Party.sysLine('The host is watching a live stream. Kids seats don\u2019t show live streams.'); }); } return; }
       if (m.off) { if (Player.isOpen()) Party.sysLine('The host closed the live stream'); return; }
       if (!SV[m.s] || !(m.s === 'tw' ? /^[a-z0-9_]{1,25}$/ : /^[a-z0-9_-]{1,25}$/).test(String(m.id || ''))) return;
       if (Player.isOpen() && Player.cur && Player.cur.s === m.s && Player.cur.id === m.id) return;

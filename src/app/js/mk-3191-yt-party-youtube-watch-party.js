@@ -8,6 +8,7 @@
   var D = document;
   var off = function () { try { return localStorage.getItem('mkc:ypOff') === '1'; } catch (e) { return false; } };
   var ok = function (f, d) { try { return f(); } catch (e) { return d; } };
+  var kid = function () { return ok(function () { return typeof Seats !== 'undefined' && Seats.kids(); }, false); };
   var $1 = function (s, r) { return (r || D).querySelector(s); };
   var start = function () {
     var H = window.MkYouTubeHub, W = H && H.W;
@@ -40,6 +41,8 @@
       // guest: follow the host
       take: function (m, from) {
         if (from !== Party.hostId) return;
+        // 3.20.1: a kids seat never gets a YouTube video pushed to it by a party
+        if (kid()) { if (!m.off && !YP.kidTold) { YP.kidTold = true; Party.sysLine('The host is watching a YouTube video. Kids seats don\u2019t show YouTube.'); } return; }
         if (m.off) { if (YP.open() && YP.lead) { YP.lead = null; Party.sysLine('The host closed the YouTube video'); } return; }
         var n = function (x) { return typeof x === 'number' && isFinite(x); };
         if (!/^[\w-]{11}$/.test(String(m.v || '')) || !n(m.pos) || m.pos < 0 || m.pos > 172800 || !n(m.at) || (m.rate != null && (!n(m.rate) || m.rate < 0.25 || m.rate > 2))) return;
@@ -73,7 +76,7 @@
       if (!off() && m && m._from && m._from !== this.me.id) {
         if (m.t === 'hello' && this.isHost() && YP.open()) setTimeout(function () { YP.last = null; YP.tell('welcome'); }, 700);
         // the host went to a film or a live stream: the YouTube video closes here
-        if ((m.t === 'state' || m.t === 'goto' || m.t === 'stream') && m._from === this.hostId && YP.lead && YP.open() && !m.off) { YP.lead = null; ok(function () { W.close(); }); }
+        if ((m.t === 'state' || m.t === 'goto' || m.t === 'stream') && m._from === this.hostId && YP.lead && YP.open() && !m.off) { YP.lead = null; ok(function () { if (localStorage.getItem('mkc:ypFreeOff') !== '1' && typeof closeTrailer === 'function') closeTrailer(); else W.close(); }); /* 3.20.1: closeTrailer also destroys YouTube's player (rollback mkc:ypFreeOff=1) */ }
       }
       return r;
     };

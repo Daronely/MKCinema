@@ -2052,7 +2052,7 @@ const Seats = {
     });
     const del = $('#seDel'); if (del) del.onclick = () => confirmTwice(del, () => this.guard(() => {
       this.saveList(this.list().filter((x) => x.id !== s.id));
-      try { Object.keys(localStorage).filter((x) => x.startsWith(`mkc:seat:${s.id}:`)).forEach((x) => localStorage.removeItem(x)); } catch (e) { /* blocked */ }
+      try { Object.keys(localStorage).filter((x) => x.startsWith(`mkc:seat:${s.id}:`) || (x.startsWith('mktg:') && x.endsWith(`:${s.id}`))).forEach((x) => localStorage.removeItem(x)); } catch (e) { /* blocked */ }
       X8.close('seatEdit'); this.refresh(); toast('Seat removed');
     }));
     X8.open('seatEdit');

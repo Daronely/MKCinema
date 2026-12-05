@@ -43,12 +43,13 @@ const DebridPhone = {
     if (m.t === 'hello') { this.say('Phone connected. Finish on your phone.'); try { Usage.add('feat', 'dkphone_hello'); } catch (e) { /* no counter */ } return; }
     if (m.t !== 'key' || this.busy) return;
     this.busy = true;
-    let k = '', old = '';
+    let k = '', old = '', stg = 'dec'; /* 3.20.1 mk3201dk */
     try {
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64url.dec(m.iv) }, await TvLogin.aes(this.key), b64url.dec(m.data));
-      const x = JSON.parse(new TextDecoder().decode(plain)), v = String(x.key || '').trim();
+      stg = 'json'; const x = JSON.parse(new TextDecoder().decode(plain)); let v = String(x.key || '').trim();
+      try { if (localStorage.getItem('mkc:dkClean0') !== '1') v = v.replace(/[\s\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/g, ''); } catch (e) { /* keep */ }
       k = String(x.svc || '');
-      if (!DEBRID[k] || !/^[\x21-\x7e]{8,400}$/.test(v)) throw new Error('bad');
+      stg = !DEBRID[k] ? 'svc' : 'fmt'; if (!DEBRID[k] || !/^[\x21-\x7e]{8,400}$/.test(v)) throw new Error('bad'); stg = 'save';
       const d = DEBRID[k]; old = Vault.cfg()[k] || '';
       this.say(`Checking your ${d.label} key…`);
       Vault.save(k, v);
@@ -61,13 +62,13 @@ const DebridPhone = {
         bus.send({ t: 'fail', msg: net ? `Could not reach ${d.label} to check the key. Try again in a moment.` : `${d.label} did not accept this key. Copy the whole key again, with nothing before or after it.` });
         this.say(net ? `Could not reach ${d.label}. Try again on your phone.` : `${d.label} did not accept that key. Try again on your phone.`); return;
       }
-      bus.send({ t: 'done', who: String(who || '').slice(0, 120) });
+      stg = 'after'; bus.send({ t: 'done', who: String(who || '').slice(0, 120) });
       try { Usage.add('feat', 'dkphone_ok'); } catch (e) { /* no counter */ }
       this.stop(); X8.close('dkPhone');
       const addon = (() => { try { return typeof StreamsNudge !== 'undefined' ? StreamsNudge.own() : true; } catch (e) { return true; } })();
       toast(addon ? `${d.label} connected. Torrent results now play.` : `${d.label} connected. Now add a stream addon so there is something to play.`, 'ok', 5000);
       this.refresh();
-    } catch (e) { try { Usage.add('feat', 'dkphone_fail:read'); } catch (er) { /* no counter */ } bus.send({ t: 'fail', msg: 'This screen could not read that. Scan the code again.' }); }
+    } catch (e) { try { Usage.add('feat', 'dkphone_fail:read'); if (localStorage.getItem('mkc:countOnceOff') !== '1') Usage.add('feat', `dkphone_fail:read:${stg}`); } catch (er) { /* no counter */ } bus.send({ t: 'fail', msg: 'This screen could not read that. Scan the code again.' }); }
     finally { this.busy = false; }
   },
   refresh() {

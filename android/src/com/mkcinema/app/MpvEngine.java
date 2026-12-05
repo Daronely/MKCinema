@@ -46,27 +46,64 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         catch (Throwable t) { return false; }
     }
 
-    /** 1.17.19: how much film the player may read ahead, from how much memory the box has. A 4K remux runs at
-        60 to 100 Mbit/s, so the old fixed 150 MB held only 12 to 20 seconds and a short hiccup on a debrid link
-        stopped the film to load. Boxes with more memory now keep more: under 1.8 GB (Fire TV Stick 4K) stays at
-        150 MB, about 2 GB (Fire TV Stick 4K Max, Fire TV Cube, Chromecast with Google TV) gets 256 MB, 3 GB (Shield)
-        384 MB, more 512 MB. The read-ahead is native memory, not the app heap.
-        A low-memory device (Android's own flag) keeps 96 MB. */
-    static long readAheadMb(Context c) {
+    /** 1.17.19: how much film the player may read ahead, from how much memory the box has. The read-ahead is native
+        memory, not the app heap (largeHeap and the memory class don't cover it), and it is the biggest thing the app
+        holds while a film plays.
+        1.19.5: sized for the box from the first film. TV boxes with 1.5 and 2 GB were ended by Android for memory many
+        times a day (often while a film played, the page still alive underneath), and the old sizes (150 MB at 1.5 GB,
+        256 MB at 2 GB, plus 32 MB behind) only shrank after Android's memory warning, which on those boxes often comes
+        too late. The read-ahead only has to ride out a stall of the link: a debrid link refills it far faster than the
+        film plays (100 Mbit/s fills 96 MB in about 8 s), so a smaller one still keeps:
+        - 1 GB and Android's low-memory flag: 64 MB ahead, 8 MB behind (about 50 s of a 10 Mbit/s 1080p film)
+        - 1.5 GB (Fire TV Stick 4K class): 96 MB ahead, 16 MB behind (about 75 s of 1080p, 10 to 15 s of a 4K remux)
+        - 2 GB (Fire TV Stick 4K Max, Chromecast with Google TV): 160 MB ahead, 24 MB behind (16 to 25 s of a 4K remux)
+        - 3 GB (Shield): 384 MB, more: 512 MB, both with 32 MB behind, as before. */
+    static int ramTenths(Context c) {
         try {
             ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am.isLowRamDevice()) return 96L;
+            if (am.isLowRamDevice()) return 0;
             ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
-            long gb10 = mi.totalMem * 10L / (1L << 30); // tenths of a GB
-            return gb10 < 18 ? 150L : gb10 < 28 ? 256L : gb10 < 38 ? 384L : 512L;
-        } catch (Exception e) { return 150L; }
+            return (int) Math.min(1000L, mi.totalMem * 10L / (1L << 30)); // tenths of a GB
+        } catch (Exception e) { return 18; } // unknown: treated as a 2 GB box
+    }
+    static long readAheadMb(Context c) { int t = ramTenths(c); return t < 12 ? 64L : t < 18 ? 96L : t < 28 ? 160L : t < 38 ? 384L : 512L; }
+    /** 1.19.5: what the player keeps behind the playing position (for going back a few seconds without reading again) */
+    static long backMb(Context c) { int t = ramTenths(c); return t < 12 ? 8L : t < 18 ? 16L : t < 28 ? 24L : 32L; }
+
+    /** 1.19.5 (1.19.1 in UnderPlayer): Android's memory warning (in front: RUNNING_LOW 10, RUNNING_CRITICAL 15; behind:
+        COMPLETE 80). The read-ahead shrinks to two thirds of the box's size (48 to 96 MB), or half when critical (32 to
+        48 MB), 8 MB behind, and the next films keep the smaller size for 10 minutes. Both players (under the page and
+        the TV player screen) share it. Returns the new size. */
+    static volatile long trimmedAt, trimmed;
+    static long trimTo(Context c, int level) {
+        long ra = readAheadMb(c), mb = level >= 15 && level < 20 ? Math.min(48L, Math.max(32L, ra / 2)) : Math.min(96L, Math.max(48L, ra * 2 / 3));
+        mb = Math.min(mb, ra);
+        trimmedAt = android.os.SystemClock.uptimeMillis(); long was = trimmed; trimmed = was == 0 ? mb : Math.min(was, mb);
+        return trimmed;
+    }
+    /** the smaller size, for 10 minutes after a memory warning (0: none) */
+    static long trimmedMb() {
+        if (trimmed > 0 && android.os.SystemClock.uptimeMillis() - trimmedAt < 600_000L) return trimmed;
+        trimmed = 0; return 0;
+    }
+    /** the TV player screen heard the memory warning (on its own thread, like every other call to mpv here) */
+    void trim(int level) {
+        long mb = trimTo(ctx, level);
+        if (m == null || live) return; // a live channel keeps its pause buffer on disk, not in memory
+        PlayTrace.step(level >= 80 ? "trimbg" : level >= 15 ? "trimcrit" : "trimlow");
+        try { m.setPropertyString("demuxer-max-bytes", mb + "MiB"); m.setPropertyString("demuxer-max-back-bytes", "8MiB"); } catch (Throwable ignored) { }
+        android.util.Log.w("MKCPlayer", "memory low (" + level + "): read-ahead " + mb + " MB");
     }
 
+    /** the read-ahead for this film. Slow internet mode keeps more, but on boxes under 3 GB at most half as much again
+        (1.19.5: it used to take a third of the app's memory class, which on a 1.5 GB box undid the size above) */
     long bufferMb() {
+        long ra = readAheadMb(ctx), t = trimmedMb();
+        if (t > 0) return t;
+        if (ramTenths(ctx) < 28) return slow ? ra * 3 / 2 : ra;
         int mb = 256;
         try { mb = ((ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE)).getLargeMemoryClass(); } catch (Exception ignored) { }
-        long old = Math.max(48L, Math.min(slow ? 300L : 160L, mb / 3L));
-        return Math.max(old, readAheadMb(ctx));
+        return Math.max(ra, Math.max(48L, Math.min(slow ? 300L : 160L, mb / 3L)));
     }
 
     void opt(String k, String v) { m.setOptionString(k, v); }
@@ -95,13 +132,16 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
             { String ca = caFile(ctx); if (ca != null) { opt("tls-ca-file", ca); opt("tls-verify", "yes"); } }
             opt("config", "no"); opt("load-scripts", "no"); opt("ytdl", "no"); opt("osc", "no"); opt("osd-level", "0");
             opt("input-default-bindings", "no"); opt("terminal", "no"); opt("idle", "yes"); opt("keep-open", "no");
-            if (embed) { opt("vo", "mediacodec_embed"); opt("hwdec", "mediacodec"); }
-            else { opt("vo", "gpu"); opt("gpu-context", "android"); opt("opengl-es", "yes"); opt("hwdec", "mediacodec-copy"); }
+            // 1.19.5: no picture output until a surface is handed over (attach): mpv's TV output (mediacodec_embed) stops
+            // the whole app (an assertion in mpv's "vo" thread) when it starts without one
+            opt("vo", "null");
+            if (embed) opt("hwdec", "mediacodec");
+            else { opt("gpu-context", "android"); opt("opengl-es", "yes"); opt("hwdec", "mediacodec-copy"); }
             opt("hwdec-codecs", "all");
             opt("ao", "audiotrack,opensles"); opt("audio-channels", embed || !spdif.isEmpty() ? "auto-safe" : "stereo"); // 1.19.0: phones and tablets in stereo
             if (!spdif.isEmpty()) opt("audio-spdif", spdif); // 1.17.19: Sound to a receiver (AudioOut)
             // a large read-ahead so debrid links ride out slow patches; Slow internet mode keeps more
-            opt("cache", "yes"); opt("demuxer-max-bytes", bufferMb() + "MiB"); opt("demuxer-max-back-bytes", "32MiB");
+            opt("cache", "yes"); opt("demuxer-max-bytes", bufferMb() + "MiB"); opt("demuxer-max-back-bytes", (trimmedMb() > 0 ? 8 : backMb(ctx)) + "MiB");
             opt("demuxer-readahead-secs", slow ? "240" : "60"); opt("cache-pause-wait", slow ? "10" : "2");
             opt("network-timeout", "30");
             // 1.17.18 pause live TV: a live channel keeps what it has read in a file in the app's cache (a quarter of the
@@ -153,8 +193,12 @@ class MpvEngine implements Engine, MPVLib.EventObserver {
         } catch (Throwable e) { h.post(() -> l.error("mpv-open:" + e.getClass().getSimpleName(), true)); }
     }
 
+    /** the surface goes to mpv first, then the picture output that draws on it (1.19.5: never a picture output without
+        a live surface, see open). A surface that is already gone is skipped: surfaceCreated brings the next one. */
     void attach(SurfaceHolder holder) {
-        m.attachSurface(holder.getSurface());
+        android.view.Surface s = holder.getSurface();
+        if (s == null || !s.isValid()) { PlayTrace.step("nowid"); android.util.Log.w("MKCPlayer", "mpv: no live surface yet, picture waits"); return; }
+        m.attachSurface(s);
         android.graphics.Rect r = holder.getSurfaceFrame();
         if (r.width() > 0) m.setPropertyString("android-surface-size", r.width() + "x" + r.height());
         m.setOptionString("force-window", "yes");

@@ -1261,6 +1261,8 @@ function teardown() {
 async function playStream(ctx, stream, { startAt, _cin } = {}) {
   if (typeof Seats !== 'undefined' && Seats.kids() && !(ctx && ctx.meta && Seats.kidSafe(ctx.meta))) { toast('Not on the kids seat', 'err', 2600, 'kids'); return; } // 2.91.3
   if (typeof MiniPlay !== 'undefined' && MiniPlay.on) MiniPlay.restore(true);
+  /* 3.20.1: a YouTube video left in the corner closes (position saved) instead of playing on under the film (rollback mkc:ytFreeOff=1) */
+  try { if (localStorage.getItem('mkc:ytFreeOff') !== '1' && window.MkYouTubeHub && MkYouTubeHub.W && MkYouTubeHub.W.i && !document.getElementById('trailer').hidden && typeof closeTrailer === 'function') closeTrailer(); } catch (e) { /* already closed */ }
   if (!_cin && typeof CinemaMode !== 'undefined' && await CinemaMode.hold(ctx, stream, startAt)) return;
   if (!stream) return;
   playReq++; Usage.add('feat', 'play'); Usage.add('feat', `play:${(ctx && ctx.type) || 'other'}`);

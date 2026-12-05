@@ -114,3 +114,25 @@ html.tv #trailer .tr-box.yh-on{width:96vw}
 html.tv .yh-sk{font-size:19px;padding:12px 14px}html.tv .yh-sk.nav-focus,html.tv .yh-more.nav-focus{outline:3px solid var(--focus-ring);outline-offset:2px}
 html.tv .yh-cm{grid-template-columns:40px 1fr}html.tv .yh-cm.nav-focus{outline:3px solid var(--focus-ring);outline-offset:-3px;border-radius:var(--r-m)}html.tv .yh-cav{width:40px;height:40px}html.tv .yh-cwho{font-size:17px}html.tv .yh-ct{font-size:19px}
 #trailer.yh-mini .yh-sk{display:none}
+/* 3.19.2 easy to find: Home add row, menu item, sheet */
+.yh-addg{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.yh-addg::-webkit-scrollbar{display:none}
+.yh-addc{flex:1 0 260px;max-width:400px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-height:168px;padding:20px 20px 18px;border-radius:var(--r-l);border:1px solid var(--line);background:linear-gradient(180deg,var(--n1d1d20,#1d1d20),var(--n0c0c0e,#0c0c0e));color:var(--ink);text-align:left;font:inherit;cursor:pointer;scroll-snap-align:start;transition:border-color .2s,background-color .2s,transform .2s}
+.yh-addc:hover,.yh-addc:focus-visible{border-color:var(--line-hi)}
+.yh-addc .yh-logo{height:28px}.yh-addc .yh-logo-twitch{height:32px}.yh-addc .yh-logo-kick{height:24px}
+.yh-addc small{color:var(--mute);font-size:var(--fs-small);line-height:1.45;flex:1}
+.yh-addb{display:inline-flex;align-items:center;gap:6px;padding:7px 14px 7px 11px;border-radius:999px;background:rgba(var(--kffffff-c,255,255,255),.92);color:var(--n000000,#000);font-weight:600;font-size:var(--fs-small)}
+.yh-addb svg{width:16px;height:16px}
+.yh-addrow .yh-rowoff{flex:none}
+.yh-find{max-width:640px}
+.yh-fgo{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.yh-logo-telegram .tg-mark{display:inline-flex;align-items:center;gap:8px;height:100%}
+.yh-logo-telegram .tg-mark svg{height:100%;width:auto}
+.yh-logo-telegram .tg-mark b{font-weight:600;font-size:1.05em;color:var(--ink)}
+html.tv .yh-addc{flex-basis:360px;max-width:480px;min-height:210px;padding:26px 26px 22px}
+html.tv .yh-addc small{font-size:18px}
+html.tv .yh-addc .yh-logo{height:36px} html.tv .yh-addc .yh-logo-twitch{height:42px} html.tv .yh-addc .yh-logo-kick{height:30px}
+html.tv .yh-addc:focus,html.tv .yh-addc.focus{border-color:var(--ink);transform:scale(1.03)}
+html.tv .yh-addb{font-size:17px;padding:9px 18px 9px 14px}
+@media (max-width:560px){.yh-addc{flex-basis:236px;min-height:150px;padding:16px}.yh-addg{gap:10px}}
+html.tv .yh-addg{padding:12px 16px 18px;margin:-12px -16px -6px}

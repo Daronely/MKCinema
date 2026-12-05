@@ -9,7 +9,11 @@
   const AF = typeof ArtFix === 'object' && ArtFix ? ArtFix : null;
   const LA = window.MkLangArt || null;
   const CAP_BG = 1200, CAP_LOGO = 1200;
-  const cnt = (k) => { try { Usage.add('feat', k); } catch (e) { /* counts off */ } };
+  /* 3.20.1 mk3201once: once per picture per page run (was per render/per hold). Rollback mkc:countOnceOff=1 */
+  let once1 = true; try { once1 = localStorage.getItem('mkc:countOnceOff') !== '1'; } catch (e) { /* on */ }
+  const cntSeen = new Set();
+  const cnt = (k, id) => { try { if (once1) { const q = `${k}|${String(id || '').slice(-120)}`; if (cntSeen.has(q)) return; if (cntSeen.size > 1500) cntSeen.clear(); cntSeen.add(q); } Usage.add('feat', k); } catch (e) { /* counts off */ } };
+  const live1 = (img, prop, tok) => !once1 || img[prop] === tok;
   const tall = () => !!(F && !F.wide());
   const srcOf = (img) => img.currentSrc || img.src || img.getAttribute('src') || '';
   /* the picture has not been seen yet: still hidden by a wait class, under the start-up cover or the title page
@@ -67,7 +71,7 @@
       tmeasure(src).then((x) => {
         if (x == null || !img.isConnected || srcOf(img) !== src) return;
         // a black logo is unreadable, so it is still turned white; a dim one waits for next time instead of changing on screen
-        if (unseen(img) || x === 1) tapply(img, x); else cnt('art:late_logo');
+        if (unseen(img) || x === 1) tapply(img, x); else cnt('art:late_logo', src);
       });
     };
   }
@@ -82,7 +86,7 @@
     const rel = () => { if (done || img._mkAsL !== tok) return; done = true; img.classList.remove('mk-as-wait'); };
     const ps = []; if (v === undefined) ps.push(tmeasure(src).then((x) => { if (x != null && srcOf(img) === src) tapply(img, x); }));
     if (lang) ps.push(lang.then(() => new Promise((r) => setTimeout(r, 120)))); // the page's own swap to the logo in your language lands first
-    Promise.all(ps).then(rel, rel); setTimeout(() => { if (!done) cnt('art:cap_logo'); rel(); }, CAP_LOGO);
+    Promise.all(ps).then(rel, rel); setTimeout(() => { if (!done && live1(img, '_mkAsL', tok)) cnt('art:cap_logo', src); rel(); }, CAP_LOGO);
   };
   /* the title page's logo in your language replaced the English one whenever it arrived, often on screen. Now it is
      only put in while the logo is still unseen; otherwise the page keeps the English logo and the next open starts
@@ -91,7 +95,7 @@
     LA.detail = async function (m) {
       const v = await this.get(m); if (!v || !v.logo || !D.meta || D.meta.id !== m.id) return;
       const url = `https://image.tmdb.org/t/p/w500${v.logo}`, im = document.querySelector('#detailPanel .hero-logo'); if (!im || im.getAttribute('src') === url) return;
-      if (!unseen(im)) { cnt('art:late_lang'); return; }
+      if (!unseen(im)) { cnt('art:late_lang', m.id); return; }
       const pre = new Image(); pre.referrerPolicy = 'no-referrer';
       pre.onload = () => { if (D.meta && D.meta.id === m.id && im.isConnected && unseen(im)) { im.src = url; im.dataset.osrc = url; } };
       pre.src = url; if (tget(url) === undefined) tmeasure(url);
@@ -107,7 +111,7 @@
       const u = srcOf(img); if (!u || /^data:/.test(u)) return fit0(img);
       F.load(); if (F.map.has(F.key(u))) return fit0(img);
       if (!img.dataset.pvFit) { img.dataset.pvFit = '1'; img.addEventListener('load', () => F.fit(img)); }
-      F.get(u).then((v) => { if (!v || srcOf(img) !== u) return; if (unseen(img)) fit0(img); else cnt('art:late_fit'); });
+      F.get(u).then((v) => { if (!v || srcOf(img) !== u) return; if (unseen(img)) fit0(img); else cnt('art:late_fit', u); });
     };
   }
   const holdBg = (img) => {
@@ -123,7 +127,7 @@
     const ps = []; if (needF) ps.push(F.get(u));
     // the better (textless, sharper) picture is put in by ArtFix while this one is held; its own slice is read then
     if (art) ps.push(art.then(() => new Promise((r) => setTimeout(r, 0))));
-    Promise.all(ps).then(rel, rel); setTimeout(() => { if (!done) cnt('art:cap_bg'); rel(); }, CAP_BG);
+    Promise.all(ps).then(rel, rel); setTimeout(() => { if (!done && live1(img, '_mkAs', tok)) cnt('art:cap_bg', u); rel(); }, CAP_BG);
   };
   const scan = (n) => {
     if (!n || n.nodeType !== 1) return;

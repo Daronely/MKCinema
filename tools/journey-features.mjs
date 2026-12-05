@@ -327,7 +327,7 @@ export function featureJourneys({ report, homeTo, openSeed, setJourney }) {
     await r.p.waitForTimeout(1500);
     const mark = () => r.ev((sc) => { const root = document.querySelector(sc); if (!root) return [];
       // a select cannot be pressed headless and a chip that is already chosen does nothing by design: both left out
-      return [...root.querySelectorAll('button, [role=button], a[href^="#"]')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && __jc.op(e) > .3 && !(e.classList.contains('chip') && e.classList.contains('on')) && e.getAttribute('aria-pressed') !== 'true' && e.getAttribute('aria-selected') !== 'true' && !e.closest('[data-card], .card, .stream, [data-si], [data-src], .rail, .ep, [data-ep], .row-h, .chips-scroll, nav'); })
+      return [...root.querySelectorAll('button, [role=button], a[href^="#"]')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && __jc.op(e) > .3 && !(e.classList.contains('chip') && e.classList.contains('on')) && e.getAttribute('aria-pressed') !== 'true' && e.getAttribute('aria-selected') !== 'true' && !(e.getAttribute('role') === 'radio' && e.getAttribute('aria-checked') === 'true') && !e.closest('[data-card], .card, .stream, [data-si], [data-src], .rail, .ep, [data-ep], .row-h, .chips-scroll, nav'); })
         .map((e, i) => { e.setAttribute('data-jc-b', i); return (e.getAttribute('aria-label') || e.title || e.textContent || e.value || '').replace(/\s+/g, ' ').trim().slice(0, 40); }); }, scope);
     const labels = await mark();
     const done = new Set();

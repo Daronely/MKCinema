@@ -5,9 +5,9 @@ name: Mac app launch test
 # quits. The job passes only when every step is in the log and the app exited by itself.
 on:
   push:
-    paths: ['mac/**', '.github/workflows/mac-smoke.yml']
+    paths: ['mac/**', 'blocklist/**', 'tools/blocklist/**', '.github/workflows/mac-smoke.yml']
   pull_request:
-    paths: ['mac/**', '.github/workflows/mac-smoke.yml']
+    paths: ['mac/**', 'blocklist/**', 'tools/blocklist/**', '.github/workflows/mac-smoke.yml']
   workflow_dispatch:
 
 permissions:
@@ -48,9 +48,10 @@ jobs:
           screencapture -x "$RUNNER_TEMP/screen.png" || true
           echo "---- launch.log"; cat "$LOG" || true
           echo "---- processes"; pgrep -fl 'MKCinema|osascript' || true
-          for want in 'started' 'running as' 'window shown' 'page loaded' 'bridge ping ok' 'bridge reply ok' 'selftest: quitting'; do
+          for want in 'started' 'running as' 'request filter: [1-9][0-9]* lists ready in [0-9]* ms' 'window shown' 'page loaded' 'guard: on' 'bridge ping ok' 'bridge reply ok' 'selftest: .*"popads":"blocked"' 'selftest: .*"doubleverify":"blocked"' 'selftest: .*"control":"loaded"' 'selftest: quitting'; do
             grep -q "$want" "$LOG" || { echo "missing: $want"; exit 1; }
           done
+          grep -q 'some failed' "$LOG" && { echo 'a rule list did not compile'; exit 1; } || true
           for i in $(seq 15); do pgrep -f 'MKCinema.app/Contents/Resources/main.js' >/dev/null || break; sleep 1; done
           if pgrep -f 'MKCinema.app/Contents/Resources/main.js' >/dev/null; then echo 'the app did not quit'; exit 1; fi
           grep -q 'error' "$LOG" && { echo 'the log has an error'; exit 1; } || true

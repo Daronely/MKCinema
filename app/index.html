@@ -8371,7 +8371,7 @@ const Account = {
     this.applying = true;
     try {
       const ks = []; for (let i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i));
-      ks.forEach((k) => { if (/^mkc:seat:/.test(k) || (/^mkc:/.test(k) && drop.includes(k.slice(4)))) localStorage.removeItem(k); });
+      ks.forEach((k) => { if (/^mkc:seat:/.test(k) || /^mktg:/.test(k) || (/^mkc:/.test(k) && drop.includes(k.slice(4)))) localStorage.removeItem(k); });
     } catch (e) { /* storage blocked */ } finally { this.applying = false; }
     this.meta = null; this.keyRec = null; this.secCache = null; this.remoteSecrets = undefined;
     SyncCrypt.forget();
@@ -12352,7 +12352,7 @@ const SECTIONS = [
     { key: 'clearProgress', label: 'Clear watch progress', type: 'button', text: 'Clear progress', icon: 'eraser', danger: true, run: (b) => confirmTwice(b, () => { S.progress = {}; Store.set('progress', {}); toast('Progress cleared'); rerender(); }) },
     { key: 'clearList', label: 'Clear watchlist', type: 'button', text: 'Clear watchlist', icon: 'eraser', danger: true, run: (b) => confirmTwice(b, () => { S.watchlist = []; Store.set('watchlist', []); toast('Watchlist cleared'); rerender(); }) },
     { key: 'resetCfg', label: 'Reset settings', help: 'Keeps your library and addons.', type: 'button', text: 'Reset settings', icon: 'undo-2', danger: true, run: (b) => confirmTwice(b, () => { Object.keys(CFG).forEach((k) => delete CFG[k]); Object.assign(CFG, CFG_DEFAULTS); CFG.quality = applyPreset(CFG.quality); saveCfg(); applyAll(); renderSettings(); toast('Settings reset', 'ok'); }) },
-    { key: 'resetAll', label: 'Reset everything', help: 'Removes settings, library, progress, addons and Studio projects from this browser.', type: 'button', text: 'Erase all data', icon: 'trash-2', danger: true, run: (b) => confirmTwice(b, () => { try { Object.keys(localStorage).filter((k) => k.startsWith('mkc:')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ } location.reload(); }) },
+    { key: 'resetAll', label: 'Reset everything', help: 'Removes settings, library, progress, addons and Studio projects from this browser.', type: 'button', text: 'Erase all data', icon: 'trash-2', danger: true, run: (b) => confirmTwice(b, () => { try { Object.keys(localStorage).filter((k) => /^mk(c|tg):/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ } location.reload(); }) },
   ] },
   { id: 'support', icon: 'heart', label: 'Support', intro: 'MKCinema is free forever, with no ads and nothing locked. It is made and kept online by Dee Lavish.', rows: () => [{ html: () => Support.html() }] },
 ];
@@ -12705,7 +12705,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.19.1';
+const APP_VERSION = '3.20.0';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -17379,7 +17379,7 @@ const Seats = {
     });
     const del = $('#seDel'); if (del) del.onclick = () => confirmTwice(del, () => this.guard(() => {
       this.saveList(this.list().filter((x) => x.id !== s.id));
-      try { Object.keys(localStorage).filter((x) => x.startsWith(`mkc:seat:${s.id}:`)).forEach((x) => localStorage.removeItem(x)); } catch (e) { /* blocked */ }
+      try { Object.keys(localStorage).filter((x) => x.startsWith(`mkc:seat:${s.id}:`) || (x.startsWith('mktg:') && x.endsWith(`:${s.id}`))).forEach((x) => localStorage.removeItem(x)); } catch (e) { /* blocked */ }
       X8.close('seatEdit'); this.refresh(); toast('Seat removed');
     }));
     X8.open('seatEdit');
@@ -26614,6 +26614,10 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.20.0', date: '2026-12-05', items: [
+    ['new', 'Telegram videos', 'Turn on Telegram in Settings › Home, sign in with a QR code or your phone number, and choose which of your chats show their videos. They play in MKCinema\'s own player. Your sign-in stays on your device.'],
+    ['new', 'YouTube, Twitch and Kick, easier to add', 'A new row on Home and a menu item let you add YouTube, Twitch and Kick in one tap. They stay off until you add them.'],
+  ] },
   { v: '3.19.1', date: '2026-12-05', items: [
     ['new', 'Watch parties for YouTube, Twitch and Kick', 'Start a watch party from any YouTube video or Twitch or Kick stream. Everyone in the party watches what the host picks, with voice and video call, chat and reactions.'],
     ['new', 'YouTube playlists and comments', 'Follow any public YouTube playlist by its link and watch it in order, read the comments next to the video, and turn on sponsor skipping right from the video.'],
@@ -39015,7 +39019,7 @@ const TourDeep = {
         where: 'Settings › Your files, Music › Podcasts, and Library › Books and comics' },
       { id: 'library', ch: 'yours', t: 'Library and sync', art: 'library',
         lede: 'Watchlist, In progress, Watched and your own lists, with addon lists as tabs too. Sign in and it all follows you to every screen.',
-        pts: [['calendar-days', 'Airing calendar', 'New episodes of the series you follow, with alerts checked on your own device.'], ['refresh-ccw', 'Trakt and Simkl', 'What you watch is scrobbled as you go, plus AniList and MyAnimeList for anime.'], ['save', 'Backup code', 'Addons, settings, watchlist and progress in one code.'], ['shuffle', 'Mix episodes', 'Pick any list with two or more series and play a random episode from a random show.'], ['youtube', 'YouTube', 'Side menu › YouTube: the channels you follow, with chapters and a mini-player. Turn it on in Settings › Home.'], ['radio', 'Live streams', 'Live TV › Live streams: Twitch and Kick streamers you follow, live right now.']],
+        pts: [['calendar-days', 'Airing calendar', 'New episodes of the series you follow, with alerts checked on your own device.'], ['refresh-ccw', 'Trakt and Simkl', 'What you watch is scrobbled as you go, plus AniList and MyAnimeList for anime.'], ['save', 'Backup code', 'Addons, settings, watchlist and progress in one code.'], ['shuffle', 'Mix episodes', 'Pick any list with two or more series and play a random episode from a random show.'], ['youtube', 'YouTube', 'Side menu › YouTube: the channels you follow, with chapters and a mini-player. Turn it on in Settings › Home.'], ['radio', 'Live streams', 'Live TV › Live streams: Twitch and Kick streamers you follow, live right now.'], ['send', 'Telegram', 'Side menu › Telegram: videos from the chats you choose. Turn it on in Settings › Home.']],
         logos: [['trakt', 'Trakt'], ['simkl', 'Simkl'], ['anilist', 'AniList'], ['myanimelist', 'MyAnimeList']],
         where: 'Library in the menu · Settings › Trakt & Simkl' },
       { id: 'stats', ch: 'yours', t: 'Your stats and ticket stubs', art: 'stats',
@@ -79572,6 +79576,28 @@ html.tv #trailer .tr-box.yh-on{width:96vw}
 html.tv .yh-sk{font-size:19px;padding:12px 14px}html.tv .yh-sk.nav-focus,html.tv .yh-more.nav-focus{outline:3px solid var(--focus-ring);outline-offset:2px}
 html.tv .yh-cm{grid-template-columns:40px 1fr}html.tv .yh-cm.nav-focus{outline:3px solid var(--focus-ring);outline-offset:-3px;border-radius:var(--r-m)}html.tv .yh-cav{width:40px;height:40px}html.tv .yh-cwho{font-size:17px}html.tv .yh-ct{font-size:19px}
 #trailer.yh-mini .yh-sk{display:none}
+/* 3.19.2 easy to find: Home add row, menu item, sheet */
+.yh-addg{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.yh-addg::-webkit-scrollbar{display:none}
+.yh-addc{flex:1 0 260px;max-width:400px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-height:168px;padding:20px 20px 18px;border-radius:var(--r-l);border:1px solid var(--line);background:linear-gradient(180deg,var(--n1d1d20,#1d1d20),var(--n0c0c0e,#0c0c0e));color:var(--ink);text-align:left;font:inherit;cursor:pointer;scroll-snap-align:start;transition:border-color .2s,background-color .2s,transform .2s}
+.yh-addc:hover,.yh-addc:focus-visible{border-color:var(--line-hi)}
+.yh-addc .yh-logo{height:28px}.yh-addc .yh-logo-twitch{height:32px}.yh-addc .yh-logo-kick{height:24px}
+.yh-addc small{color:var(--mute);font-size:var(--fs-small);line-height:1.45;flex:1}
+.yh-addb{display:inline-flex;align-items:center;gap:6px;padding:7px 14px 7px 11px;border-radius:999px;background:rgba(var(--kffffff-c,255,255,255),.92);color:var(--n000000,#000);font-weight:600;font-size:var(--fs-small)}
+.yh-addb svg{width:16px;height:16px}
+.yh-addrow .yh-rowoff{flex:none}
+.yh-find{max-width:640px}
+.yh-fgo{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.yh-logo-telegram .tg-mark{display:inline-flex;align-items:center;gap:8px;height:100%}
+.yh-logo-telegram .tg-mark svg{height:100%;width:auto}
+.yh-logo-telegram .tg-mark b{font-weight:600;font-size:1.05em;color:var(--ink)}
+html.tv .yh-addc{flex-basis:360px;max-width:480px;min-height:210px;padding:26px 26px 22px}
+html.tv .yh-addc small{font-size:18px}
+html.tv .yh-addc .yh-logo{height:36px} html.tv .yh-addc .yh-logo-twitch{height:42px} html.tv .yh-addc .yh-logo-kick{height:30px}
+html.tv .yh-addc:focus,html.tv .yh-addc.focus{border-color:var(--ink);transform:scale(1.03)}
+html.tv .yh-addb{font-size:17px;padding:9px 18px 9px 14px}
+@media (max-width:560px){.yh-addc{flex-basis:236px;min-height:150px;padding:16px}.yh-addg{gap:10px}}
+html.tv .yh-addg{padding:12px 16px 18px;margin:-12px -16px -6px}
 </style>
 <script id="mk-319-yh">
 /* 3.19 YouTube, Twitch and Kick on your Home (the owner 2026-12-05)
@@ -79670,6 +79696,108 @@ html.tv .yh-cm{grid-template-columns:40px 1fr}html.tv .yh-cm.nav-focus{outline:3
   };
   window.MkCreatorsAsk = Ask;
 
+  /* ================= 1b. Easy to find (3.19.2, the owner 12-05: "too hard to find how to add Twitch, YouTube etc")
+     Everything stays off by default. While none of them is on, three ways in lead to the same switches:
+     a Home row with the logos (movable and hideable like any row; "Not now" hides it on this device),
+     an "Add YouTube, Twitch and more" item in the side menu / phone Menu, and search words (youtube, twitch, kick, telegram).
+     The sheet holds the switches and, for each one that is on, the button that goes there.
+     Telegram (3.20-telegram) joins on its own when that block is in the build. */
+  const Find = {
+    tg: () => !!(window.MkTelegram && window.MkLogos && MkLogos.telegram),
+    items() {
+      const l = Ask.ITEMS.slice();
+      if (this.tg()) l.push(['tgOn', 'telegram', 'Telegram', 'Videos from the Telegram chats you choose, in MKCinema’s player.']);
+      return l;
+    },
+    logo(logo) {
+      const L = window.MkLogos || LOGO;
+      if (logo === 'telegram') return `<span class="yh-logo yh-logo-telegram"><span class="tg-mark" translate="no">${L.telegram}<b>Telegram</b></span></span>`;
+      return `<span class="yh-logo yh-logo-${logo}" translate="no">${L[logo] || ''}</span>`;
+    },
+    any() { return this.items().some(([k]) => !!CFG[k]); },
+    hidden: () => kids() || ok(() => Store.get('crRowOff', false), false),
+    goTo(k) {
+      ok(() => X8.close('yhCreators'));
+      if (k === 'ytHub') { ok(() => go('yth')); return; }
+      if (k === 'tgOn') { ok(() => go('tgv')); return; }
+      // Twitch / Kick: Live TV, then its "Live streams" switch ([data-sttab], 3.19-streamers); a cold Live TV can take ~2.5 s
+      ok(() => go('tv'));
+      let n = 0; const t = setInterval(() => { n++; const b = $('#lhHub [data-sttab]') || $$('#lhHub .lh-sw button').find((x) => /live streams/i.test(x.textContent)); if (b) { clearInterval(t); b.click(); if (IS_TV && typeof Nav !== 'undefined') Nav.focus(b, true); } else if (n > 40) clearInterval(t); }, 150);
+    },
+    tiles() {
+      return this.items().map(([k, logo, name, d]) => `<button type="button" class="yh-tile" role="switch" data-nav data-yhk="${k}" aria-checked="${!!CFG[k]}" aria-label="${esc(name)}">${this.logo(logo)}<small>${d}</small><span class="switch${CFG[k] ? ' on' : ''}" aria-hidden="true"></span></button>`).join('');
+    },
+    paint(body) {
+      const on = this.items().filter(([k]) => CFG[k]);
+      body.innerHTML = `<div class="yh-find"><h3 class="x8-h">Add YouTube, Twitch and more</h3><p class="sub">Whatever you turn on appears next to your films and series. Turn it off again here or in Settings › Home.</p>
+        <div class="yh-tiles">${this.tiles()}</div>
+        ${on.length ? `<div class="yh-fgo">${on.map(([k, , name]) => `<button type="button" class="btn btn-ghost btn-sm" data-nav data-yhgoto="${k}"><i data-lucide="arrow-right"></i><span>Open ${name}</span></button>`).join('')}</div>` : ''}</div>`;
+      $$('[data-yhk]', body).forEach((b) => { b.onclick = () => { const k = b.dataset.yhk, v = b.getAttribute('aria-checked') !== 'true'; Ask.set(k, v); ok(() => Usage.add('yh', `find:${k}:${v ? 'on' : 'off'}`)); this.paint(body); const f = $(`[data-yhk="${k}"]`, body); if (f && IS_TV && typeof Nav !== 'undefined') Nav.focus(f, true); }; });
+      $$('[data-yhgoto]', body).forEach((b) => { b.onclick = () => this.goTo(b.dataset.yhgoto); });
+      icons();
+    },
+    open(from) {
+      if (kids()) return;
+      X8.layer('yhCreators', { label: 'Add YouTube, Twitch and more', icon: 'plus', eyebrow: 'Your Home' });
+      this.paint(X8.body('yhCreators')); X8.open('yhCreators');
+      ok(() => Usage.add('yh', `find:open:${from || 'other'}`));
+      if (IS_TV) setTimeout(() => { const f = $('#yhCreators [data-yhk]'); if (f && typeof Nav !== 'undefined') Nav.focus(f, true); }, 80);
+    },
+    // the Home row: one logo card each, shown while none is on
+    rowHtml() {
+      return `<section class="row yh-addrow" data-rk="creators-add" aria-label="Add YouTube, Twitch and more"><div class="row-head"><h2 class="row-title">Add YouTube, Twitch and more</h2><button class="btn btn-ghost btn-sm yh-rowoff" type="button" data-nav data-yhrowoff>Not now</button></div>
+        <div class="yh-addg">${this.items().map(([k, logo, name, d]) => `<button type="button" class="yh-addc" data-nav data-yhadd="${k}" aria-label="${esc(name)}">${this.logo(logo)}<small>${d}</small><span class="yh-addb"><i data-lucide="plus"></i>Add to Home</span></button>`).join('')}</div></section>`;
+    },
+    // near the top: under the streaming apps row (which keeps itself under Top 10), else under the first row;
+    // once the person moves it with Arrange Home, their place wins
+    anchor: (rows) => rows.querySelector(':scope > #netRow') || rows.querySelector(':scope > section.row:not(.yh-addrow)'),
+    place(el, rows) {
+      if (ok(() => Arrange.get().order.includes('creators-add'), false)) return;
+      const a = this.anchor(rows); if (a && a !== el && a.nextElementSibling !== el) a.after(el);
+    },
+    row() {
+      const rows = $('#homeRows'); if (!rows) return;
+      const el = $('section.yh-addrow', rows);
+      if (this.any() || this.hidden()) { if (el) el.remove(); return; }
+      if (el) { if ($$('[data-yhadd]', el).length === this.items().length) { this.place(el, rows); return; } el.remove(); }
+      const first = this.anchor(rows); if (!first) return;
+      first.insertAdjacentHTML('afterend', this.rowHtml()); const sec = $('section.yh-addrow', rows);
+      $$('[data-yhadd]', sec).forEach((b) => { b.onclick = () => {
+        const k = b.dataset.yhadd; Ask.set(k, true); ok(() => Usage.add('yh', `find:${k}:on`));
+        toast(k === 'ytHub' ? 'YouTube is on. Follow your first channel here.' : k === 'tgOn' ? 'Telegram is on. Connect your account here.' : `${k === 'stTwitch' ? 'Twitch' : 'Kick'} is on. Follow people in Live TV › Live streams.`, 'ok', 4000);
+        this.goTo(k);
+      }; });
+      const off = $('[data-yhrowoff]', sec);
+      if (off) off.onclick = () => { Store.set('crRowOff', true); ok(() => Usage.add('yh', 'find:rowoff')); const n = sec.nextElementSibling && sec.nextElementSibling.querySelector('[data-nav]'); sec.remove(); if (n && IS_TV && typeof Nav !== 'undefined') Nav.focus(n, true); toast('Hidden. You can still add them from the menu or Settings › Home.', 'info', 4000); };
+      icons();
+    },
+    // the menu item while none is on (side menu on TVs and computers, Menu on phones)
+    tab() {
+      let t = $('#tabs .tab[data-view="crAdd"]');
+      if (!t) {
+        const tabs = $('#tabs'); if (!tabs) return;
+        tabs.insertAdjacentHTML('beforeend', '<button class="tab yh-crtab" data-view="crAdd" data-nav type="button" title="YouTube, Twitch, Kick" aria-label="Add YouTube, Twitch and more"><i data-lucide="plus"></i><span class="lbl" translate="no">YouTube, Twitch, Kick</span></button>');
+        t = $('#tabs .tab[data-view="crAdd"]'); t._was = null;
+        t.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); this.open('menu'); }, true); icons();
+      }
+      const h = this.any() || kids(); t.hidden = h;
+      if (t._was !== h) { t._was = h; ok(() => window.MKRail && MKRail.build(true)); }
+    },
+    init() {
+      const cmd = (n) => { if (typeof COMMANDS !== 'undefined' && !COMMANDS.some((c) => c.label === `Add ${n} to your Home`)) COMMANDS.push({ label: `Add ${n} to your Home`, icon: 'plus', run: () => this.open('search') }); };
+      ['YouTube', 'Twitch', 'Kick'].forEach(cmd);
+      const tgc = () => ok(() => { if (this.tg()) cmd('Telegram'); });
+      setTimeout(tgc, 0); window.addEventListener('load', tgc, { once: true });
+      ok(() => { if (typeof Miko !== 'undefined' && Array.isArray(Miko.VIEWS)) Miko.VIEWS.splice(1, 0, [/^(twitch|kick|creators|add youtube|add twitch|add kick|add telegram)$/, 'crAdd', 'Add YouTube, Twitch and more']); });
+      const g0 = go; go = function (view) { if (view === 'crAdd') { Find.open('go'); return; } return g0.apply(this, arguments); };
+      if (typeof renderHome === 'function') { const rh = renderHome; renderHome = function () { const p = rh.apply(this, arguments); Promise.resolve(p).then(() => ok(() => Find.row())); return p; }; }
+      if (typeof CFG_HOOKS !== 'undefined') CFG_HOOKS.push((key) => { if (/^(ytHub|stTwitch|stKick|tgOn)$/.test(key)) { this.tab(); ok(() => this.row()); } });
+      this.tab(); setTimeout(() => ok(() => this.row()), 0);
+      const R = window.MKRail;
+      if (R && !R._crAdd) { R._crAdd = true; const t0 = R.tabs.bind(R); R.tabs = function () { const l = t0(); const c = $('#tabs .tab[data-view="crAdd"]'); if (c && !c.hidden && !l.includes(c)) l.push(c); return l; }; ok(() => R.build(true)); }
+    },
+  };
+  window.MkCreatorsFind = Find;
   /* ================= 2. Videos: where you stopped, Shorts, chapters ================= */
   const Pos = {
     all() { return ok(() => Store.raw.get('ytPos', {}), {}) || {}; },
@@ -80052,7 +80180,7 @@ html.tv .yh-cm{grid-template-columns:40px 1fr}html.tv .yh-cm.nav-focus{outline:3
       R.card = (i, n, kind) => { let h = c0(i, n, kind); if (i && i.yt) { h = h.replace(/<span class="fd-yt"[\s\S]*?<\/svg>YouTube<\/span>/, ''); h = h.replace('<div class="pills"><span class="pill" translate="no">', '<div class="pills"><span class="pill" translate="no"><b class="mk-svc mk-svc-yt">YouTube</b> '); } return h; };
     },
   };
-  ok(() => Ask.init()); ok(() => Set3.init());
+  ok(() => Ask.init()); ok(() => Set3.init()); ok(() => Find.init());
   const late = () => {
     if (late.done || !window.MkFeeds) return; late.done = true; ({ Feeds, YT } = window.MkFeeds);
     ok(() => Look.init()); ok(() => W.init()); ok(() => YH.init()); ok(() => Each.init());
@@ -80061,7 +80189,7 @@ html.tv .yh-cm{grid-template-columns:40px 1fr}html.tv .yh-cm.nav-focus{outline:3
   };
   if (window.MkFeeds) late(); else addEventListener('mkc:lazy', late);
   // seats can differ: the tab follows the seat
-  setInterval(() => ok(() => YH.tab()), 2000);
+  setInterval(() => { ok(() => YH.tab()); ok(() => Find.tab()); if (typeof S !== 'undefined' && S.view === 'home' && !document.hidden) ok(() => Find.row()); }, 2000);
   window.MkYouTubeHub = { Ask, W, YH, Each, Pos, Sponsor, chapters, YD, Lists, Comments };
 })();
 </script>
@@ -80123,10 +80251,15 @@ span.st-logo svg { height: 15px; width: auto; display: block; }
 #stLayer .stp-chat { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 10px; background: #18181b; }
 #stLayer .stp-hint { margin-top: auto; display: flex; gap: 14px; font-size: 12px; color: rgba(255,255,255,.5); }
 #stLayer .stp-hint kbd { font: inherit; border: 1px solid rgba(255,255,255,.25); border-radius: 5px; padding: 0 5px; margin-right: 5px; display: inline-flex; align-items: center; }
-#stLayer .stp-sink { position: absolute; width: 1px; height: 1px; overflow: hidden; outline: 0; }
+/* 3.19.2: kept off the video. Twitch only starts when nothing at all (even 1px) sits over its player */
+#stLayer .stp-sink { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; overflow: hidden; outline: 0; }
 #stLayer.stp-hide .stp-side { display: none; }
 #stLayer.stp-ph { flex-direction: column; }
-#stLayer.stp-ph .stp-v { flex: 0 0 auto; width: 100%; aspect-ratio: 16/9; padding-top: env(safe-area-inset-top); }
+/* 3.19.2: phone. The player starts below the status bar (the Android app draws under it), and Twitch's player
+   gets its own minimum of 300px tall so its title and buttons don't pile up */
+#stLayer.stp-ph .stp-v { flex: 0 0 auto; width: 100%; aspect-ratio: auto; height: calc(56.25vw + env(safe-area-inset-top, 0px)); box-sizing: border-box; padding-top: 0; background: #000; }
+#stLayer.stp-ph.stp-tw .stp-v { height: calc(max(300px, 56.25vw) + env(safe-area-inset-top, 0px)); }
+#stLayer.stp-ph .stp-v iframe { top: env(safe-area-inset-top, 0px); height: calc(100% - env(safe-area-inset-top, 0px)); }
 #stLayer.stp-ph .stp-side { flex: 1; border-left: 0; border-top: 1px solid rgba(255,255,255,.08); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
 html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
 @media (max-height: 640px) { #stLayer .stp-i img, #stLayer .stp-noimg { width: 96px; } #stLayer .stp-side { gap: 9px; padding: 12px; } }
@@ -80164,6 +80297,10 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
   var arr = function (v) { return Array.isArray(v) ? v : []; };
   var h = function (s) { return ok(function () { return esc(s); }, String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; })); };
   var note = function (m, k) { ok(function () { toast(m, k); }); };
+  /* 3.19.2: the stream players play inside MKCinema and nothing in them can open a page: no new tab, no
+     ad page, no "Visit KICK/Twitch" jump, and never replacing MKCinema. Their own buttons stay where they are.
+     Twitch chat (computer only) may still open Twitch's sign-in or a posted link in a new tab. mkc:sbOff=1 = old way. */
+  var SB = ok(function () { return localStorage.getItem('mkc:sbOff') === '1'; }, false) ? '' : 'allow-scripts allow-same-origin allow-presentation';
   var SV = { tw: { n: 'Twitch', c: '#bf94ff' }, kk: { n: 'Kick', c: '#53fc18' } };
   var on = function (s) { return !kids() && (s === 'tw' ? CFG.stTwitch === true : s === 'kk' ? CFG.stKick === true : (CFG.stTwitch === true || CFG.stKick === true)); };
   var svcs = function () { return ['tw', 'kk'].filter(on); };
@@ -80450,8 +80587,9 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       if (!i || !SV[i.s]) return;
       var el = this.el(); this.cur = i;
       this.list = arr(list).slice(0, 30); this.chat = false; this.side = true; SP.give();
+      el.classList.toggle('stp-tw', i.s === 'tw');
       el.classList.toggle('stp-ph', !TVM && ok(function () { return matchMedia('(orientation: portrait) and (max-width: 820px)').matches; }, false));
-      $1('.stp-v', el).innerHTML = '<iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="' + h(SV[i.s].n) + '" referrerpolicy="strict-origin-when-cross-origin" src="' + h(this.src(i)) + '"></iframe>';
+      $1('.stp-v', el).innerHTML = '<iframe' + (SB ? ' sandbox="' + SB + '"' : '') + ' allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="' + h(SV[i.s].n) + '" referrerpolicy="strict-origin-when-cross-origin" src="' + h(this.src(i)) + '"></iframe>';
       ok(function () { openLayer('stLayer'); }); el.hidden = false; el.classList.remove('stp-hide');
       this.foc = Math.max(0, this.list.findIndex(function (x) { return x.s === i.s && x.id === i.id; }));
       this.drawSide();
@@ -80466,7 +80604,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       side.innerHTML = '<div class="stp-top"><button type="button" class="stp-back" data-nav data-stpx aria-label="' + h('Back') + '">' + SVG(IC.back, 18) + '</button><div class="stp-nm"><b translate="no">' + h(i.n || i.id) + '</b><span><span class="st-svc" style="--stc:' + SV[i.s].c + '" translate="no">' + SV[i.s].n + '</span>' + (i.cat ? ' · <span translate="no">' + h(i.cat) + '</span>' : '') + '</span></div></div>'
         + '<div class="stp-acts"><button type="button" class="chip stp-fol' + (f ? ' on' : '') + '" data-nav data-stpf>' + SVG(f ? IC.check : IC.plus, 14) + h(f ? 'Followed' : 'Follow') + '</button>' + (SP.on() ? '<button type="button" class="chip stp-fol stp-pty' + (pv ? ' on' : '') + '" data-nav data-stpp aria-pressed="' + pv + '">' + SVG(IC.party, 14) + (SP.code() ? '<span translate="no">' + h(SP.code()) + '</span> · ' + SP.count() : h('Watch party')) + '</button>' : '') + '</div>'
         + (pv ? '<div class="stp-lh">' + h('Watch party') + '</div><div class="stp-party"></div>' : i.s === 'tw' && !TVM ? '<div class="segc stp-tabs" role="tablist"><button type="button" role="tab" data-nav data-stpt="0" class="' + (chat ? '' : 'on') + '">' + SVG(IC.list, 14) + h('Live streams') + '</button><button type="button" role="tab" data-nav data-stpt="1" class="' + (chat ? 'on' : '') + '">' + SVG(IC.chat, 14) + h('Chat') + '</button></div>' : '<div class="stp-lh">' + h('Live streams') + '</div>')
-        + (pv ? '' : chat ? '<iframe class="stp-chat" title="' + h('Chat') + '" src="https://www.twitch.tv/embed/' + encodeURIComponent(i.id) + '/chat?parent=' + encodeURIComponent(location.hostname) + '&darkpopout"></iframe>'
+        + (pv ? '' : chat ? '<iframe class="stp-chat"' + (SB ? ' sandbox="' + SB + ' allow-forms allow-popups allow-popups-to-escape-sandbox"' : '') + ' title="' + h('Chat') + '" src="https://www.twitch.tv/embed/' + encodeURIComponent(i.id) + '/chat?parent=' + encodeURIComponent(location.hostname) + '&darkpopout"></iframe>'
           : '<div class="stp-list">' + this.list.map(function (x, n) { return '<button type="button" class="stp-i' + (x.s === i.s && x.id === i.id ? ' on' : '') + '" data-nav data-stpi="' + n + '">' + (x.img ? '<img src="' + h(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="stp-noimg"></span>') + '<span><b translate="no">' + h(x.n || x.id) + '</b><small><span class="st-svc" style="--stc:' + SV[x.s].c + '" translate="no">' + SV[x.s].n + '</span>' + (x.v ? ' ' + fmtV(x.v) : '') + '</small></span></button>'; }).join('') + '</div>')
         + (TVM ? '<div class="stp-hint"><span><kbd>OK</kbd>' + h('Switch stream') + '</span><span><kbd>' + SVG(IC.back, 12) + '</kbd>' + h('Hide list') + '</span></div><p class="stp-tip">' + h('With the list hidden, OK lets you use the player\'s own buttons.') + '</p>' : '');
       $1('[data-stpx]', side).addEventListener('click', function () { Player.close(); });
@@ -80478,7 +80616,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       if (TVM && this.side) this.focusList();
     },
     swap: function (x) {
-      this.cur = x; var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x); SP.tell(); SP.note();
+      this.cur = x; $1('#stLayer').classList.toggle('stp-tw', x.s === 'tw'); var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x); SP.tell(); SP.note();
       this.foc = Math.max(0, this.list.findIndex(function (y) { return y.s === x.s && y.id === x.id; })); this.drawSide();
     },
     redrawChip: function () { var b = $1('#stLayer [data-stpp]'); if (!b) return; var c = SP.code(); b.innerHTML = SVG(IC.party, 14) + (c ? '<span translate="no">' + h(c) + '</span> · ' + SP.count() : h('Watch party')); },
@@ -80982,6 +81120,618 @@ d.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.clos
 apply();go();
 try{CFG_HOOKS.push(k=>{if(k==='mkRun')apply()})}catch(e){}
 window.BarRunner={apply,names};
+})();
+</script>
+<style id="mk-320-tg-css">
+/* 3.20 Telegram videos (uses the YouTube page's cards, chips and tiles) */
+.tg-mark{display:inline-flex;align-items:center;gap:10px;height:100%}
+.tg-mark svg{height:100%;width:auto;flex:none}
+.tg-mark b{font:600 20px/1 var(--f-body);color:var(--ink);letter-spacing:-.01em}
+.yh-logo-telegram{height:28px}
+html.tv .yh-tile .yh-logo-telegram{height:36px}html.tv .tg-mark b{font-size:25px}
+#view-tgv{padding:28px var(--pad-x,40px) 80px}
+#tgBody{max-width:1600px}
+.tg-who{color:var(--mute);font:500 var(--fs-body) var(--f-body)}
+.tg-th img{position:absolute;inset:0}
+.tg-dur{position:absolute;right:8px;bottom:8px;z-index:1;padding:2px 7px;border-radius:6px;background:rgba(10,10,11,.82);color:var(--ink);font:600 12px var(--f-body);font-style:normal}
+/* sign in */
+.tg-sign{max-width:560px;display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin:8px 0}
+.tg-sign>.tg-mark{height:34px}
+.tg-h{font:700 var(--fs-h2)/1.15 var(--f-display);margin:2px 0 0;color:var(--ink)}
+.tg-why{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tg-why li{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;color:var(--mute);font:400 var(--fs-body)/1.45 var(--f-body)}
+.tg-why svg{width:20px;height:20px;color:var(--ink);margin-top:2px}
+.tg-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.tg-err{margin:0;color:var(--bad,#ff8a80);font:500 var(--fs-body) var(--f-body)}
+.tg-f{display:flex;flex-direction:column;gap:8px;width:100%;color:var(--mute);font:500 var(--fs-small) var(--f-body)}
+.tg-f .inp{width:100%;max-width:360px;font-size:18px;letter-spacing:.02em}
+.tg-f small{color:var(--dim)}
+.tg-qrbox{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.tg-qr{width:220px;height:220px;padding:10px;border-radius:var(--r-l);background:#fff;display:grid;place-items:center;flex:none}
+.tg-qr svg{width:100%;height:100%;display:block}
+.tg-qr .yh-load{color:#333}
+.tg-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;color:var(--ink);font:500 var(--fs-body)/1.4 var(--f-body);max-width:280px}
+.tg-steps li::marker{color:var(--dim)}
+/* choose chats */
+.tg-pick{max-width:640px}
+.tg-pick .row-title{margin:0 0 6px}
+.tg-note{color:var(--mute);font:400 var(--fs-body)/1.45 var(--f-body);margin:0 0 14px}
+.tg-find{width:100%;margin:0 0 12px}
+.tg-plist{display:flex;flex-direction:column;gap:2px;margin:0 0 16px}
+.tg-prow{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;padding:10px 12px;border:0;border-radius:var(--r-m);background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.tg-prow .switch{pointer-events:none}
+.tg-pn{min-width:0}.tg-pn b{display:block;font:600 var(--fs-ui) var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tg-pn small{color:var(--dim);font-size:var(--fs-small)}
+.yh-av svg{width:16px;height:16px}
+@media (hover:hover){.tg-prow:hover{background:var(--s2)}}
+html.tv .tg-prow.nav-focus{outline:3px solid var(--focus-ring);outline-offset:-3px}
+/* Telegram's sponsored post, under a channel's videos */
+.tg-ad{max-width:560px;margin:34px 0 0;padding:16px 18px;border-radius:var(--r-l);border:1px solid var(--line);background:var(--s2)}
+.tg-ad-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}
+.tg-ad-k{color:var(--dim);font:600 var(--fs-label) var(--f-body);text-transform:uppercase;letter-spacing:.08em}
+.tg-ad-why{border:0;background:none;color:var(--dim);font:500 var(--fs-small) var(--f-body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tg-ad-t{display:block;color:var(--ink);font:600 var(--fs-ui) var(--f-body);margin:0 0 4px}
+.tg-ad-p{margin:0 0 12px;color:var(--mute);font:400 var(--fs-body)/1.45 var(--f-body);white-space:pre-line}
+/* Home row cards keep the YouTube row size */
+.tg-row .rail .tg-rc{flex:none;width:300px}
+html.tv .tg-row .rail .tg-rc{width:360px}
+@media (max-width:700px){#view-tgv{padding:12px 16px 120px}.tg-row .rail .tg-rc{width:240px}.tg-qrbox{gap:18px}.tg-qr{width:200px;height:200px}}
+html.tv #view-tgv{padding:44px 64px 80px}
+html.tv .tg-h{font-size:40px}html.tv .tg-why li,html.tv .tg-steps{font-size:22px}html.tv .tg-qr{width:300px;height:300px}
+html.tv .tg-pn b{font-size:21px}html.tv .tg-pn small{font-size:17px}html.tv .tg-dur{font-size:15px}
+html.tv .tg-sign{max-width:1100px}
+html.tv .tg-steps{max-width:560px}
+html.tv .tg-ad{max-width:760px;padding:22px 26px}html.tv .tg-ad-k{font-size:15px}html.tv .tg-ad-why{font-size:17px}html.tv .tg-ad-t{font-size:22px}html.tv .tg-ad-p{font-size:19px}
+html.tv .tg-who{font-size:20px}
+</style>
+<script id="mk-320-tg">
+/* 3.20 Telegram videos (the owner 2026-12-05: "Design it and add it")
+   Watch the videos in the person's OWN Telegram chats and channels in MKCinema's player.
+   - Off by default: one more switch in the welcome question and in Settings › Home.
+   - Sign in with a QR code scanned by Telegram on a phone (TVs and computers), or a phone number and code (phones).
+   - Only the chats the person picks are read. Nothing here lists, searches for, suggests or bundles channels.
+   - The sign-in lives on this device only (localStorage 'mktg:*', outside the 'mkc:' keys that sync or back up).
+     No MKCinema server is involved: the browser talks to Telegram directly with Telegram's own encryption.
+   - Telegram's rules: the app says it uses Telegram's API, shows Telegram's sponsored posts under a channel's videos
+     (required for any app that opens channels), never uses Telegram's logo as its own.
+   - Playback: /tgs/<id> is answered by sw.js, which asks this page for the bytes (Range requests), so the normal player,
+     the MKV engine, subtitles files, speed and the remote all work. Videos never go to the native players (they cannot
+     reach the page). Where no service worker controls the page, a video up to 1.5 GB is loaded whole first.
+   Rollback: localStorage mkc:tgOff=1. */
+(() => {
+  'use strict';
+  try { if (localStorage.getItem('mkc:tgOff') === '1') return; } catch (e) { /* storage blocked */ }
+  if (typeof CFG === 'undefined' || typeof SECTIONS === 'undefined' || typeof playStream !== 'function') return;
+  const APP = { id: Number('31204390') || 0, hash: '177dc7fa821af89b610ec38a0395250c' };
+  const LIB = '/vendor/gramjs-2.26.22.min.js';
+  const ok = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const kids = () => ok(() => typeof Seats !== 'undefined' && Seats.kids(), false);
+  const DEFS = { tgOn: false, tgRow: true };
+  if (typeof CFG_DEFAULTS === 'object') Object.keys(DEFS).forEach((k) => { if (!(k in CFG_DEFAULTS)) CFG_DEFAULTS[k] = DEFS[k]; });
+  Object.keys(DEFS).forEach((k) => { if (!(k in CFG) || CFG[k] == null) CFG[k] = DEFS[k]; });
+  const on = () => !!CFG.tgOn && !kids();
+  const TGI = '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>';
+  const LOGO = "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\" xmlns:c2pa=\"http://c2pa.org/manifest\"><defs><linearGradient id=\"mktg-g\" x1=\"120\" y1=\"240\" x2=\"120\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#1d93d2\"/><stop offset=\"1\" stop-color=\"#38b0e3\"/></linearGradient></defs><circle cx=\"120\" cy=\"120\" r=\"120\" fill=\"url(#mktg-g)\"/><path d=\"M81.229,128.772l14.237,39.406s1.78,3.687,3.686,3.687,30.255-29.492,30.255-29.492l31.525-60.89L81.737,118.6Z\" fill=\"#c8daea\"/><path d=\"M100.106,138.878l-2.733,29.046s-1.144,8.9,7.754,0,17.415-15.763,17.415-15.763\" fill=\"#a9c6d8\"/><path d=\"M81.486,130.178,52.2,120.636s-3.5-1.42-2.373-4.64c.232-.664.7-1.229,2.1-2.2,6.489-4.523,120.106-45.36,120.106-45.36s3.208-1.081,5.1-.362a2.766,2.766,0,0,1,1.885,2.055,9.357,9.357,0,0,1,.254,2.585c-.009.752-.1,1.449-.169,2.542-.692,11.165-21.4,94.493-21.4,94.493s-1.239,4.876-5.678,5.043A8.13,8.13,0,0,1,146.1,172.5c-8.711-7.493-38.819-27.727-45.472-32.177a1.27,1.27,0,0,1-.546-.9c-.093-.469.417-1.05.417-1.05s52.426-46.6,53.821-51.492c.108-.379-.3-.566-.848-.4-3.482,1.281-63.844,39.4-70.506,43.607A3.21,3.21,0,0,1,81.486,130.178Z\" fill=\"#fff\"/><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0NTRjMWFmNy0wOGIwLTQ5MTQtYTAwYy1jYjIyNzRiNWQ3MGQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaG0lWBfzZg6WCN5kpL5iGDMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDplYjVlOWU1OC1jZTExLTQ3MmMtOWZhMy1iMGU5YTU0YTBkMDJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoYnoqrSd4oA8vrOM/mLKPRAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggWTNKnrM+Ad3jOmKj3tLnExFZ2uIEnHYlcHO7ePZk1pqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaPKyK0/NQuZwGCGxpyyNh68AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIG68eGhD4lY6vPZ8oUy0rOX4m8XAvPQ735uMOH7ElqetZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQSzZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQ1NGMxYWY3LTA4YjAtNDkxNC1hMDBjLWNiMjI3NGI1ZDcwZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjg5YjBkMzczLTdjOGYtNGU5MC1iZDU3LWFjYjE1YjU2M2QzN3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBZM0qesz4B3eM6YqPe0ucTEVna4gScdiVwc7t49mTWmqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggcGjOJ23aeVdwxSzszrgMt0GEnA8qH7RkrCsEq5sJDReiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg/6smM6TQsj+ALP0cWU3sBZNzOA510oMYoxXKmxCciYp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIMxpk55PLoGRqRlzcm5IpRsz64U+zqQZ01AWZMqkKxVk5kxepEf1V8GZ57+ATBsbnP8COLXONwskyHd5Ss7I1o=</c2pa:manifest></metadata></svg>";
+  window.MkLogos = Object.assign(window.MkLogos || {}, { telegram: LOGO });
+  const mark = () => `<span class="tg-mark" translate="no">${LOGO}<b>Telegram</b></span>`;
+  // this device only, one Telegram account per seat
+  const seat = () => (typeof SEAT === 'string' && SEAT) || 'main';
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(`mktg:${k}:${seat()}`); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { if (v == null) localStorage.removeItem(`mktg:${k}:${seat()}`); else localStorage.setItem(`mktg:${k}:${seat()}`, JSON.stringify(v)); } catch (e) { /* full */ } },
+  };
+  const Usage2 = (k) => ok(() => Usage.add('tg', k));
+
+  /* ================= 1. Telegram itself ================= */
+  const T = {
+    client: null, me: null, state: 'out', libP: null, seatAt: '',
+    lib() {
+      if (window.MkGram) return Promise.resolve(window.MkGram);
+      if (!this.libP) this.libP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.async = true; s.onload = () => (window.MkGram ? res(window.MkGram) : rej(new Error('lib'))); s.onerror = () => { this.libP = null; rej(new Error('lib')); }; document.head.appendChild(s); });
+      return this.libP;
+    },
+    make(sess) {
+      const G = window.MkGram;
+      const c = new G.TelegramClient(new G.StringSession(sess || ''), APP.id, APP.hash, {
+        connectionRetries: 3, useWSS: true, autoReconnect: true, deviceModel: IS_TV ? 'MKCinema TV' : 'MKCinema',
+        systemVersion: ok(() => (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform, '') || 'Web',
+        appVersion: ok(() => String(APP_VERSION), '') || 'web', langCode: ok(() => I18N.code, '') || 'en', systemLangCode: 'en',
+      });
+      ok(() => c.setLogLevel('none'));
+      return c;
+    },
+    has: () => !!LS.get('s', ''),
+    save() { if (this.client) LS.set('s', this.client.session.save()); },
+    async start() {
+      if (this.seatAt && this.seatAt !== seat()) await this.drop();
+      if (this.client && this.me) return true;
+      if (!this.has() || !APP.id) { this.state = 'out'; return false; }
+      if (this.startP) return this.startP;
+      this.startP = (async () => {
+        this.state = 'wait';
+        try {
+          await this.lib(); const c = this.make(LS.get('s', '')); await c.connect();
+          if (!(await c.checkAuthorization())) { ok(() => c.disconnect()); LS.set('s', null); this.state = 'out'; return false; }
+          this.client = c; this.seatAt = seat(); this.me = await c.getMe(); this.state = 'in'; this.save(); this.listen(); return true;
+        } catch (e) { this.state = 'err'; this.err = e; return false; } finally { this.startP = null; }
+      })();
+      return this.startP;
+    },
+    async fresh() { await this.lib(); await this.drop(); const c = this.make(''); await c.connect(); this.client = c; this.seatAt = seat(); return c; },
+    async drop() { const c = this.client; this.client = null; this.me = null; this.state = 'out'; Media.clear(); if (c) { try { await c.disconnect(); } catch (e) { /* gone */ } try { c.destroy && (await c.destroy()); } catch (e) { /* gone */ } } },
+    done(user) { this.me = user; this.state = 'in'; this.save(); this.listen(); Usage2('signin'); },
+    listen() { /* nothing to listen to yet: lists are read when the page opens */ },
+    async signOut() {
+      try { if (this.client) await this.client.invoke(new window.MkGram.Api.auth.LogOut()); } catch (e) { /* already out */ }
+      await this.drop(); LS.set('s', null); LS.set('p', null); LS.set('pos', null); Usage2('signout');
+    },
+    /* the chats the person can pick from: Saved Messages first, then their chats in Telegram's own order */
+    async dialogs() {
+      const G = window.MkGram, c = this.client; if (!c) return [];
+      const ds = await c.getDialogs({ limit: 120 });
+      const out = [{ k: 'me', n: 'Saved Messages', kind: 'me' }];
+      ds.forEach((d) => {
+        const e = d.entity; if (!e || d.isUser && e.self) return;
+        const kind = e.className === 'Channel' ? (e.megagroup ? 'group' : 'channel') : e.className === 'Chat' ? 'group' : 'user';
+        if (kind === 'user' && e.bot) return;
+        out.push({ k: String(e.id), n: d.title || d.name || '', kind, t: e.className, h: e.accessHash ? String(e.accessHash) : '' });
+      });
+      return out;
+    },
+    peer(p) {
+      const G = window.MkGram, A = G.Api, b = (v) => G.bigInt(String(v || '0'));
+      if (!p || p.kind === 'me') return new A.InputPeerSelf();
+      if (p.t === 'Channel') return new A.InputPeerChannel({ channelId: b(p.k), accessHash: b(p.h) });
+      if (p.t === 'Chat') return new A.InputPeerChat({ chatId: b(p.k) });
+      return new A.InputPeerUser({ userId: b(p.k), accessHash: b(p.h) });
+    },
+    /* the newest videos in one picked chat: real videos and video files sent as documents (MKV and others) */
+    async videos(p, limit = 60) {
+      const G = window.MkGram, A = G.Api, c = this.client; if (!c) return [];
+      const peer = this.peer(p);
+      const [v, d] = await Promise.all([
+        c.getMessages(peer, { limit, filter: new A.InputMessagesFilterVideo() }).catch(() => []),
+        c.getMessages(peer, { limit: 40, filter: new A.InputMessagesFilterDocument() }).catch(() => []),
+      ]);
+      const seen = new Set(), out = [];
+      [...arr(v), ...arr(d)].forEach((m) => { const it = Media.item(m, p); if (it && !seen.has(it.id)) { seen.add(it.id); out.push(it); } });
+      return out.sort((a, b) => b.at - a.at).slice(0, limit);
+    },
+  };
+
+  /* ================= 2. Videos: what they are, pictures, bytes ================= */
+  const VID = /^video\//i, FILE = /\.(mkv|mp4|m4v|webm|mov|avi|ts|m2ts|wmv|flv|3gp)$/i;
+  const Media = {
+    reg: new Map(), thumbs: new Map(), blocks: new Map(), BS: 512 * 1024, MAXB: 48,
+    clear() { this.reg.clear(); this.blocks.clear(); this.thumbs.forEach((u) => ok(() => URL.revokeObjectURL(u))); this.thumbs.clear(); },
+    item(m, p) {
+      const doc = m && m.media && m.media.document; if (!doc || doc.className !== 'Document') return null;
+      const attrs = arr(doc.attributes), va = attrs.find((a) => a.className === 'DocumentAttributeVideo'), fa = attrs.find((a) => a.className === 'DocumentAttributeFilename');
+      const file = (fa && fa.fileName) || '';
+      if (!(VID.test(doc.mimeType || '') || FILE.test(file))) return null;
+      if (va && va.roundMessage) return null; // round video notes are not films
+      const size = Number(String(doc.size || 0)), dur = va ? Number(va.duration) || 0 : 0;
+      if (dur && dur < 20) return null;
+      const cap = String(m.message || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
+      const t = (cap.length > 2 ? cap : file.replace(/\.[^.]+$/, '').replace(/[._]+/g, ' ').trim()) || 'Video';
+      const id = `${p.k}-${m.id}`;
+      const it = { id, mid: m.id, pk: p.k, src: p.n, t: t.slice(0, 140), file: file || `${id}.mp4`, size, dur, w: va ? va.w : 0, h: va ? va.h : 0, mime: /^video\/[\w.+-]+$/i.test(doc.mimeType || '') ? doc.mimeType : (/\.mkv$/i.test(file || '') ? 'video/x-matroska' : 'video/mp4'), at: (Number(m.date) || 0) * 1000, cap: String(m.message || '').slice(0, 1200) };
+      this.reg.set(id, { it, m, p });
+      return it;
+    },
+    // a small picture for the card (Telegram's own preview), loaded a few at a time
+    q: [], busy: 0,
+    thumb(id) {
+      if (this.thumbs.has(id)) return Promise.resolve(this.thumbs.get(id));
+      return new Promise((res) => { this.q.push([id, res]); this.pump(); });
+    },
+    pump() {
+      while (this.busy < 3 && this.q.length) {
+        const [id, res] = this.q.shift(), r = this.reg.get(id);
+        if (!r || !T.client) { res(''); continue; }
+        this.busy++;
+        const th = arr(r.m.media.document.thumbs).filter((x) => x.className === 'PhotoSize' || x.className === 'PhotoSizeProgressive');
+        const big = th.sort((a, b) => (b.w || 0) - (a.w || 0))[0];
+        (big ? T.client.downloadMedia(r.m, { thumb: big }) : Promise.resolve(null)).then((buf) => {
+          const u = buf && buf.length ? URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' })) : '';
+          if (u) this.thumbs.set(id, u); res(u);
+        }).catch(() => res('')).finally(() => { this.busy--; this.pump(); });
+      }
+    },
+    // the bytes from start to end (inclusive), at most 1 MB per answer
+    async read(id, start, end) {
+      const r = this.reg.get(id); if (!r || !T.client) throw new Error('gone');
+      const size = r.it.size; if (start >= size) return new Uint8Array(0);
+      end = Math.min(end == null ? size - 1 : end, size - 1, start + 2 * this.BS - 1 - (start % this.BS));
+      const b0 = Math.floor(start / this.BS), b1 = Math.floor(end / this.BS);
+      const parts = []; for (let b = b0; b <= b1; b++) parts.push(await this.block(r, b));
+      for (let b = b1 + 1; b <= b1 + 4 && b * this.BS < size; b++) this.block(r, b).catch(() => {}); // read ahead
+      const all = parts.length === 1 ? parts[0] : (() => { const u = new Uint8Array(parts.reduce((n, x) => n + x.length, 0)); let o = 0; parts.forEach((x) => { u.set(x, o); o += x.length; }); return u; })();
+      return all.subarray(start - b0 * this.BS, end - b0 * this.BS + 1);
+    },
+    block(r, b) {
+      const key = `${r.it.id}:${b}`; const got = this.blocks.get(key);
+      if (got) { this.blocks.delete(key); this.blocks.set(key, got); return got; }
+      const G = window.MkGram;
+      const p = (async () => {
+        let tries = 0;
+        for (;;) {
+          try {
+            for await (const chunk of T.client.iterDownload({ file: r.m.media, offset: G.bigInt(b * this.BS), requestSize: this.BS, limit: 1, fileSize: G.bigInt(r.it.size), msgData: [T.peer(r.p), r.m.id] })) return new Uint8Array(chunk);
+            return new Uint8Array(0);
+          } catch (e) {
+            const msg = String(e && (e.errorMessage || e.message) || '');
+            // the file's permission ran out: read the message again and carry on
+            if (/FILE_REFERENCE/.test(msg) && tries++ < 2) { const m = await T.client.getMessages(T.peer(r.p), { ids: [r.m.id] }).catch(() => []); if (m && m[0] && m[0].media) { r.m = m[0]; continue; } }
+            if (/FLOOD_WAIT_(\d+)/.test(msg) && tries++ < 2) { await new Promise((z) => setTimeout(z, Math.min(30, Number(RegExp.$1)) * 1000)); continue; }
+            throw e;
+          }
+        }
+      })();
+      this.blocks.set(key, p); p.catch(() => this.blocks.delete(key));
+      while (this.blocks.size > this.MAXB) this.blocks.delete(this.blocks.keys().next().value);
+      return p;
+    },
+  };
+
+  /* ================= 3. The service worker asks this page for bytes ================= */
+  const Bridge = {
+    init() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        const d = e.data || {}; if (d.type !== 'mktg:read') return;
+        const port = e.ports && e.ports[0]; if (!port) return;
+        const r = Media.reg.get(d.id);
+        if (!r) { port.postMessage({ ok: false }); return; }
+        Media.read(d.id, d.start, d.end).then((u) => {
+          const buf = u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
+          port.postMessage({ ok: true, buf, total: r.it.size, mime: r.it.mime }, [buf]);
+        }).catch(() => port.postMessage({ ok: false }));
+      });
+    },
+    ready: () => !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+  };
+
+  /* ================= 4. Playing in MKCinema's player ================= */
+  const Pos = {
+    all() { return LS.get('pos', {}) || {}; },
+    get(id) { return this.all()[id] || null; },
+    save(it, t, d) {
+      if (!it || !(d > 0)) return; const a = this.all();
+      if (t > d - 25 || t < 20) delete a[it.id]; else a[it.id] = { t: Math.round(t), d: Math.round(d), at: Date.now() };
+      LS.set('pos', Object.fromEntries(Object.entries(a).sort((x, y) => y[1].at - x[1].at).slice(0, 40)));
+    },
+  };
+  const Play = {
+    cur: null,
+    async open(it) {
+      if (!it || !T.client) return;
+      const r = Media.reg.get(it.id); if (!r) return;
+      let url = `/tgs/${encodeURIComponent(it.id)}/${encodeURIComponent(it.file.replace(/[^\w.\- ]+/g, '_'))}`;
+      if (!Bridge.ready()) {
+        // no service worker on this page: load a smaller video whole, or say what helps
+        if (it.size > (IS_TV ? 150 : 400) * 1024 ** 2) { toast('Reload MKCinema once, then play this video again', 'info', 4200); return; }
+        toast('Loading the whole video first…', 'info', 2600);
+        try { const parts = []; for (let o = 0; o < it.size; o += 2 * Media.BS) parts.push(await Media.read(it.id, o, o + 2 * Media.BS - 1)); url = URL.createObjectURL(new Blob(parts, { type: /^video\/[\w.+-]+$/i.test(it.mime || '') ? it.mime : 'video/mp4' })); } catch (e) { toast('Telegram did not send this video', 'err'); return; }
+      }
+      const pic = Media.thumbs.get(it.id) || '';
+      const meta = { id: `tg:${it.id}`, type: 'movie', name: it.t, poster: pic, background: pic, description: it.cap, _tg: true };
+      const stream = { name: 'Telegram', title: `${it.file}\n${fmtBytes(it.size)}`, url, _local: true, _tg: it.id, _addon: 'Telegram', behaviorHints: { filename: it.file, videoSize: it.size } };
+      ok(() => { stream._tel = Telemetry.parse(stream); stream._tel.source = null; });
+      this.cur = it; const p = Pos.get(it.id);
+      playStream({ meta, video: null, streams: [stream] }, stream, { startAt: p ? p.t : 0 });
+      Usage2('play');
+    },
+    tick() {
+      if (!this.cur || typeof P === 'undefined' || !P.stream || P.stream._tg !== this.cur.id) return;
+      const v = typeof video !== 'undefined' ? video : $('#player video'); if (!v) return;
+      const t = ok(() => pNow(), v.currentTime), d = ok(() => pDur(), v.duration);
+      if (isFinite(d) && d > 0) Pos.save(this.cur, t, d);
+    },
+    init() { setInterval(() => this.tick(), 5000); },
+  };
+
+  /* ================= 5. Sign in ================= */
+  const b64u = (u8) => btoa(String.fromCharCode.apply(null, Array.from(u8))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const Sign = {
+    tok: 0, step: 'start', msg: '', hint: '',
+    stop() { this.tok++; this.step = 'start'; this.msg = ''; },
+    async qr(paint) {
+      const tok = ++this.tok, G = await T.lib(), A = G.Api;
+      let c; try { c = await T.fresh(); } catch (e) { this.fail('Telegram could not be reached. Check your internet and try again.', paint); return; }
+      let done = false;
+      c.addEventHandler((u) => { if (u && u.className === 'UpdateLoginToken') done = true; });
+      while (tok === this.tok && !done) {
+        let r;
+        try { r = await c.invoke(new A.auth.ExportLoginToken({ apiId: APP.id, apiHash: APP.hash, exceptIds: [] })); } catch (e) { if (/SESSION_PASSWORD_NEEDED/.test(e.errorMessage || '')) return this.pass(paint, tok); this.fail(this.why(e), paint); return; }
+        if (r.className === 'auth.LoginTokenSuccess') return this.win(r.authorization.user, paint);
+        if (r.className === 'auth.LoginTokenMigrateTo') {
+          try { await c._switchDC(r.dcId); const m = await c.invoke(new A.auth.ImportLoginToken({ token: r.token })); if (m.className === 'auth.LoginTokenSuccess') return this.win(m.authorization.user, paint); } catch (e) { if (/SESSION_PASSWORD_NEEDED/.test(e.errorMessage || '')) return this.pass(paint, tok); this.fail(this.why(e), paint); return; }
+        }
+        if (r.className === 'auth.LoginToken') {
+          this.step = 'qr'; paint({ qr: `tg://login?token=${b64u(new Uint8Array(r.token))}` });
+          const until = Date.now() + Math.max(10, Math.min(60, Number(r.expires) - Math.floor(Date.now() / 1000) - 2)) * 1000;
+          while (tok === this.tok && !done && Date.now() < until) await new Promise((z) => setTimeout(z, 700));
+        }
+      }
+      if (tok !== this.tok) return;
+      // scanned: ask once more for the finished sign-in
+      try {
+        const r = await c.invoke(new A.auth.ExportLoginToken({ apiId: APP.id, apiHash: APP.hash, exceptIds: [] }));
+        if (r.className === 'auth.LoginTokenSuccess') return this.win(r.authorization.user, paint);
+        if (r.className === 'auth.LoginTokenMigrateTo') { await c._switchDC(r.dcId); const m = await c.invoke(new A.auth.ImportLoginToken({ token: r.token })); if (m.className === 'auth.LoginTokenSuccess') return this.win(m.authorization.user, paint); }
+        this.fail('Telegram did not finish signing in. Try again.', paint);
+      } catch (e) { if (/SESSION_PASSWORD_NEEDED/.test(e.errorMessage || '')) return this.pass(paint, tok); this.fail(this.why(e), paint); }
+    },
+    async phone(num, paint) {
+      const tok = ++this.tok;
+      try { const c = await T.fresh(); const r = await c.sendCode({ apiId: APP.id, apiHash: APP.hash }, num); if (tok !== this.tok) return; this.num = num; this.hash = r.phoneCodeHash; this.step = 'code'; this.viaApp = !!r.isCodeViaApp; paint(); } catch (e) { this.fail(this.why(e), paint); }
+    },
+    async code(code, paint) {
+      const tok = this.tok, A = window.MkGram.Api;
+      try { const r = await T.client.invoke(new A.auth.SignIn({ phoneNumber: this.num, phoneCodeHash: this.hash, phoneCode: String(code).replace(/\D/g, '') })); if (tok !== this.tok) return; if (r.className === 'auth.AuthorizationSignUpRequired') { this.fail('This number has no Telegram account yet. Make one in the Telegram app first.', paint); return; } this.win(r.user, paint); } catch (e) { if (/SESSION_PASSWORD_NEEDED/.test(e.errorMessage || '')) return this.pass(paint, tok); this.msg = this.why(e); paint(); }
+    },
+    async pass(paint, tok) {
+      try { const pw = await T.client.invoke(new window.MkGram.Api.account.GetPassword()); this.hint = pw.hint || ''; } catch (e) { this.hint = ''; }
+      if (tok !== this.tok) return; this.step = 'pass'; this.msg = ''; paint();
+    },
+    async password(pw, paint) {
+      const tok = this.tok;
+      try { const u = await T.client.signInWithPassword({ apiId: APP.id, apiHash: APP.hash }, { password: async () => pw, onError: async () => true }); if (tok === this.tok) this.win(u, paint); } catch (e) { if (tok === this.tok) { this.msg = /PASSWORD_HASH_INVALID|AUTH_USER_CANCEL/.test(String(e.errorMessage || e.message)) ? 'That password is not right.' : this.why(e); paint(); } }
+    },
+    win(user, paint) { this.step = 'start'; this.msg = ''; T.done(user); Picks.first(); paint(); },
+    fail(m, paint) { this.step = 'start'; this.msg = m; paint(); },
+    why(e) {
+      const m = String(e && (e.errorMessage || e.message) || '');
+      if (/PHONE_NUMBER_INVALID/.test(m)) return 'That phone number is not right. Start with + and your country code.';
+      if (/PHONE_CODE_INVALID|PHONE_CODE_EMPTY/.test(m)) return 'That code is not right.';
+      if (/PHONE_CODE_EXPIRED/.test(m)) return 'That code ran out. Ask for a new one.';
+      if (/FLOOD_WAIT/.test(m)) return 'Telegram asks you to wait a while before trying again.';
+      if (/API_ID|APP_VERSION/.test(m)) return 'Telegram is not available in MKCinema right now.';
+      return 'Telegram could not be reached. Check your internet and try again.';
+    },
+  };
+
+  /* ================= 6. The chats the person picked ================= */
+  const Picks = {
+    list() { return arr(LS.get('p', [])); },
+    set(l) { LS.set('p', l); },
+    has(k) { return this.list().some((p) => p.k === k); },
+    toggle(p) { const l = this.list(); const i = l.findIndex((x) => x.k === p.k); if (i >= 0) l.splice(i, 1); else l.push({ k: p.k, n: p.n, kind: p.kind, t: p.t, h: p.h }); this.set(l); },
+    first() { if (!this.list().length) this.set([{ k: 'me', n: 'Saved Messages', kind: 'me' }]); },
+  };
+  const pickName = (p) => (p.kind === 'me' ? 'Saved Messages' : p.n);
+
+  /* ================= 7. Telegram's sponsored posts (required under a channel's videos) ================= */
+  const Ads = {
+    mem: new Map(),
+    async get(p) {
+      if (!p || p.kind !== 'channel' || !T.client) return null;
+      const m = this.mem.get(p.k); if (m && Date.now() - m.at < 5 * 60e3) return m.v;
+      let v = null;
+      try { const r = await T.client.invoke(new window.MkGram.Api.messages.GetSponsoredMessages({ peer: T.peer(p) })); v = arr(r && r.messages)[0] || null; } catch (e) { v = null; }
+      this.mem.set(p.k, { at: Date.now(), v }); return v;
+    },
+    html(a) {
+      return `<aside class="tg-ad" aria-label="Sponsored"><div class="tg-ad-top"><span class="tg-ad-k">${esc(a.sponsorInfo ? 'Ad' : 'Sponsored')}</span>${a.canReport ? '<button type="button" class="tg-ad-why" data-nav data-tgad="why">What’s this?</button>' : ''}</div>
+        <b class="tg-ad-t" translate="no">${esc(a.title || '')}</b><p class="tg-ad-p" translate="no">${esc(a.message || '')}</p>
+        ${a.url ? `<button type="button" class="btn btn-ghost btn-sm tg-ad-go" data-nav data-tgad="go"><span translate="no">${esc(a.buttonText || 'Open')}</span></button>` : ''}</aside>`;
+    },
+    bind(box, a, p) {
+      const el = $('.tg-ad', box); if (!el) return;
+      const seen = () => { if (el._seen) return; el._seen = true; ok(() => T.client.invoke(new window.MkGram.Api.messages.ViewSponsoredMessage({ peer: T.peer(p), randomId: a.randomId })).catch(() => {})); };
+      if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting && x.intersectionRatio > .9)) { seen(); io.disconnect(); } }, { threshold: [.9, 1] }); io.observe(el); } else seen();
+      const go = $('[data-tgad="go"]', el);
+      if (go) go.onclick = () => { ok(() => T.client.invoke(new window.MkGram.Api.messages.ClickSponsoredMessage({ peer: T.peer(p), randomId: a.randomId })).catch(() => {})); if (IS_TV) toast(a.url, 'info', 6000); else window.open(a.url, '_blank', 'noopener'); };
+      const why = $('[data-tgad="why"]', el);
+      if (why) why.onclick = () => toast('Telegram shows this in public channels. Telegram Premium members don’t see these.', 'info', 5200);
+    },
+  };
+
+  /* ================= 8. The Telegram page ================= */
+  const fmtDur = (s) => (s ? fmtTime(s) : '');
+  const TG = {
+    page: false, ch: '', picking: false,
+    card(it, n) {
+      const p = Pos.get(it.id), pct = p && p.d ? Math.min(100, Math.round(p.t / p.d * 100)) : 0;
+      return `<button type="button" class="yh-v tg-v" data-nav data-tgv="${n}" aria-label="${esc(it.t)}"><span class="yh-th tg-th" data-tgth="${esc(it.id)}">${it.dur ? `<em class="tg-dur tnum">${fmtDur(it.dur)}</em>` : ''}${pct ? `<span class="yh-bar" style="width:${pct}%"></span>` : ''}</span>
+        <b class="yh-t">${esc(it.t)}</b><small class="yh-m"><span translate="no">${esc(it.src || '')}</span>${it.size ? ` · ${esc(fmtBytes(it.size))}` : ''}${it.at ? ` · ${esc(new Date(it.at).toLocaleDateString(appLocale(), { month: 'short', day: 'numeric' }))}` : ''}</small></button>`;
+    },
+    pics(box) {
+      $$('[data-tgth]', box).forEach((el) => {
+        if (el._p) return; el._p = true; const id = el.dataset.tgth;
+        Media.thumb(id).then((u) => { if (u && el.isConnected) el.insertAdjacentHTML('afterbegin', `<img src="${u}" alt="" decoding="async">`); });
+      });
+    },
+    bindCards(g, list) { $$('[data-tgv]', g).forEach((b) => { b.onclick = () => Play.open(list[Number(b.dataset.tgv)]); }); this.pics(g); },
+    head: () => `<div class="yh-head tg-head"><h1 class="yh-h">Telegram</h1><span class="yh-sp"></span>${T.me ? `<span class="tg-who">${esc([T.me.firstName, T.me.lastName].filter(Boolean).join(' ') || T.me.username || '')}</span>` : ''}</div>`,
+    async render() {
+      const box = $('#tgBody'); if (!box) return;
+      const tok = (this.tok = (this.tok || 0) + 1);
+      if (!on()) { box.innerHTML = `<div class="yh-empty">${mark()}<p>Telegram is off on this seat.</p><button class="btn btn-prime" type="button" data-nav data-tggo="set"><i data-lucide="settings"></i>Settings › Home</button></div>`; this.bindGo(box); return; }
+      if (!APP.id) { box.innerHTML = `<div class="yh-empty">${mark()}<p>Telegram is not available in MKCinema right now.</p></div>`; return; }
+      if (!T.client && T.has()) { box.innerHTML = `${this.head()}<div class="yh-load">Connecting to Telegram…</div>`; await T.start(); if (tok !== this.tok) return; }
+      if (!T.me) { this.signIn(box); return; }
+      if (this.picking) { this.picker(box); return; }
+      const picks = Picks.list();
+      const chips = `<div class="yh-chips" role="tablist">${[{ k: '', n: 'All chats' }, ...picks].map((p) => `<button type="button" class="yh-ch${p.k ? '' : ' yh-all'}${this.ch === p.k ? ' on' : ''}" data-nav data-tgch="${esc(p.k)}" aria-selected="${this.ch === p.k}">${p.k ? `<span class="yh-av">${p.kind === 'me' ? '<i data-lucide="bookmark"></i>' : esc((String(p.n).match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase())}</span>` : ''}<span${p.k && p.kind !== 'me' ? ' translate="no"' : ''}>${esc(pickName(p))}</span></button>`).join('')}<button type="button" class="yh-ch yh-add" data-nav data-tggo="pick"><i data-lucide="list-checks"></i><span>Choose chats</span></button></div>`;
+      const c = picks.find((x) => x.k === this.ch);
+      box.innerHTML = `${this.head()}${chips}${c ? '' : '<section class="yh-sec" id="tgKeep" hidden><h2 class="row-title">Keep watching</h2><div class="yh-grid" id="tgKeepG"></div></section>'}<section class="yh-sec">${c ? '' : '<h2 class="row-title">Newest</h2>'}<div class="yh-grid" id="tgGrid"><div class="yh-load">Loading…</div></div></section><div id="tgAd"></div>`;
+      icons(); this.bindGo(box);
+      $$('[data-tgch]', box).forEach((b) => { b.onclick = () => { this.ch = b.dataset.tgch; this.render().then(() => { const f = $(`[data-tgch="${CSS.escape(this.ch)}"]`, box); if (f && IS_TV && typeof Nav !== 'undefined') Nav.focus(f, true); }); }; });
+      if (!picks.length) { $('#tgGrid', box).innerHTML = '<div class="yh-load">Choose which chats show their videos here.</div>'; return; }
+      let list = [];
+      try { list = c ? await T.videos(c, 60) : (await Promise.all(picks.map((p) => T.videos(p, 24)))).flat().sort((a, b) => b.at - a.at).slice(0, 60); } catch (e) { list = []; }
+      if (tok !== this.tok || S.view !== 'tgv') return;
+      const g = $('#tgGrid', box);
+      g.innerHTML = list.length ? list.map((it, n) => this.card(it, n)).join('') : `<div class="yh-load">${c ? 'No videos in this chat yet.' : 'No videos in your chosen chats yet.'}</div>`;
+      this.bindCards(g, list);
+      if (!c) {
+        const keep = list.filter((it) => { const p = Pos.get(it.id); return p && p.t > 20; }).slice(0, 8);
+        if (keep.length) { $('#tgKeep', box).hidden = false; $('#tgKeepG', box).innerHTML = keep.map((it, n) => this.card(it, n)).join(''); this.bindCards($('#tgKeepG', box), keep); }
+      }
+      if (c && c.kind === 'channel') { const a = await Ads.get(c); if (a && tok === this.tok && $('#tgAd', box)) { $('#tgAd', box).innerHTML = Ads.html(a); Ads.bind(box, a, c); } }
+    },
+    signIn(box) {
+      const paint = (x) => { if (S.view === 'tgv' || $('#setBody .tg-sign')) this.signIn(box); if (x && x.qr) this.qrDraw(box, x.qr); };
+      const st = Sign.step, phone = !IS_TV, PHONE = !IS_TV && ok(() => matchMedia('(max-width: 700px)').matches, false);
+      const why = `<ul class="tg-why"><li><i data-lucide="list-checks"></i><span>Only the chats and channels you choose show their videos here.</span></li><li><i data-lucide="lock"></i><span>Your sign-in stays on this device. MKCinema’s servers never see it or your chats.</span></li><li><i data-lucide="shield-check"></i><span>MKCinema uses Telegram’s API. Telegram may keep a closer eye on accounts that sign in with other apps.</span></li></ul>`;
+      let body = '';
+      if (st === 'qr') body = `<div class="tg-qrbox"><div class="tg-qr" id="tgQr"><div class="yh-load">…</div></div><ol class="tg-steps"><li>Open Telegram on your phone</li><li>Go to Settings › Devices › Link Desktop Device</li><li>Point your phone at this code</li></ol></div><div class="tg-acts">${phone ? '<button class="btn btn-ghost" type="button" data-nav data-tgs="phone"><i data-lucide="smartphone"></i>Use phone number instead</button>' : ''}<button class="btn btn-ghost" type="button" data-nav data-tgs="back">Cancel</button></div>`;
+      else if (st === 'phone') body = `<label class="tg-f"><span>Your phone number</span><input class="inp" id="tgNum" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 555 123 4567" data-nav></label><div class="tg-acts"><button class="btn btn-prime" type="button" data-nav data-tgs="send">Send code</button><button class="btn btn-ghost" type="button" data-nav data-tgs="qr"><i data-lucide="qr-code"></i>Use QR code instead</button></div>`;
+      else if (st === 'code') body = `<label class="tg-f"><span>${Sign.viaApp ? 'Telegram sent a code to your Telegram app' : 'Telegram sent you a code'}</span><input class="inp" id="tgCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" data-nav></label><div class="tg-acts"><button class="btn btn-prime" type="button" data-nav data-tgs="code">Sign in</button><button class="btn btn-ghost" type="button" data-nav data-tgs="back">Cancel</button></div>`;
+      else if (st === 'pass') body = `<label class="tg-f"><span>Your Telegram cloud password</span><input class="inp" id="tgPw" type="password" autocomplete="current-password" data-nav>${Sign.hint ? `<small>Hint: <span translate="no">${esc(Sign.hint)}</span></small>` : ''}</label><div class="tg-acts"><button class="btn btn-prime" type="button" data-nav data-tgs="pw">Sign in</button><button class="btn btn-ghost" type="button" data-nav data-tgs="back">Cancel</button></div>`;
+      else if (PHONE) body = `<div class="tg-acts"><button class="btn btn-prime" type="button" data-nav data-tgs="phone"><i data-lucide="smartphone"></i>Sign in with your phone number</button><button class="btn btn-ghost" type="button" data-nav data-tgs="qr"><i data-lucide="qr-code"></i>Use a QR code</button></div>`;
+      else body = `<div class="tg-acts"><button class="btn btn-prime" type="button" data-nav data-tgs="qr"><i data-lucide="qr-code"></i>Connect with a QR code</button>${phone ? '<button class="btn btn-ghost" type="button" data-nav data-tgs="phone"><i data-lucide="smartphone"></i>Use phone number</button>' : ''}</div>`;
+      box.innerHTML = `<div class="tg-sign">${mark()}<h2 class="tg-h">Watch videos from your Telegram</h2>${why}${Sign.msg ? `<p class="tg-err" role="alert">${esc(Sign.msg)}</p>` : ''}${body}</div>`;
+      icons();
+      const q = (s) => $(s, box);
+      $$('[data-tgs]', box).forEach((b) => { b.onclick = () => {
+        const k = b.dataset.tgs; Sign.msg = '';
+        if (k === 'qr') { Sign.step = 'qr'; paint(); Sign.qr(paint); }
+        if (k === 'phone') { Sign.tok++; Sign.step = 'phone'; paint(); }
+        if (k === 'back') { Sign.stop(); T.drop(); paint(); }
+        if (k === 'send') { const v = (q('#tgNum').value || '').replace(/[^\d+]/g, ''); if (v.length < 7) { Sign.msg = 'Type your full number, starting with + and your country code.'; paint(); return; } b.disabled = true; Sign.phone(v.startsWith('+') ? v : `+${v}`, paint); }
+        if (k === 'code') { b.disabled = true; Sign.code(q('#tgCode').value || '', paint); }
+        if (k === 'pw') { b.disabled = true; Sign.password(q('#tgPw').value || '', paint); }
+      }; });
+      [['#tgNum', 'send'], ['#tgCode', 'code'], ['#tgPw', 'pw']].forEach(([s, k]) => { const i = q(s); if (i) { i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = q(`[data-tgs="${k}"]`); if (b) b.click(); } }; if (!IS_TV) setTimeout(() => ok(() => i.focus({ preventScroll: true })), 60); } });
+      if (IS_TV && typeof Nav !== 'undefined') setTimeout(() => { const f = q('[data-tgs]'); if (f && f.isConnected) Nav.focus(f, true); }, 60);
+      if (T.me && S.view === 'tgv') this.render();
+    },
+    qrDraw(box, link) { const el = $('#tgQr', box) || $('#tgQr'); if (el) el.innerHTML = ok(() => QR.svg(link, { level: 'L', margin: 2 }), ''); },
+    async picker(box) {
+      ok(() => scrollTo({ top: 0 }));
+      box.innerHTML = `${this.head()}<div class="tg-pick"><h2 class="row-title">Choose chats</h2><p class="tg-note">Videos from the chats you turn on show on this page${CFG.tgRow ? ' and on your Home' : ''}. Nothing else is read.</p><input class="inp tg-find" id="tgFind" type="search" placeholder="Find one of your chats" data-nav${IS_TV ? ' hidden' : ''}><div class="tg-plist" id="tgPl"><div class="yh-load">Loading your chats…</div></div><div class="tg-acts"><button class="btn btn-prime" type="button" data-nav data-tggo="pickdone"><i data-lucide="check"></i>Done</button></div></div>`;
+      icons(); this.bindGo(box);
+      let ds = []; try { ds = await T.dialogs(); } catch (e) { ds = []; }
+      const pl = $('#tgPl', box); if (!pl) return;
+      const kindName = { me: 'Your own saved videos', channel: 'Channel', group: 'Group', user: 'Private chat' };
+      const draw = (f) => {
+        const l = ds.filter((d) => !f || pickName(d).toLowerCase().includes(f));
+        pl.innerHTML = l.map((d, n) => `<button type="button" class="tg-prow" role="switch" data-nav data-tgp="${ds.indexOf(d)}" aria-checked="${Picks.has(d.k)}"><span class="yh-av">${d.kind === 'me' ? '<i data-lucide="bookmark"></i>' : esc((String(d.n).match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase())}</span><span class="tg-pn"><b${d.kind === 'me' ? '' : ' translate="no"'}>${esc(pickName(d))}</b><small>${kindName[d.kind] || ''}</small></span><span class="switch${Picks.has(d.k) ? ' on' : ''}" aria-hidden="true"></span></button>`).join('') || '<div class="yh-load">No chats with that name.</div>';
+        icons();
+        $$('[data-tgp]', pl).forEach((b) => { b.onclick = () => { const d = ds[Number(b.dataset.tgp)]; Picks.toggle(d); const v = Picks.has(d.k); b.setAttribute('aria-checked', String(v)); $('.switch', b).classList.toggle('on', v); Row.reset(); }; });
+      };
+      draw('');
+      const fi = $('#tgFind', box); if (fi) fi.oninput = () => draw(fi.value.trim().toLowerCase());
+      if (IS_TV && typeof Nav !== 'undefined') setTimeout(() => { const f = $('[data-tgp]', box); if (f) Nav.focus(f, true); }, 60);
+    },
+    bindGo(box) {
+      $$('[data-tggo]', box).forEach((b) => { b.onclick = () => {
+        const k = b.dataset.tggo;
+        if (k === 'set') openSettings('home');
+        if (k === 'pick') { this.picking = true; this.render(); }
+        if (k === 'pickdone') { this.picking = false; this.ch = ''; this.render(); }
+      }; });
+    },
+    tab() {
+      const show = on() && !!APP.id;
+      const t = $('#tabs .tab[data-view="tgv"]'); if (t) t.hidden = !show;
+      const m = $('#mtabs [data-view="tgv"]'); if (m) m.hidden = !show;
+      if (t && t._was !== t.hidden) { t._was = t.hidden; ok(() => window.MKRail && MKRail.build(true)); }
+    },
+    init() {
+      if (!$('#view-tgv')) { const after = $('#view-yth') || $('#view-home'); if (!after) return; after.insertAdjacentHTML('afterend', '<section class="view" id="view-tgv" aria-label="Telegram"><div id="tgBody"></div></section>'); }
+      const lt = $('#tabs .tab[data-view="yth"]') || $('#tabs .tab[data-view="tv"]') || $('#tabs .tab[data-view="home"]');
+      if (lt && !$('#tabs .tab[data-view="tgv"]')) {
+        lt.insertAdjacentHTML('afterend', '<button class="tab" data-view="tgv" data-nav type="button" title="Telegram"><i data-lucide="send"></i><span class="lbl">Telegram</span></button>');
+        $('#tabs .tab[data-view="tgv"]').addEventListener('click', () => go('tgv'));
+      }
+      const g0 = go; go = function (view) { if (view === 'tgv' && !on()) { openSettings('home'); return; } const r = g0.apply(this, arguments); TG.page = view === 'tgv'; if (view === 'tgv') TG.render(); else if (Sign.step === 'qr') Sign.stop(); return r; };
+      if (typeof COMMANDS !== 'undefined') COMMANDS.push({ label: 'Telegram: videos from your chats', icon: 'send', run: () => go('tgv') });
+      ok(() => { if (typeof Miko !== 'undefined' && Array.isArray(Miko.VIEWS)) Miko.VIEWS.splice(1, 0, [/^(telegram|my telegram|telegram videos)$/, 'tgv', 'Telegram']); });
+      if (/^#tgv$/.test(location.hash) && on()) setTimeout(() => go('tgv'), 0);
+      this.tab(); icons();
+      const R = window.MKRail;
+      if (R && !R._tg) {
+        R._tg = true; const t0 = R.tabs.bind(R), m0 = R.main.bind(R);
+        R.tabs = function () { const l = t0(); const y = $('#tabs .tab[data-view="tgv"]'); if (y && !y.hidden && !l.includes(y)) { let at = l.findIndex((t) => t.dataset.view === 'yth'); if (at < 0) at = l.findIndex((t) => t.dataset.view === 'tv'); l.splice(at < 0 ? l.length : at + 1, 0, y); } return l; };
+        R.main = function () { return m0().replace(/(data-k="view:tgv"[^>]*>)<i data-lucide="circle" aria-hidden="true"><\/i>/, `$1${TGI}`); };
+        ok(() => R.build(true));
+      }
+    },
+  };
+
+  /* ================= 9. A row on Home ================= */
+  const Row = {
+    seen: new WeakSet(),
+    reset() { const rows = $('#homeRows'); if (rows) $$('section[data-rk="tg"]', rows).forEach((x) => x.remove()); this.seen = new WeakSet(); this.mem = null; },
+    check() {
+      const rows = $('#homeRows'), f = rows && rows.firstElementChild; if (!f || this.seen.has(f)) return;
+      if (!(on() && CFG.tgRow && APP.id && T.has() && Picks.list().length)) return;
+      this.seen.add(f); this.paint().catch(() => {});
+    },
+    mem: null,
+    async list() {
+      if (this.mem && Date.now() - this.mem.at < 120e3) return this.mem.v;
+      if (!(await T.start())) return [];
+      let v = []; try { v = (await Promise.all(Picks.list().map((p) => T.videos(p, 12)))).flat().sort((a, b) => b.at - a.at).slice(0, 15); } catch (e) { v = []; }
+      this.mem = { at: Date.now(), v }; return v;
+    },
+    // the row is made only once its videos are in (Home may redraw its rows while Telegram answers)
+    async paint() {
+      const list = await this.list(); const rows = $('#homeRows');
+      if (!rows || !list.length || $('section[data-rk="tg"]', rows) || !(on() && CFG.tgRow)) return;
+      const sec = rowShell('From your Telegram', ''); sec.dataset.rk = 'tg'; sec.classList.add('tg-row');
+      const after = $('section.yh-row', rows) ? [...rows.querySelectorAll(':scope > section.yh-row')].pop() : $('#ytRow', rows);
+      if (after && after.parentNode === rows) after.after(sec); else rows.appendChild(sec);
+      // far rows are filled when they come near the screen (HomeLazy): clicks are caught on the row, pictures follow the cards
+      sec.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-tgv]'); if (b && sec.contains(b)) Play.open(list[Number(b.dataset.tgv)]); });
+      const rail = $('.rail', sec); if (rail && 'MutationObserver' in window) new MutationObserver(() => TG.pics(sec)).observe(rail, { childList: true });
+      fillRail(sec, list.map((it, n) => TG.card(it, n).replace('class="yh-v tg-v"', 'class="yh-v tg-v tg-rc"')).join(''));
+      TG.pics(sec);
+    },
+    init() { setInterval(() => { if (typeof S !== 'undefined' && S.view === 'home') this.check(); }, 1500); },
+  };
+
+  /* ================= 10. The switch: welcome question and Settings › Home ================= */
+  const Switch = {
+    item: ['tgOn', 'telegram', 'Telegram', 'Videos from the Telegram chats you choose, in MKCinema’s player.'],
+    ask() {
+      const A = window.MkCreatorsAsk; if (!A || A._tg) return; A._tg = true;
+      const h0 = A.html.bind(A);
+      A.html = () => h0().replace('All three stay off unless you turn them on.', 'They all stay off unless you turn them on.').replace('</div><p class="pc-foot">', `${this.tile()}</div><p class="pc-foot">`);
+    },
+    tile(attr = 'data-yhk') { return `<button type="button" class="yh-tile" role="switch" data-nav ${attr}="tgOn" aria-checked="${!!CFG.tgOn}" aria-label="Telegram"><span class="yh-logo yh-logo-telegram">${mark()}</span><small>${this.item[3]}</small><span class="switch${CFG.tgOn ? ' on' : ''}" aria-hidden="true"></span></button>`; },
+    rows() {
+      const has = on() && APP.id;
+      return [
+        { group: 'Telegram' },
+        { key: 'tgBox', html: () => `<div class="yh-set">${this.tile('data-tgk')}</div>` },
+        ...(has ? [
+          T.has()
+            ? { key: 'tgAcct', label: 'Your Telegram', help: T.me ? `Signed in as ${[T.me.firstName, T.me.lastName].filter(Boolean).join(' ') || T.me.username || ''} on this device only.` : 'Signed in on this device only.', type: 'button', text: 'Sign out', icon: 'log-out', run: () => { T.signOut().then(() => { Row.reset(); renderSettingsBody(); if (S.view === 'tgv') TG.render(); }); } }
+            : { key: 'tgAcct', label: 'Your Telegram', help: 'Sign in with a QR code from Telegram on your phone. Your sign-in stays on this device.', type: 'button', text: 'Connect', icon: 'qr-code', run: () => { closeLayer('settings'); go('tgv'); } },
+          { key: 'tgChats', label: 'Chats shown', help: Picks.list().length === 1 ? '1 chat shows its videos.' : `${Picks.list().length} chats show their videos.`, type: 'button', text: 'Choose chats', icon: 'list-checks', run: () => { closeLayer('settings'); TG.picking = true; go('tgv'); } },
+          { key: 'tgRow', label: 'Telegram row on Home', help: 'The newest videos from your chosen chats, among your film and series rows.', type: 'toggle' },
+        ] : []),
+      ];
+    },
+    bind() {
+      const b = $('#setBody'); if (!b) return;
+      $$('[data-tgk]', b).forEach((t) => { t.onclick = () => { setCfg('tgOn', !CFG.tgOn); ok(() => Account.schedule()); renderSettingsBody(); }; });
+    },
+    init() {
+      this.ask();
+      scAddRows('home', 'ytChansBtn', () => this.rows());
+      const home = SECTIONS.find((s) => s.id === 'home');
+      if (home) { const b0 = home.bind; home.bind = () => { if (b0) b0(); this.bind(); }; }
+      if (typeof SetTidy !== 'undefined' && SetTidy.PLAN && SetTidy.PLAN.home && !SetTidy.PLAN.home.some(([n]) => n === 'Telegram')) {
+        const i = SetTidy.PLAN.home.findIndex(([n]) => n === 'YouTube, Twitch and Kick');
+        SetTidy.PLAN.home.splice(i < 0 ? 1 : i + 1, 0, ['Telegram', ['tgBox', 'tgAcct', 'tgChats', 'tgRow']]);
+      }
+      if (typeof CFG_HOOKS !== 'undefined') CFG_HOOKS.push((key) => {
+        if (/^(tgOn|tgRow)$/.test(key)) { TG.tab(); Row.reset(); Row.check(); if (S.view === 'tgv') TG.render(); if (key === 'tgOn') Usage2(CFG.tgOn ? 'on' : 'off'); }
+      });
+      if (typeof COMMANDS !== 'undefined') COMMANDS.push({ label: 'Telegram on Home', icon: 'send', run: () => openSettings('home') });
+    },
+  };
+
+  ok(() => Switch.init()); ok(() => Bridge.init()); ok(() => TG.init()); ok(() => Row.init()); ok(() => Play.init());
+  // seats can differ: the tab follows the seat, and another seat's Telegram is never shown
+  setInterval(() => ok(() => { TG.tab(); if (T.seatAt && T.seatAt !== seat()) { T.drop(); Row.reset(); } }), 2000);
+  window.MkTelegram = { T, Media, Play, Picks, Sign, TG, Row, Ads, Pos, APP };
 })();
 </script>
 </body>

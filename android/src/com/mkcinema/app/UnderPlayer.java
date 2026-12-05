@@ -276,7 +276,8 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         for (String n : l) { String f = shaderDir + "/" + n; if (!new java.io.File(f).isFile()) throw new IllegalArgumentException("no upscaling shaders"); ops.add(run("change-list", "glsl-shaders", "append", f)); }
         return ops;
     }
-    /** 1.17.21 Equalizer: ten bands, a little head-room so boosts don't clip, a limiter last; all flat removes it */
+    /** 1.17.21 Equalizer: ten bands, a little head-room so boosts don't clip, a limiter last; all flat removes it.
+        1.19.5: head-room 0.3 x the biggest boost (was 0.6, which made boosts measure as a volume drop on phone speakers) */
     static List<Op> equalizer(String arg) throws Exception {
         JSONArray g = new JSONObject(arg).getJSONArray("g"); if (g.length() != EQ_BANDS.length) throw new IllegalArgumentException("not allowed");
         List<Op> ops = new ArrayList<>(); ops.add(run("af", "remove", "@mkeq"));
@@ -287,7 +288,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             if (b.length() > 0) b.append(','); b.append("equalizer=f=").append(EQ_BANDS[i]).append(":t=o:w=1:g=").append(fmt(x));
         }
         if (b.length() == 0) return ops;
-        String chain = top > 0 ? "volume=-" + fmt(Math.round(top * 0.6 * 10) / 10.0) + "dB," + b + ",alimiter=limit=0.97" : b.toString();
+        String chain = top > 0 ? "volume=-" + fmt(Math.round(top * 0.3 * 10) / 10.0) + "dB," + b + ",alimiter=limit=0.97" : b.toString();
         ops.add(run("af", "append", "@mkeq:lavfi=[" + chain + "]")); return ops;
     }
     static String fmt(double x) { return x == Math.rint(x) ? String.valueOf((long) x) : String.valueOf(x); }

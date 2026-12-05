@@ -8,6 +8,10 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.20.0', date: '2026-12-05', items: [
+    ['new', 'Telegram videos', 'Turn on Telegram in Settings › Home, sign in with a QR code or your phone number, and choose which of your chats show their videos. They play in MKCinema\'s own player. Your sign-in stays on your device.'],
+    ['new', 'YouTube, Twitch and Kick, easier to add', 'A new row on Home and a menu item let you add YouTube, Twitch and Kick in one tap. They stay off until you add them.'],
+  ] },
   { v: '3.19.1', date: '2026-12-05', items: [
     ['new', 'Watch parties for YouTube, Twitch and Kick', 'Start a watch party from any YouTube video or Twitch or Kick stream. Everyone in the party watches what the host picks, with voice and video call, chat and reactions.'],
     ['new', 'YouTube playlists and comments', 'Follow any public YouTube playlist by its link and watch it in order, read the comments next to the video, and turn on sponsor skipping right from the video.'],

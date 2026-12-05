@@ -252,6 +252,7 @@ const SECTIONS = [
     { html: presetsHTML },
     ...(typeof Lite !== 'undefined' ? [{ key: 'liteMode', label: 'Snappy mode', help: Lite.HELP, type: 'seg', options: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']], get: () => Lite.mode(), set: (v) => Lite.set(v) }] : []),
     { key: 'blur', label: 'Glass blur', help: `0 gives solid black panels, the fastest option.${IS_TV ? ' TVs always use solid panels, which keeps the remote smooth at High.' : TOUCH_UI ? ' This device always uses solid panels, because Chrome on Android can black out parts of the screen under glass.' : ''}`, type: 'range', min: 0, max: 30, step: 2, fmt: (v) => (v ? `${v}px` : 'solid') },
+    ...(typeof SmoothHz !== 'undefined' ? SmoothHz.rows() : []), /* 3.19 Smooth screen */
     { key: 'showFps', label: 'Show frame rate', type: 'toggle' },
   ] },
   { id: 'playback', icon: 'play-circle', label: 'Playback', intro: 'Smart Play uses these preferences when it scores streams.', rows: () => [

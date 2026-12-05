@@ -8,6 +8,10 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.19.0', date: '2026-12-05', items: [
+    ['new', 'YouTube, Twitch and Kick on your Home', 'Choose in the welcome walkthrough or Settings › Home whether YouTube, Twitch and Kick join your films and series. All three start off. YouTube gets its own page with the channels you follow, chapters, Up next, a mini-player and optional sponsor skipping.'],
+    ['new', 'Twitch and Kick live streams', 'Turn them on in Settings › Home and watch streamers right inside MKCinema in each service\'s own player. Follow anyone, bring your Twitch follows with a code, see who\'s live in Live TV › Live streams and add a Live streams row to Home, among your films and series.'],
+  ] },
   { v: '3.18.0', date: '2026-12-04', items: [
     ['new', 'Your way of watching', 'Choose when a title counts as watched, mark a whole season or series watched, pick a second subtitle language, and mix random episodes from the shows on a list. Your addon subtitle stays on for the next episode, a film paused for hours carries on with a fresh link, and trailers can show subtitles.'],
   ] },

@@ -18,7 +18,18 @@ public class UpdateFiles extends ContentProvider {
 
     boolean ours(Uri u) { return u != null && ("/" + MainActivity.UPD_FILE).equals(u.getPath()); }
 
-    @Override public boolean onCreate() { return true; }
+    /* 1.19.6: the request filter's list is read here, because a provider starts with the app's process, before any
+       screen or service: the page, the players, downloads, recordings and TV servers all use the same list (Filter). */
+    @Override public boolean onCreate() {
+        final android.content.res.AssetManager am = getContext().getAssets();
+        Thread t = new Thread(() -> {
+            try { int n = Filter.load(am.open("blocklist.txt")); android.util.Log.i("MKCFilter", n + " blocked domains, read in " + Filter.loadMs + " ms"); }
+            catch (Exception e) { android.util.Log.w("MKCFilter", "no list: " + e); }
+        }, "mkc-filter");
+        t.setPriority(Thread.MIN_PRIORITY + 1); // off the main thread: start-up and the first screen don't wait for it
+        t.start();
+        return true;
+    }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (!ours(uri) || mode == null || mode.contains("w")) throw new FileNotFoundException();

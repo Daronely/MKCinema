@@ -157,7 +157,7 @@ final class Iptv {
         HttpURLConnection c = null;
         String at = url;
         for (int hop = 0; hop < 6; hop++) {
-            c = (HttpURLConnection) new URL(at).openConnection();
+            c = (HttpURLConnection) Filter.check(new URL(at)).openConnection();
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(15000); c.setReadTimeout(60000);
             c.setUseCaches(false);

@@ -318,7 +318,122 @@ const bridgeJs = "(function(){if(location.protocol!=='https:'||" + JSON.stringif
   + "d.savePlaylist=function(name,text){return call('save-m3u',{name:name,text:text})};"
   + (dnsCan ? "d.dns={get:function(){return call('dns-get').then(JSON.parse)},set:function(c){return call('dns-set',{json:JSON.stringify(c)}).then(JSON.parse)},test:function(c){return call('dns-test',{json:c?JSON.stringify(c):''}).then(JSON.parse)},restart:function(){return call('dns-restart')}};" : '')
   + (hasEngine ? "d.p2p={start:function(){return call('p2p-start')},stop:function(){return call('p2p-stop')}};d.pass={start:function(){return call('pass-start')}};d.lan={start:function(){return call('lan-start')},volumes:function(){return call('lan-vols').then(JSON.parse)}};d.setPresence=function(a){return call('presence',{json:a?JSON.stringify(a):''})};" : '')
-  + "window.MKDesktop=d;" + (SELFTEST ? "var pg=function(){setTimeout(function(){call('ping')},1500)};if(document.readyState==='complete')pg();else addEventListener('load',pg,{once:true});" : '') + "})();";
+  + "window.MKDesktop=d;"
+  // the guard (see "Pop-ups and moves away from MKCinema" below): the page tells the app what it opens, a moment before
+  + "var ask=function(u){try{u=new URL(String(u==null?'':u),location.href).href;call('out',{url:u}).catch(function(){});}catch(x){}};"
+  + "var op=window.open;window.open=function(u){ask(u);return op.apply(window,arguments);};"
+  + "document.addEventListener('click',function(e){var a=e.target;while(a&&a.nodeName!=='A'&&a.nodeName!=='AREA')a=a.parentNode;if(a&&a.href)ask(a.href);},true);"
+  + "var nav=!!(window.navigation&&window.navigation.addEventListener);"
+  + "if(nav)window.navigation.addEventListener('navigate',function(e){ask(e.destination&&e.destination.url);});"
+  + "var off=false;try{off=localStorage.getItem('mkc:guardOff')==='1';}catch(x){}"
+  + "call('guard',{how:(nav?'nav':'legacy')+(off?':off':'')}).catch(function(){});"
+  + (SELFTEST ? "var get=function(u){return fetch(u,{mode:'no-cors',cache:'no-store'}).then(function(x){return x.type==='opaque'?'loaded':String(x.status)},function(){return 'blocked'})};"
+    + "var pg=function(){setTimeout(function(){Promise.all([get('https://popads.net/'),get('https://cdn.doubleverify.com/'),get('https://example.com/')]).then(function(r){"
+    + "call('ping',{json:JSON.stringify({popads:r[0],doubleverify:r[1],control:r[2]})})})},1500)};if(document.readyState==='complete')pg();else addEventListener('load',pg,{once:true});" : '') + "})();";
+
+// ---- Request filter ----
+// The same blocked-domain list as MKCinema's other apps (blocklist/blocklist.txt, with blocklist/keep.txt always
+// allowed), as WebKit content rule lists made when the app is packaged (tools/blocklist/webkit_rules.py writes
+// Resources/rules/blocklist-N.json and blocklist.id). WebKit compiles each list once and keeps the compiled copy;
+// later starts look it up in a few ms. Requests to a listed domain or any of its subdomains are not made, from the
+// page or from any frame in it. localStorage 'mkc:guardOff' = '1' on MKCinema's page turns the filter and the guard off.
+const RULES = (here.isNil() ? res : here.js) + '/rules';
+const ruleLists = [];
+let rulesDue = 0, rulesCompiled = 0, rulesFailed = 0, rulesT0 = 0, rulesThen = null, guardOff = false, guardLegacy = false, guardTold = false;
+function rulesDone() {
+  if (--rulesDue > 0) return;
+  logLine('request filter: ' + ruleLists.length + ' lists ready in ' + (Date.now() - rulesT0) + ' ms (' + rulesCompiled + ' compiled now' + (rulesFailed ? ', some failed' : '') + ')');
+  try { // compiled lists from earlier versions of the list are deleted
+    const store = $.WKContentRuleListStore.defaultStore;
+    store.getAvailableContentRuleListIdentifiers(function (have) {
+      try {
+        const keep = rulesIds();
+        for (let i = 0; have && !have.isNil() && i < have.count; i++) {
+          const id = have.objectAtIndex(i).js;
+          if (id.indexOf('mkc-block-') === 0 && keep.indexOf(id) < 0) store.removeContentRuleListForIdentifierCompletionHandler(id, function () {});
+        }
+      } catch (e) { /* tidying only */ }
+    });
+  } catch (e) { /* tidying only */ }
+  const t = rulesThen; rulesThen = null; if (t) t();
+}
+function rulesIds() {
+  const t = $.NSString.stringWithContentsOfFileEncodingError(RULES + '/blocklist.id', $.NSUTF8StringEncoding, null);
+  return t.isNil() ? [] : t.js.split('\n').map((x) => x.trim()).filter(Boolean);
+}
+function rulesAdd(ucc, list) {
+  ruleLists.push(list);
+  if (!guardOff) ucc.addContentRuleList(list);
+}
+// loads (or compiles) every list into ucc, then runs then()
+function rulesStart(ucc, then) {
+  const ids = rulesIds();
+  if (!ids.length) { logLine('request filter: no rules in the app, nothing is filtered'); then(); return; }
+  rulesThen = then; rulesDue = ids.length; rulesT0 = Date.now();
+  const store = $.WKContentRuleListStore.defaultStore;
+  ids.forEach((id, n) => {
+    store.lookUpContentRuleListForIdentifierCompletionHandler(id, function (list) {
+      if (list && !list.isNil()) { rulesAdd(ucc, list); rulesDone(); return; }
+      const json = $.NSString.stringWithContentsOfFileEncodingError(RULES + '/blocklist-' + n + '.json', $.NSUTF8StringEncoding, null);
+      if (json.isNil()) { rulesFailed++; logLine('request filter: list ' + n + ' missing'); rulesDone(); return; }
+      store.compileContentRuleListForIdentifierEncodedContentRuleListCompletionHandler(id, json, function (made, why) {
+        if (made && !made.isNil()) { rulesCompiled++; rulesAdd(ucc, made); }
+        else { rulesFailed++; logLine('request filter: list ' + n + ' not compiled: ' + (why && !why.isNil() ? why.localizedDescription.js : '?')); }
+        rulesDone();
+      });
+    });
+  });
+}
+
+// ---- Pop-ups and moves away from MKCinema ----
+// A pop-up, a link to another site or an outside app (magnet:, stremio:) opens only when MKCinema's own page asked for
+// it: its script tells the app about window.open calls, link clicks and, where WebKit has the Navigation API, the
+// page's own moves, a moment before they happen. Pop-ups also must come from MKCinema's top page (WebKit says which
+// frame). A frame inside the page (a player, an ad) can't ask, so what it opens or where it sends the window is
+// dropped. Without the Navigation API the page's own moves to other sites keep the old behaviour (they open outside).
+const asked = {}; // origin (or the whole address for other schemes) -> until (ms)
+let guardStopped = 0;
+function askKey(u) {
+  const m = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)/i.exec(String(u));
+  if (!m) return String(u);
+  const host = m[2].replace(/^[^@]*@/, '').toLowerCase();
+  return m[1].toLowerCase() + '://' + (/:\d+$/.test(host) ? host : host + (m[1].toLowerCase() === 'http' ? ':80' : ':443'));
+}
+function pageAsks(u) { if (u) asked[askKey(u)] = Date.now() + 4000; }
+function pageAsked(u) { return (asked[askKey(u)] || 0) > Date.now(); }
+function guardSet(how) {
+  const off = /:off$/.test(how), legacy = /^legacy/.test(how);
+  if (!guardTold || legacy !== guardLegacy) logLine('guard: on, ' + (legacy ? "the page's own moves can't be told apart (no Navigation API)" : 'the page reports its own moves'));
+  guardTold = true; guardLegacy = legacy;
+  if (off === guardOff) return;
+  guardOff = off;
+  if (off) config.userContentController.removeAllContentRuleLists;
+  else ruleLists.forEach((l) => config.userContentController.addContentRuleList(l));
+  logLine('request filter and guard ' + (off ? 'off (mkc:guardOff)' : 'on'));
+}
+function guardStop(url) {
+  guardStopped++;
+  logLine('guard: stopped ' + (url.host.isNil() ? (url.scheme.isNil() ? '?' : url.scheme.js + ':') : url.host.js) + ' (' + guardStopped + ' so far)');
+}
+// a moment later (the page's word travels separately), opens what the page asked for and drops the rest
+const held = {};
+let heldN = 0;
+function hold(url, inWindow, legacyOk) {
+  const k = String(++heldN);
+  held[k] = { url, inWindow, legacyOk };
+  delegate.performSelectorWithObjectAfterDelay('mkHeld:', $(k), pageAsked(url.absoluteString.js) || guardOff ? 0 : 0.4);
+}
+function heldCheck(k) {
+  const h = held[k]; delete held[k];
+  if (!h) return;
+  if (guardOff || pageAsked(h.url.absoluteString.js) || (h.legacyOk && guardLegacy)) {
+    if (h.inWindow) web.loadRequest($.NSURLRequest.requestWithURL(atHome(h.url)));
+    else openOutside(h.url);
+  } else guardStop(h.url);
+}
+// MyAnimeList sign-in opens in the window on purpose (it can only send people back to MKCinema).
+const signInHost = (h) => /(^|\.)myanimelist\.net$/i.test(String(h || ''));
+let inApp = true, firstLoaded = false;
 
 // Only MKCinema's own top-level page may use the bridge: not frames inside it (trailers and their ads), not other
 // sites.
@@ -366,8 +481,11 @@ function bridge(msg) {
     return;
   }
   try {
-    if (cmd === 'ping') {
+    if (cmd === 'out') { const v = body.objectForKey('url'); if (!v.isNil()) pageAsks(v.js); }
+    else if (cmd === 'guard') { const v = body.objectForKey('how'); guardSet(v.isNil() ? '' : v.js); }
+    else if (cmd === 'ping') {
       val = 'pong'; logLine('bridge ping ok');
+      if (SELFTEST) { const v = body.objectForKey('json'); logLine('selftest: ' + (v.isNil() ? '' : v.js)); }
       if (SELFTEST) { logLine('selftest: quitting'); app.performSelectorWithObjectAfterDelay('terminate:', $(), 1.0); }
     } else if (cmd === 'p2p-start') val = engineStart();
     else if (cmd === 'p2p-stop') engineStop();
@@ -397,10 +515,21 @@ function failed(webView, error) {
   if (!url.isNil()) {
     const scheme = url.scheme.isNil() ? '' : url.scheme.js;
     // Player hand-offs (infuse://, iina://) and other non-web links open in their own app.
-    if (scheme !== 'http' && scheme !== 'https') { openOutside(url); return; }
+    if (scheme !== 'http' && scheme !== 'https') { hold(url, false, true); return; }
   }
   if (error.code === -999) return; // cancelled
   if (error.domain.js === 'NSURLErrorDomain') webView.loadHTMLStringBaseURL(offlinePage, $.NSURL.URLWithString(HOME));
+}
+
+function leaving(webView, redirected) {
+  const url = webView.URL;
+  if (url.isNil() || url.scheme.isNil() || !/^https?$/i.test(url.scheme.js)) return;
+  const h = url.host.isNil() ? '' : url.host.js;
+  if (isAppHost(h)) { inApp = true; return; }
+  if (!inApp || signInHost(h)) { inApp = false; return; }
+  webView.stopLoading;
+  if (redirected) { if (guardOff) openOutside(url); else guardStop(url); return; }
+  hold(url, false, true);
 }
 
 try {
@@ -419,17 +548,40 @@ ObjC.registerSubclass({
       types: ['void', ['id']],
       implementation: function () { engineStop(); passStop(); lanStop(); discordStop(); dnsStop(); }
     },
-    // Links that open a new window: MKCinema pages load here, everything else opens in the default browser.
+    // Pop-ups (window.open, target=_blank): never a second window. Only MKCinema's top page may open one, and only
+    // what it asked for: MKCinema pages load here, other sites open in the default browser.
     'webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:': {
       types: ['id', ['id', 'id', 'id', 'id']],
       implementation: function (webView, config, action, features) {
         const url = action.request.URL;
-        if (!url.isNil()) {
-          if (!url.host.isNil() && isAppHost(url.host.js)) webView.loadRequest($.NSURLRequest.requestWithURL(atHome(url)));
-          else openOutside(url);
-        }
+        if (url.isNil() || url.scheme.isNil() || /^(about|blob|data|javascript)$/i.test(url.scheme.js)) return null;
+        let fromPage = false;
+        try {
+          const f = action.sourceFrame, o = f.isNil() ? null : f.securityOrigin;
+          fromPage = !f.isNil() && f.isMainFrame && o && !o.isNil() && o.protocol.js === 'https' && isAppHost(o.host.js);
+        } catch (e) { fromPage = false; }
+        if (!fromPage && !guardOff) { guardStop(url); return null; }
+        hold(url, !url.host.isNil() && isAppHost(url.host.js), false);
         return null;
       }
+    },
+    // The window's own page: MKCinema pages and a sign-in hop stay; a move to another site opens in the browser when
+    // MKCinema's page made it, and is dropped when a frame or a redirect did.
+    'webView:didStartProvisionalNavigation:': {
+      types: ['void', ['id', 'id']],
+      implementation: function (webView) { leaving(webView, false); }
+    },
+    'webView:didReceiveServerRedirectForProvisionalNavigation:': {
+      types: ['void', ['id', 'id']],
+      implementation: function (webView) { leaving(webView, true); }
+    },
+    'mkHeld:': {
+      types: ['void', ['id']],
+      implementation: function (k) { heldCheck(k.js); }
+    },
+    'mkLoadFirst:': {
+      types: ['void', ['id']],
+      implementation: function () { loadFirst(); }
     },
     'webView:didFailProvisionalNavigation:withError:': {
       types: ['void', ['id', 'id', 'id']],
@@ -497,7 +649,15 @@ web.navigationDelegate = delegate;
 if (web.respondsToSelector('setInspectable:')) web.setInspectable(false);
 web.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground');
 win.contentView.addSubview(web);
-web.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(HOME)));
+// the first page waits for the lists: a few ms, or a few seconds when they are compiled (first start after an
+// install or a list update), at most 10 s
+function loadFirst() {
+  if (firstLoaded) return;
+  firstLoaded = true;
+  web.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(HOME)));
+}
+try { rulesStart(config.userContentController, loadFirst); } catch (e) { logLine('request filter: not started: ' + e); }
+delegate.performSelectorWithObjectAfterDelay('mkLoadFirst:', $(), 10);
 
 win.makeKeyAndOrderFront(null);
 app.activateIgnoringOtherApps(true);

@@ -10,6 +10,8 @@ A=$OUT/stage/MKCinema.app/Contents
 cp Info.plist $A/; printf 'APPL????' > $A/PkgInfo
 cp MKCinema.sh $A/MacOS/MKCinema; chmod 755 $A/MacOS/MKCinema
 cp main.js MKCinema.icns $A/Resources/
+# the blocked-domain list as WebKit content rule lists (compiled by the app on its first start; see main.js)
+python3 -I "$SRC/../tools/blocklist/webkit_rules.py" "$A/Resources/rules"
 # the torrent engine (only downloads, never uploads; see main.js). Go signs the Apple silicon half ad hoc.
 for a in arm64 amd64; do (cd "$GOSRC" && GOOS=darwin GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/mkp2p-$a" ./cmd/mkp2p); done
 python3 -I "$SRC/makefat.py" "$A/Resources/mkp2p" "$OUT/mkp2p-arm64" "$OUT/mkp2p-amd64"; chmod 755 "$A/Resources/mkp2p"
@@ -17,7 +19,7 @@ python3 -I "$SRC/makefat.py" "$A/Resources/mkp2p" "$OUT/mkp2p-arm64" "$OUT/mkp2p
 ls -la "$OUT/MKCinema-$V-mac.zip"
 if command -v mkfs.hfsplus >/dev/null && [ -x "$T/dmg/dmg" ]; then
   cp MKCinema.icns "$OUT/stage/.VolumeIcon.icns"
-  dd if=/dev/zero of="$OUT/raw.img" bs=1M count=48 status=none
+  dd if=/dev/zero of="$OUT/raw.img" bs=1M count=80 status=none
   mkfs.hfsplus -v MKCinema "$OUT/raw.img" >/dev/null
   $T/hfs/hfsplus "$OUT/raw.img" addall "$OUT/stage"
   $T/hfs/hfsplus "$OUT/raw.img" chmod 755 /MKCinema.app/Contents/MacOS/MKCinema

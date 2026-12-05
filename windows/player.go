@@ -22,6 +22,7 @@ import (
 	"github.com/jchv/go-webview2/pkg/edge"
 	"golang.org/x/sys/windows"
 
+	"mkcinema/filter"
 	"mkcinema/mpv"
 )
 
@@ -258,6 +259,11 @@ func mkPlayer(c, arg string) (string, error) {
 			}
 		}
 		return "", mpv.ErrBad
+	}
+	// the request filter: the player never opens a film or subtitle on a blocked domain
+	if u := filter.BlockedIn(arg); u != "" {
+		log.Printf("player: %s refused, blocked domain", c)
+		return "", errors.New("blocked")
 	}
 	ops, err := mpv.Translate(c, arg)
 	if err != nil {

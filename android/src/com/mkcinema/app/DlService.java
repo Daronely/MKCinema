@@ -143,7 +143,7 @@ public class DlService extends Service {
                 // redirects are followed here, since Android does not follow one between http and https on its own
                 URL u = new URL(r.optString("url")); int code = 0;
                 for (int hop = 0; ; hop++) {
-                    h = (HttpURLConnection) u.openConnection();
+                    h = (HttpURLConnection) Filter.check(u).openConnection();
                     h.setConnectTimeout(20000); h.setReadTimeout(45000); h.setInstanceFollowRedirects(false);
                     JSONObject hd = r.optJSONObject("headers");
                     if (hd != null) for (Iterator<String> it = hd.keys(); it.hasNext(); ) { String k = it.next(); h.setRequestProperty(k, hd.optString(k)); }

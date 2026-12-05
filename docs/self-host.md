@@ -32,6 +32,7 @@ The image runs on 64-bit Intel/AMD and ARM (Raspberry Pi 4 and newer, Apple sili
 | `PUBLIC_URL` | The address people use when the server sits behind a reverse proxy, for example `https://mkcinema.example.com`. |
 | `PROXY_ALLOW_PRIVATE=1` | Lets the proxy reach addresses on your own network, such as Jellyfin, Plex or a local addon. |
 | `PROXY_ALLOW_HOSTS` | Optional list of the only hosts the proxy may reach, separated by commas. |
+| `MKC_NO_FILTER` | `1` turns off the request filter. By default the proxy and audio rescue refuse the ad and tracking domains on the same list the MKCinema apps use (`blocklist/`). |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Point sign-in and sync at your own Supabase project instead of MKCinema's. |
 
 ## Updating

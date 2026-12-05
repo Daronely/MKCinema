@@ -6,7 +6,7 @@ name: Android player
 # Screenshots and the player's log are kept as an artifact.
 on:
   pull_request:
-    paths: ['android/**', 'tools/android/**', '.github/workflows/android-player.yml']
+    paths: ['android/**', 'blocklist/**', 'tools/android/**', 'tools/blocklist/**', '.github/workflows/android-player.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,6 +32,8 @@ jobs:
           ls "$ANDROID_HOME/system-images/android-34/google_apis/x86_64" | head -3
           echo no | ANDROID_AVD_HOME="$HOME/.android/avd" "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -f -n test -k "system-images;android-34;google_apis;x86_64"
           ls -la "$HOME/.android/avd"
+      - name: Request filter (plain Java)
+        run: sh tools/android/filter-test.sh
       - name: Build the test APK
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testtest -keypass testtest -alias test -keyalg RSA -keysize 2048 -validity 30 -dname CN=test > /dev/null 2>&1
@@ -60,6 +62,8 @@ jobs:
           APK="$RUNNER_TEMP/apk/MKCinema.apk" OUT="$RUNNER_TEMP/player" bash tools/android/player-test.sh
           # 1.17.17: every remote state of the TV player, slow and dropped streams included: Back must always leave
           OUT="$RUNNER_TEMP/player" timeout 900 bash tools/android/remote-sweep.sh
+          # 1.19.6: request filter and pop-up guard in the app's WebView
+          OUT="$RUNNER_TEMP/player" timeout 400 bash tools/android/guard-test.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -29,6 +29,7 @@
  *                              http://<host>:7000/t/<secret>/ (it remembers the secret in a cookie for this site)
  *   CORS_ORIGINS=a,b           extra web origins allowed to read the proxy (the MKCinema app's own sites and this server
  *                              are always allowed; '*' allows every site, the old behaviour)
+ *   MKC_NO_FILTER=1            turn off the request filter (the blocked-domain list the apps use; see blocklist/README.md)
  *   ALLOW_NULL_ORIGIN=1        also allow the app opened from a file on disk (file:// pages send origin "null")
  *   TRUST_PROXY=1              trust X-Forwarded-* headers (on by itself when PUBLIC_URL is set)
  */
@@ -175,11 +176,66 @@ function isPrivateIp(ip) {
 }
 const blocked = () => Object.assign(new Error('private network targets are blocked (set PROXY_ALLOW_PRIVATE=1 to allow)'), { status: 403 });
 
+/* Request filter: the same blocked-domain list as the MKCinema apps (blocklist/blocklist.txt, ad and tracking domains;
+   blocklist/keep.txt always allowed). /proxy, /remux and every redirect hop refuse a listed domain or its subdomains,
+   so server-routed traffic is filtered like the apps' own. Read from ./blocklist (Docker image) or ../blocklist (the
+   repository). MKC_NO_FILTER=1 turns it off. */
+// each domain as a 52-bit number (two 32-bit FNV-1a hashes) in a sorted Float64Array: about 1.5 MB for the whole list
+function domainHash(d) {
+  let a = 0x811c9dc5, b = 0x050c5d1f;
+  for (let i = 0; i < d.length; i++) { const c = d.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x01000193) ^ (b >>> 15); }
+  return (a >>> 0) * 1048576 + ((b >>> 0) & 0xfffff);
+}
+const FILTER = (() => {
+  if (process.env.MKC_NO_FILTER === '1') return null;
+  const read = (f) => { // one pass over the file, no per-line strings (keeps the server's memory flat on small boxes)
+    const t = fs.readFileSync(f, 'latin1'), out = new Float64Array(t.length / 8 + 16);
+    let n = 0, a = 0x811c9dc5, b = 0x050c5d1f, len = 0, dots = 0, skip = false;
+    const end = () => { if (len && dots && !skip) { if (n === out.length) throw new Error('list too long'); out[n++] = (a >>> 0) * 1048576 + ((b >>> 0) & 0xfffff); } a = 0x811c9dc5; b = 0x050c5d1f; len = 0; dots = 0; skip = false; };
+    for (let i = 0; i <= t.length; i++) {
+      let c = i < t.length ? t.charCodeAt(i) : 10;
+      if (c === 10 || c === 13) { end(); continue; }
+      if (skip) continue;
+      if (c === 35 || c === 32 || c === 9) { if (len) end(); skip = true; continue; } // '#' comment, or anything after the domain
+      if (c >= 65 && c <= 90) c += 32;
+      if (c === 42 && len === 0) continue; // '*.' in front
+      if (c === 46 && len === 0) continue;
+      if (c === 46) dots++;
+      a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x01000193) ^ (b >>> 15); len++;
+    }
+    return out.slice(0, n).sort();
+  };
+  for (const dir of [path.join(__dirname, 'blocklist'), path.join(__dirname, '..', 'blocklist')]) {
+    try {
+      const t0 = Date.now(), list = read(path.join(dir, 'blocklist.txt')), keep = read(path.join(dir, 'keep.txt'));
+      return { list, keep, ms: Date.now() - t0 };
+    } catch (e) { /* next place */ }
+  }
+  return null;
+})();
+function inSorted(arr, x) {
+  let lo = 0, hi = arr.length - 1;
+  while (lo <= hi) { const m = (lo + hi) >>> 1; if (arr[m] === x) return true; if (arr[m] < x) lo = m + 1; else hi = m - 1; }
+  return false;
+}
+function listedHost(host) {
+  if (!FILTER || !host || net.isIP(host)) return false;
+  const parts = host.toLowerCase().replace(/\.$/, '').split('.');
+  let hit = false;
+  for (let i = 0; i < parts.length - 1; i++) { // never the bare top-level domain
+    const h = domainHash(parts.slice(i).join('.'));
+    if (inSorted(FILTER.keep, h)) return false;
+    if (!hit && inSorted(FILTER.list, h)) hit = true;
+  }
+  return hit;
+}
+
 async function checkTarget(raw) {
   let u;
   try { u = new URL(raw); } catch (e) { throw Object.assign(new Error('url is not a valid absolute URL'), { status: 400 }); }
   if (!/^https?:$/.test(u.protocol)) throw Object.assign(new Error('only http and https upstreams are allowed'), { status: 400 });
   const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (listedHost(host)) throw Object.assign(new Error(`${host} is on the blocked-domain list`), { status: 403 });
   if (ALLOW_HOSTS.length && !ALLOW_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) throw Object.assign(new Error(`host ${host} is not in PROXY_ALLOW_HOSTS`), { status: 403 });
   if (!ALLOW_PRIVATE) {
     const addrs = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true, verbatim: true }).catch(() => { throw Object.assign(new Error(`cannot resolve ${host}`), { status: 502 }); });
@@ -563,6 +619,7 @@ if (require.main === module) {
     console.log(`  Addon:  ${PUBLIC_BASE}/manifest.json`);
     console.log(`  Proxy:  ${PUBLIC_BASE}/proxy?url=<encoded url>&headers=<base64 JSON>`);
     console.log(`  Accounts: ${process.env.SUPABASE_URL ? process.env.SUPABASE_URL : 'built into the app (SUPABASE_URL and SUPABASE_ANON_KEY can override)'}`);
+    console.log(`  Request filter: ${FILTER ? `${FILTER.list.length} blocked domains (read in ${FILTER.ms} ms)` : process.env.MKC_NO_FILTER === '1' ? 'off (MKC_NO_FILTER=1)' : 'off (blocklist folder not found)'}`);
     console.log(`  Audio rescue: ${HAS_FFMPEG ? `on (${FFMPEG})` : 'off (install ffmpeg to fix silent MKV/EAC3/DTS audio)'}`);
     if (HOST === '127.0.0.1') console.log('  Bound to localhost only. Set HOST=0.0.0.0 to reach it from other devices.');
     if (PROXY_TOKEN) console.log(`  Token: on. Proxy URL for the app: ${PUBLIC_BASE}/t/<PROXY_TOKEN>`);
@@ -570,4 +627,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, rewritePlaylist, decodeHeaders, isPrivateIp, checkTarget, safeFetch, SAFE_TYPE, setSelfBase: (b) => { SELF_BASE = b; } };
+module.exports = { app, rewritePlaylist, decodeHeaders, isPrivateIp, listedHost, checkTarget, safeFetch, SAFE_TYPE, setSelfBase: (b) => { SELF_BASE = b; } };

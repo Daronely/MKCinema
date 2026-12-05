@@ -29,3 +29,6 @@ every modified version of MKCinema.
 
 Third-party components keep their own licenses. They are listed in the app
 under Settings > About & licenses.
+
+blocklist/blocklist.txt (and the copies the apps carry) includes HaGeZi's DNS
+Blocklists, Multi NORMAL (https://github.com/hagezi/dns-blocklists), GPL-3.0.

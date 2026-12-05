@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
     static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.19.5";
+    static final String VER = "1.19.6";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         e2e = !tv && Build.VERSION.SDK_INT >= 30 && webViewMajor() >= 144;
         if (e2e) edgeToEdge();
+        // 1.19.6: the request filter's list (assets/blocklist.txt) is read before this, when the process starts (UpdateFiles)
         Iptv.load(this); // 1.10.0: the TV servers the person added (Live TV › Add playlist)
         PrivateDns.boot(getApplicationContext()); // 1.17.20: Private DNS, before the page's first request
         buildWeb();
@@ -184,7 +185,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setSupportMultipleWindows(false);
+        // 1.19.6: new windows come to onCreateWindow, which opens only the ones MKCinema's own page asked for
+        s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setLoadWithOverviewMode(true);
         // 1.2.5: Jellyfin and Emby servers at home usually answer on plain http:// addresses, which the page reaches
@@ -210,7 +212,7 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return route(r.getUrl());
+                return navigate(r.getUrl(), r.isForMainFrame(), r.isRedirect());
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) { pageHost = hostOf(url); iptvOrigin(); tvJsDone = false; giveKey(v); }
             @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { pageHost = hostOf(url); iptvOrigin(); }
@@ -220,7 +222,7 @@ public class MainActivity extends Activity {
                 if (e2e) v.evaluateJavascript(BARS_JS, null);
                 if (v == web && url != null && url.startsWith("http")) { pageReady = true; ArrayList<String[]> l = new ArrayList<>(pagePending); pagePending.clear(); for (String[] c : l) deliver(c[0], c[1], c[2], 24); }
             }
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return cleartext(r); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { WebResourceResponse b = filtered(r); return b != null ? b : cleartext(r); }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) v.loadDataWithBaseURL(null, offline(), "text/html", "utf-8", null);
             }
@@ -263,6 +265,7 @@ public class MainActivity extends Activity {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
             @Override public void onHideCustomView() { exitFullscreen(); }
+            @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gesture, android.os.Message msg) { return newWindow(msg); }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
@@ -292,7 +295,7 @@ public class MainActivity extends Activity {
         });
         // the service worker's own requests get the same plain-http rule
         try { ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return cleartext(r); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { WebResourceResponse b = filtered(r); return b != null ? b : cleartext(r); }
         }); } catch (Throwable ignored) { }
         web.setDownloadListener((url, ua, cd, mime, len) -> { if (!url.startsWith("blob:") && !url.startsWith("data:")) open(Uri.parse(url)); });
     }
@@ -384,6 +387,113 @@ public class MainActivity extends Activity {
         i.putExtras(extras);
         i.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", Color.BLACK);
         try { startActivity(i); } catch (ActivityNotFoundException e) { open(u); }
+    }
+
+    /* 1.19.6: pop-ups and leaving the page. MKCinema's own page tells the app, just before it happens, which windows
+       it opens and where it goes (pageJs, through the bridge, which frames from other sites can't use). A new window
+       or a move away from the page that MKCinema did not ask for (an ad, a player's "Watch on ..." button, a redirect)
+       is stopped, so nothing pulls people out of the app. Kept as before: MKCinema's own pages, addon installs
+       (which ask first) and the offline page's downloads. localStorage 'mkc:guardOff' = '1' turns this and the request
+       filter off (rollback). */
+    volatile boolean guardOff, navApi;
+    volatile long winAskedUntil;
+    final ArrayList<String[]> asked = new ArrayList<>(); // {address, scheme://host, until ms}
+    final java.util.concurrent.atomic.AtomicInteger stopped = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** the page says it is about to open (w) a window or go (n) to an address */
+    void pageAsks(String kind, String url) {
+        long now = System.currentTimeMillis();
+        if ("w".equals(kind)) { winAskedUntil = now + 2500; return; }
+        if (url == null || url.length() > 8000) return;
+        Uri u; try { u = Uri.parse(url); } catch (Exception e) { return; }
+        synchronized (asked) {
+            asked.add(new String[] { url, origin(u), String.valueOf(now + 4000) });
+            while (asked.size() > 12) asked.remove(0);
+        }
+    }
+    boolean pageAsked(Uri u) {
+        long now = System.currentTimeMillis();
+        String s = u.toString(), o = origin(u);
+        synchronized (asked) {
+            for (int i = asked.size() - 1; i >= 0; i--) {
+                String[] a = asked.get(i);
+                if (Long.parseLong(a[2]) < now) { asked.remove(i); continue; }
+                if (a[0].equals(s) || a[1].equals(o)) { asked.remove(i); return true; }
+            }
+        }
+        return false;
+    }
+    static String origin(Uri u) {
+        String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.US), h = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.US);
+        return sc + "://" + h;
+    }
+    /** about:, blob:, data: and javascript: stay where they are, as before */
+    static boolean inert(String sc) { return "about".equals(sc) || "blob".equals(sc) || "data".equals(sc) || "javascript".equals(sc); }
+    /** MKCinema's own pages, addon install links (the page asks first) and the offline page's downloads */
+    static boolean ours(Uri u) {
+        String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.US);
+        return ("https".equals(sc) && HOST.equals(u.getHost())) || ourLink(u) || "stremio".equals(sc) || "mkdl".equals(sc);
+    }
+    void stopOut(String what, Uri u) {
+        stopped.incrementAndGet();
+        android.util.Log.i("MKCFilter", "stopped " + what + (u != null && u.getHost() != null ? " to " + u.getHost() : ""));
+    }
+
+    /** Every move of the page or one of its frames */
+    boolean navigate(Uri u, boolean main, boolean redirect) {
+        String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.US);
+        if (!main) {
+            // frames keep loading their own pages; a frame opening another app (intent:, market:, ...) is stopped
+            if ("http".equals(sc) || "https".equals(sc) || inert(sc)) return false;
+            if (guardOff) return route(u);
+            stopOut("frame link", u); return true;
+        }
+        if (guardOff || inert(sc) || ours(u) || pageAsked(u)) return route(u);
+        // WebViews before Chromium 102 can't tell the page's own moves from a frame's: they keep working as before
+        if (!navApi && !redirect) return route(u);
+        stopOut(redirect ? "redirect" : "move", u); return true;
+    }
+
+    /** window.open / target="_blank": only right after MKCinema's page asked for one. The window is never shown: its
+        first address goes where a link from the page goes (route), then it is thrown away. */
+    boolean newWindow(android.os.Message msg) {
+        boolean mine = guardOff || System.currentTimeMillis() < winAskedUntil;
+        winAskedUntil = 0;
+        if (!mine) { stopOut("pop-up", null); return false; }
+        final WebView pop = new WebView(this);
+        final boolean[] done = { false };
+        pop.setWebViewClient(new WebViewClient() {
+            boolean take(WebView v, Uri u) {
+                String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.US);
+                if (done[0]) return true;
+                if ("about".equals(sc)) return false; // window.open('about:blank') first, address set later (AllDebrid sign-in)
+                done[0] = true;
+                later.post(() -> {
+                    if (web != null && !route(u) && !inert(sc)) web.loadUrl(u.toString());
+                    try { v.stopLoading(); v.destroy(); } catch (Exception ignored) { }
+                });
+                return true;
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return take(v, r.getUrl()); }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) { if (url != null && !done[0]) try { take(v, Uri.parse(url)); } catch (Exception ignored) { } }
+        });
+        later.postDelayed(() -> { if (!done[0]) { done[0] = true; try { pop.destroy(); } catch (Exception ignored) { } } }, 60000);
+        ((WebView.WebViewTransport) msg.obj).setWebView(pop);
+        msg.sendToTarget();
+        return true;
+    }
+
+    /** a request to a blocked domain from the page (never the page itself) gets an empty answer */
+    WebResourceResponse filtered(WebResourceRequest r) {
+        if (guardOff || r.isForMainFrame()) return null;
+        Uri u = r.getUrl();
+        String sc = u.getScheme();
+        if (!"https".equalsIgnoreCase(sc) && !"http".equalsIgnoreCase(sc) && !"wss".equalsIgnoreCase(sc) && !"ws".equalsIgnoreCase(sc)) return null;
+        if (!Filter.blocked(u.getHost())) return null;
+        if (Filter.hits.incrementAndGet() <= 50) android.util.Log.i("MKCFilter", "blocked " + u.getHost());
+        Map<String, String> h = new java.util.HashMap<>();
+        h.put("Access-Control-Allow-Origin", "*"); h.put("Cache-Control", "no-store");
+        return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", h, new java.io.ByteArrayInputStream(new byte[0]));
     }
 
     /** Keeps MKCinema pages in the app; sends players, stores and other sites to the right app. */
@@ -988,6 +1098,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void apForget(String k, String id) { if (ok(k) && id != null) AirPlayService.forget(getApplicationContext(), id); }
         /** 1.12.2: add a TV the scan can't see, by its address; and what the scan heard */
         @JavascriptInterface public void apAdd(String k, String ip) { if (ok(k) && !tv && ip != null && ip.length() < 64) AirPlayService.probeLater(getApplicationContext(), ip, true); }
+        /** 1.19.6: the page is about to open a window (w) or go to an address (n); see pageAsks */
+        @JavascriptInterface public void out(String k, String kind, String url) { if (ok(k)) pageAsks(kind, url); }
+        /** 1.19.6: the page's guard is in place (nav: it reports its own moves), or turned off (localStorage 'mkc:guardOff') */
+        @JavascriptInterface public void guard(String k, boolean nav, boolean off) { if (ok(k)) { navApi = nav; guardOff = off; } }
+        /** 1.19.6: {"list":domains,"blocked":requests,"stopped":windows and moves} since the app started */
+        @JavascriptInterface public String filterStats(String k) {
+            if (!ok(k)) return "{}";
+            return "{\"list\":" + Filter.size() + ",\"blocked\":" + Filter.hits.get() + ",\"stopped\":" + stopped.get() + ",\"off\":" + guardOff + ",\"loadMs\":" + Filter.loadMs + "}";
+        }
         @JavascriptInterface public String apDiag(String k) { return ok(k) ? AirPlayService.diag() : "[]"; }
         @JavascriptInterface public String apState(String k) {
             if (!ok(k)) return "{}";
@@ -1003,13 +1122,27 @@ public class MainActivity extends Activity {
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
         "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
-        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits", "crashes", "hz", "hzSet" };
+        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits", "crashes", "hz", "hzSet", "out", "guard", "filterStats" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);
         StringBuilder sb = new StringBuilder(); for (byte x : b) sb.append(String.format(Locale.US, "%02x", x & 0xff));
         return sb.toString();
     }
+
+    /* 1.19.6: part of bridgeJs (raw = the bridge, K = the key). Tells the app about the page's own window.open calls,
+       link taps and (Chromium 102+, the Navigation API, which reports only moves the page itself makes) every move
+       away, just before each happens; frames from other sites can't reach any of it. */
+    static final String GUARD_JS = "if(typeof raw.out==='function'){"
+        + "var ask=function(t,u){try{raw.out(K,t,String(u==null?'':u));}catch(x){}};"
+        + "var op=window.open;window.open=function(u){ask('w',u);return op.apply(window,arguments);};"
+        + "document.addEventListener('click',function(e){var a=e.target;while(a&&a.nodeName!=='A'&&a.nodeName!=='AREA')a=a.parentNode;"
+        + "if(!a||!a.href)return;var t=(a.getAttribute('target')||'').toLowerCase();"
+        + "if(t&&t!=='_self'&&t!=='_top'&&t!=='_parent')ask('w',a.href);else ask('n',a.href);},true);"
+        + "var nav=window.top===window&&!!(window.navigation&&window.navigation.addEventListener);"
+        + "if(nav)window.navigation.addEventListener('navigate',function(e){ask('n',e.destination&&e.destination.url);});"
+        + "var off=false;try{off=localStorage.getItem('mkc:guardOff')==='1';}catch(x){}"
+        + "if(window.top===window)try{raw.guard(K,nav,off);}catch(x){}}";
 
     /** Runs in MKCinema's own pages only: swaps window.MKAndroid for an object with the same methods that adds the
         key as the first argument, so the web app calls MKAndroid as before. Frames from other sites see only the raw
@@ -1027,6 +1160,7 @@ public class MainActivity extends Activity {
             + "w[n]=function(){var a=[K];for(var i=0;i<arguments.length;i++)a.push(arguments[i]);return raw[n].apply(raw,a);};});"
             + "Object.defineProperty(w,'__mk',{value:true});"
             + "try{Object.defineProperty(window,'MKAndroid',{value:Object.freeze(w),writable:false,configurable:false,enumerable:true});}catch(e){window.MKAndroid=w;}"
+            + GUARD_JS
             + "}catch(e){}})()";
     }
 
@@ -1042,7 +1176,7 @@ public class MainActivity extends Activity {
     static boolean webUrl(String u) {
         if (u == null) return false;
         String l = u.toLowerCase(Locale.US);
-        return l.startsWith("https://") || l.startsWith("http://");
+        return (l.startsWith("https://") || l.startsWith("http://")) && !Filter.blockedUrl(u); // 1.19.6: never a blocked domain
     }
 
     /** plain http:// from the page goes only to this device and the home network (Jellyfin, Emby, the torrent
@@ -1158,7 +1292,7 @@ public class MainActivity extends Activity {
             java.net.HttpURLConnection c = null;
             try {
                 apk.getParentFile().mkdirs(); part.delete(); dlDone = 0; dlSt = 1;
-                c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c = (java.net.HttpURLConnection) Filter.check(new java.net.URL(url)).openConnection();
                 c.setInstanceFollowRedirects(true); c.setConnectTimeout(20000); c.setReadTimeout(30000);
                 int code = c.getResponseCode();
                 if (!"https".equals(c.getURL().getProtocol())) { why = "the download link left https"; break; }

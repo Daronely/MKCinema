@@ -5,9 +5,9 @@ name: Linux app launch test
 # (it did not crash on start) and both of its programs are built for that machine.
 on:
   push:
-    paths: ['linux/**', '.github/workflows/linux-smoke.yml']
+    paths: ['linux/**', 'blocklist/**', 'tools/blocklist/**', '.github/workflows/linux-smoke.yml']
   pull_request:
-    paths: ['linux/**', '.github/workflows/linux-smoke.yml']
+    paths: ['linux/**', 'blocklist/**', 'tools/blocklist/**', '.github/workflows/linux-smoke.yml']
   workflow_dispatch:
 
 permissions:
@@ -54,3 +54,15 @@ jobs:
           # 124 = still running when the 30 seconds were up, so it started and kept going
           if [ "$rc" != 124 ]; then echo "::error::MKCinema exited early with code $rc"; exit 1; fi
           echo "MKCinema ran for 30 seconds on ${{ matrix.runner }} ($(uname -m))"
+          grep -qE "request filter: [1-9][0-9]* lists ready in [0-9]+ ms \([0-9]+ compiled now\)" "$RUNNER_TEMP/run.log" || { echo "::error::the request filter did not load"; exit 1; }
+      - name: Request filter and pop-up guard (privacy page, a YouTube frame, listed and unlisted domains)
+        run: |
+          set +e
+          for try in 1 2; do
+            MKC_SELFTEST=1 xvfb-run -a -s '-screen 0 1920x1080x24' timeout 120 mkcinema > "$RUNNER_TEMP/self.log" 2>&1
+            rc=$?
+            grep -E "request filter|guard|selftest" "$RUNNER_TEMP/self.log"
+            [ "$rc" = 0 ] && exit 0
+            grep -q "selftest: FAIL" "$RUNNER_TEMP/self.log" && break   # a real failure, not a slow network
+          done
+          echo "::error::request filter self-test failed (exit $rc)"; exit 1

@@ -1,5 +1,7 @@
 **
 !app/
+!blocklist/blocklist.txt
+!blocklist/keep.txt
 app/node_modules
 app/.env
 app/vendor/kokoro*

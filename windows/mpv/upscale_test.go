@@ -108,7 +108,7 @@ func TestSoundEqualizerMotionTone(t *testing.T) {
 	if err != nil || len(ops) != 2 || strings.Join(ops[0].Args, " ") != "af remove @mkeq" {
 		t.Fatalf("aeq: %v %v", ops, err)
 	}
-	if a := ops[1].Args[2]; a != "@mkeq:lavfi=[volume=-3.6dB,equalizer=f=31:t=o:w=1:g=6,equalizer=f=62:t=o:w=1:g=4,equalizer=f=2000:t=o:w=1:g=-2,alimiter=limit=0.97]" {
+	if a := ops[1].Args[2]; a != "@mkeq:lavfi=[volume=-1.8dB,equalizer=f=31:t=o:w=1:g=6,equalizer=f=62:t=o:w=1:g=4,equalizer=f=2000:t=o:w=1:g=-2,alimiter=limit=0.97]" {
 		t.Errorf("aeq filter %s", a)
 	}
 	if ops, _ := Translate("aeq", `{"g":[0,0,0,0,0,0,0,0,0,0]}`); len(ops) != 1 {

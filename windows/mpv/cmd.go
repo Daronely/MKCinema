@@ -233,7 +233,7 @@ func Equalizer(raw string) ([]Op, error) {
 		return ops, nil
 	}
 	if top > 0 {
-		parts = append([]string{"volume=-" + num(math.Round(top*0.6*10)/10) + "dB"}, parts...)
+		parts = append([]string{"volume=-" + num(math.Round(top*0.3*10)/10) + "dB"}, parts...)
 		parts = append(parts, "alimiter=limit=0.97")
 	}
 	return append(ops, cmd("af", "append", "@mkeq:lavfi=["+strings.Join(parts, ",")+"]")), nil

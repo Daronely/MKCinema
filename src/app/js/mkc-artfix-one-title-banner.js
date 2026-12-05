@@ -78,6 +78,7 @@ const ArtFix = {
     run(); run(); run();
   },
   booting: () => document.documentElement.classList.contains('booting'),
+  /* 3.20.1: 1 GB TVs get 1280-wide banners (rollback mkc:tvBannerOff=1) */ lowTV: (() => { try { return IS_TV && navigator.deviceMemory > 0 && navigator.deviceMemory <= 1 && localStorage.getItem('mkc:tvBannerOff') !== '1'; } catch (e) { return false; } })(),
   init() {
     const markHero = () => { const w = $('#heroLogoWrap'), m = S.hero[S.heroIdx]; if (w) w.classList.toggle('mk-art-titled', !!(m && m._artTitled)); };
     const sl = setHeroList;
@@ -85,7 +86,8 @@ const ArtFix = {
     const sh = showHero;
     showHero = function (i) {
       const n = S.hero.length, at = n ? ((Number(i) || 0) % n + n) % n : 0, m = S.hero[at];
-      /*mk-3111-banner*/ if (m && TOUCH_UI && !HeroArt0.off() && ArtFix.booting() && ArtFix.tt(m) && !ArtFix.peek(m) && !m._afHeld && !$('#heroBg img')) {
+      /*mk-3111-banner*/ if (m && ArtFix.lowTV && /^https:\/\/image\.tmdb\.org\/t\/p\/(original|w1920)\//.test(m.background || '')) m.background = m.background.replace(/\/t\/p\/(original|w1920)\//, '/t/p/w1280/');
+      if (m && (TOUCH_UI && ArtFix.booting() && !$('#heroBg img') || ArtFix.lowTV) && !HeroArt0.off() && ArtFix.tt(m) && !ArtFix.peek(m) && !m._afHeld) {
         m._afHeld = true; S.heroIdx = at; const args = arguments, tok = (ArtFix.heldTok = (ArtFix.heldTok || 0) + 1);
         const go2 = () => { if (tok !== ArtFix.heldTok || S.hero[S.heroIdx] !== m) return; ArtFix.heldTok++; showHero.apply(window, args); };
         ArtFix.get(m).then(go2, go2); setTimeout(go2, 700);

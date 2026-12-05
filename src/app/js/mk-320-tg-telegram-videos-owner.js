@@ -117,7 +117,7 @@
   /* ================= 2. Videos: what they are, pictures, bytes ================= */
   const VID = /^video\//i, FILE = /\.(mkv|mp4|m4v|webm|mov|avi|ts|m2ts|wmv|flv|3gp)$/i;
   const Media = {
-    reg: new Map(), thumbs: new Map(), blocks: new Map(), BS: 512 * 1024, MAXB: 48,
+    reg: new Map(), thumbs: new Map(), blocks: new Map(), BS: 512 * 1024, MAXB: (function () { try { return localStorage.getItem('mkc:tgFreeOff') !== '1' && navigator.deviceMemory > 0 && navigator.deviceMemory <= 2 ? 16 : 48; } catch (e) { return 48; } })(), /* 3.20.1: 8 MB of parts on 2 GB devices (rollback mkc:tgFreeOff=1) */
     clear() { this.reg.clear(); this.blocks.clear(); this.thumbs.forEach((u) => ok(() => URL.revokeObjectURL(u))); this.thumbs.clear(); },
     item(m, p) {
       const doc = m && m.media && m.media.document; if (!doc || doc.className !== 'Document') return null;
@@ -225,9 +225,9 @@
       let url = `/tgs/${encodeURIComponent(it.id)}/${encodeURIComponent(it.file.replace(/[^\w.\- ]+/g, '_'))}`;
       if (!Bridge.ready()) {
         // no service worker on this page: load a smaller video whole, or say what helps
-        if (it.size > (IS_TV ? 150 : 400) * 1024 ** 2) { toast('Reload MKCinema once, then play this video again', 'info', 4200); return; }
+        if (it.size > (function () { var m = 0; try { if (localStorage.getItem('mkc:tgBlobOff') !== '1') m = Number(navigator.deviceMemory) || 0; } catch (e) { m = 0; } return m > 0 ? Math.min((IS_TV ? 150 : 400) * 1048576, m * 134217728) : (IS_TV ? 150 : 400) * 1048576; })()) { /* 3.20.1: up to deviceMemory x 128 MB (rollback mkc:tgBlobOff=1) */ toast('Reload MKCinema once, then play this video again', 'info', 4200); return; }
         toast('Loading the whole video first…', 'info', 2600);
-        try { const parts = []; for (let o = 0; o < it.size; o += 2 * Media.BS) parts.push(await Media.read(it.id, o, o + 2 * Media.BS - 1)); url = URL.createObjectURL(new Blob(parts, { type: /^video\/[\w.+-]+$/i.test(it.mime || '') ? it.mime : 'video/mp4' })); } catch (e) { toast('Telegram did not send this video', 'err'); return; }
+        try { const parts = []; for (let o = 0; o < it.size; o += 2 * Media.BS) parts.push(await Media.read(it.id, o, o + 2 * Media.BS - 1)); url = URL.createObjectURL(new Blob(parts, { type: /^video\/[\w.+-]+$/i.test(it.mime || '') ? it.mime : 'video/mp4' })); if (localStorage.getItem('mkc:tgBlobOff') !== '1') { if (this.blobU) URL.revokeObjectURL(this.blobU); this.blobU = url; } /* 3.20.1 */ } catch (e) { toast('Telegram did not send this video', 'err'); return; }
       }
       const pic = Media.thumbs.get(it.id) || '';
       const meta = { id: `tg:${it.id}`, type: 'movie', name: it.t, poster: pic, background: pic, description: it.cap, _tg: true };
@@ -238,6 +238,12 @@
       Usage2('play');
     },
     tick() {
+      /* 3.20.1: the video was closed (or another one plays): its cached parts and its whole-file copy are let go */
+      if (typeof P !== 'undefined') {
+        var off3 = (function (k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }), gone = !P.stream || !this.cur || P.stream._tg !== this.cur.id;
+        if (this.blobU && (!P.stream || P.stream.url !== this.blobU) && !off3('mkc:tgBlobOff')) { try { URL.revokeObjectURL(this.blobU); } catch (e) { /* gone */ } this.blobU = ''; }
+        if (this.cur && gone && !off3('mkc:tgFreeOff')) { var pre = this.cur.id + ':'; Media.blocks.forEach(function (v, k) { if (k.indexOf(pre) === 0) Media.blocks.delete(k); }); this.cur = null; return; }
+      }
       if (!this.cur || typeof P === 'undefined' || !P.stream || P.stream._tg !== this.cur.id) return;
       const v = typeof video !== 'undefined' ? video : $('#player video'); if (!v) return;
       const t = ok(() => pNow(), v.currentTime), d = ok(() => pDur(), v.duration);
@@ -453,7 +459,7 @@
         lt.insertAdjacentHTML('afterend', '<button class="tab" data-view="tgv" data-nav type="button" title="Telegram"><i data-lucide="send"></i><span class="lbl">Telegram</span></button>');
         $('#tabs .tab[data-view="tgv"]').addEventListener('click', () => go('tgv'));
       }
-      const g0 = go; go = function (view) { if (view === 'tgv' && !on()) { openSettings('home'); return; } const r = g0.apply(this, arguments); TG.page = view === 'tgv'; if (view === 'tgv') TG.render(); else if (Sign.step === 'qr') Sign.stop(); return r; };
+      const g0 = go; go = function (view) { if (view === 'tgv' && !on()) { openSettings('home'); return; } const r = g0.apply(this, arguments); TG.page = view === 'tgv'; if (view === 'tgv') TG.render(); else if (Sign.step === 'qr') { Sign.stop(); if (!(function (k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } })('mkc:tgSignFreeOff')) Promise.resolve(Sign.qrP).then(function () { if (!TG.page && !T.me && T.client) T.drop(); }); /* 3.20.1 */ } return r; };
       if (typeof COMMANDS !== 'undefined') COMMANDS.push({ label: 'Telegram: videos from your chats', icon: 'send', run: () => go('tgv') });
       ok(() => { if (typeof Miko !== 'undefined' && Array.isArray(Miko.VIEWS)) Miko.VIEWS.splice(1, 0, [/^(telegram|my telegram|telegram videos)$/, 'tgv', 'Telegram']); });
       if (/^#tgv$/.test(location.hash) && on()) setTimeout(() => go('tgv'), 0);
@@ -543,6 +549,7 @@
     },
   };
 
+  (function () { var q0 = Sign.qr; Sign.qr = function () { var r = q0.apply(Sign, arguments); Sign.qrP = r; return r; }; })(); /* 3.20.1: the QR loop's promise, so leaving the page can close the connection after it */
   ok(() => Switch.init()); ok(() => Bridge.init()); ok(() => TG.init()); ok(() => Row.init()); ok(() => Play.init());
   // seats can differ: the tab follows the seat, and another seat's Telegram is never shown
   setInterval(() => ok(() => { TG.tab(); if (T.seatAt && T.seatAt !== seat()) { T.drop(); Row.reset(); } }), 2000);

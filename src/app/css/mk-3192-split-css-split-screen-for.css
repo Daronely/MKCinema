@@ -1,0 +1,55 @@
+
+/* 3.19.2 Split Screen for every service + watch party dock */
+#splitLayer .sm-over { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+#splitLayer .sm-over .sm-box { position: absolute; pointer-events: auto; background: #000; overflow: hidden; border-radius: calc(var(--r-m, 14px) - 2px) calc(var(--r-m, 14px) - 2px) 0 0; }
+#splitLayer .sm-over .sm-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+#splitLayer .sm-over.sm-mv .sm-box { visibility: hidden !important; }
+#splitLayer .sp-pick { z-index: 6; }
+/* a screen with a Twitch, Kick or YouTube player: the picture on top, our name, sound and tools in a bar under it */
+#splitLayer .sp-tile.sm-e { display: block; }
+#splitLayer .sp-tile.sm-e .sm-slot { position: absolute; left: 0; right: 0; top: 0; bottom: 44px; background: #000; display: grid; place-items: center; overflow: hidden; }
+#splitLayer .sp-tile.sm-e .sm-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; }
+#splitLayer .sp-tile.sm-e .sm-badge { position: relative; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-weight: 650; font-size: calc(13px * var(--ts, 1)); letter-spacing: .01em; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
+#splitLayer .sp-tile.sm-e .sp-cap { top: auto; bottom: 6px; left: 8px; right: auto; max-width: calc(100% - 120px); background: none; box-shadow: none; padding: 6px 4px; }
+#splitLayer .sp-tile.sm-e .sp-cap b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#splitLayer .sp-tile.sm-e .sp-tools { top: auto; bottom: 5px; right: 6px; opacity: 1; }
+#splitLayer .sp-tile.sm-e .sp-tools .ibtn { width: 34px; height: 34px; }
+#splitLayer .sp-tile.sm-e .sp-st { top: auto; bottom: 52px; }
+#splitLayer .sm-svc { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 2px; flex: none; }
+#splitLayer .sm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 7px; }
+#splitLayer .sm-item i { width: 64px; height: 36px; border-radius: 6px; background: #1a1a1f; flex: none; }
+#splitLayer .sm-item img { aspect-ratio: 16/9; object-fit: cover; }
+#splitLayer .sm-item em { font-style: normal; font-weight: 600; }
+/* the Watch party button in Split Screen's bar */
+#splitLayer #smParty .sm-n:not(:empty) { margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--champ, #d9d4c7); color: #111; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+#splitLayer #smParty[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--champ, #d9d4c7); }
+/* the party panel beside the screens (below them on phones held upright); cameras on top of it */
+#splitLayer .sm-docked > .sp-room { position: absolute; left: 0; right: 352px; top: calc(var(--sm-top, 64px) - 6px); bottom: 0; }
+#splitLayer .sm-dock { position: absolute; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); top: var(--sm-top, 64px); width: 336px; display: flex; flex-direction: column; background: #0c0c10; border: 1px solid rgba(255,255,255,.08); border-radius: var(--r-m, 14px); overflow: hidden; z-index: 4; }
+#splitLayer .sm-dock .sm-cams { flex: none; height: 0; }
+body.sm-party.sm-cams-on #splitLayer .sm-dock .sm-cams { height: 132px; }
+#splitLayer .sm-dock .sm-dh { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 16px; }
+#splitLayer .sm-dock .sm-dh b { font-size: calc(15px * var(--ts, 1)); }
+#splitLayer .sm-dock .sm-dx { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.06); color: inherit; border: 0; }
+#splitLayer .sm-dock .sm-db { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 10px; }
+#splitLayer .sm-dock .sm-db #partyDrawerBody { display: block; }
+#splitLayer .sm-dock .sm-react { position: absolute; left: 0; right: 0; top: 0; height: 200px; pointer-events: none; overflow: hidden; }
+#splitLayer .sm-dock .sm-react img { position: absolute; bottom: 0; width: 44px; height: 44px; animation: smFly 2.4s ease-out forwards; }
+@keyframes smFly { from { transform: translateY(0) scale(.8); opacity: 0; } 12% { opacity: 1; } to { transform: translateY(-170px) scale(1.1); opacity: 0; } }
+body.sm-party #camStrip { left: auto !important; right: 24px !important; top: calc(var(--sm-top, 64px) + 10px) !important; flex-direction: row !important; flex-wrap: wrap; max-width: 304px; max-height: 120px !important; overflow: hidden; z-index: 9001 !important; }
+@media (max-width: 760px) and (orientation: portrait) {
+  #splitLayer .sm-docked > .sp-room { right: 0; bottom: 44dvh; }
+  #splitLayer .sm-dock { left: 6px; right: 6px; width: auto; top: auto; height: calc(44dvh - 8px); }
+  body.sm-party #camStrip { right: auto !important; left: 14px !important; top: calc(56dvh + 4px) !important; max-width: calc(100vw - 28px); max-height: 92px !important; }
+  body.sm-party.sm-cams-on #splitLayer .sm-dock .sm-cams { height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { #splitLayer .sm-dock .sm-react img { animation-duration: .01s; } }
+/* messages go up in our own bar while a player is on screen (Twitch won't start with anything over it) */
+body.sm-emb #toasts { top: calc(6px + env(safe-area-inset-top, 0px)) !important; bottom: auto !important; max-height: 52px; overflow: hidden; }
+body.sm-emb #toasts > :not(:last-child) { display: none !important; }
+body.sm-emb #toasts > * { max-height: 52px; overflow: hidden; padding-top: 6px !important; padding-bottom: 6px !important; }
+#splitLayer .sp-tile .sm-tapnote { display: none; position: absolute; left: 12px; right: 118px; overflow: hidden; text-overflow: ellipsis; bottom: 15px; font-size: calc(12px * var(--ts, 1)); color: rgba(255,255,255,.72); white-space: nowrap; }
+#splitLayer .sp-tile.sm-tap .sm-tapnote { display: block; }
+#splitLayer .sp-tile.sm-tap .sp-cap { display: none; }
+/* phones held upright, party panel closed: the party cameras step aside while a player is on (one over a player stops Twitch) */
+@media (max-width: 760px) and (orientation: portrait) { body.sm-emb:not(.sm-party) #camStrip { visibility: hidden !important; } }

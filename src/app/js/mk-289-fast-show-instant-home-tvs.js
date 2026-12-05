@@ -6,6 +6,7 @@
   try {
     var de = document.documentElement, K = 'mkc:fastHome';
     if (!de.classList.contains('tv') || de.classList.contains('seat-gate') || location.hash.length > 1 || location.search.length > 1) return;
+    if (window.MkResume && MkResume.state === 'wait') return; // 3.20.1 another screen is coming back
     var raw = localStorage.getItem(K); if (!raw) return; localStorage.removeItem(K);
     var s = JSON.parse(raw); if (!s || s.v !== 1 || !(s.w>0&&s.h>0)||Math.abs(s.w/s.h-innerWidth/innerHeight)>.03 || !s.i || !s.i.length) return;
     var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };

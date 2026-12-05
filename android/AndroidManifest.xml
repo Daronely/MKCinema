@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.mkcinema.app" android:versionCode="71" android:versionName="1.19.4">
+    package="com.mkcinema.app" android:versionCode="72" android:versionName="1.19.5">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- 1.18.0 Your own files: films and music on USB drives and SD cards (read only) -->

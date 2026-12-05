@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
     static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.19.4";
+    static final String VER = "1.19.5";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -1379,7 +1379,7 @@ public class MainActivity extends Activity {
         super.onTrimMemory(level);
         if (level != TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_RUNNING_CRITICAL && level != TRIM_MEMORY_COMPLETE) return;
         android.util.Log.w("MKCPlayer", "memory running low (" + level + ")");
-        UnderPlayer u = under; if (u != null) u.trim(level);
+        UnderPlayer u = under; if (u != null) u.trim(level); else MpvEngine.trimTo(this, level); // 1.19.5: the next film opens smaller too
         if (web != null) { final int lv = level; runOnUiThread(() -> { try { web.evaluateJavascript("window.MkTrim&&MkTrim(" + lv + ")", null); } catch (Throwable ignored) { } }); }
     }
 

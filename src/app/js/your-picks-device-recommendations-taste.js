@@ -436,7 +436,7 @@ if (Voice.ok) bindVoice($('#palette')); else $('#palMic').hidden = true;
 $('#askAgain').onclick = () => { closeLayer('askLayer'); openPalette('', { ask: true }); };
 /* Show the tour once, after the intro, on a visitor's first visit */
 function maybeTour() {
-  if (Store.get('toured', false) || /^#party=/.test(location.hash) || window.__mkHelper) return; // 3.12.1 helper visit
+  if (Store.get('toured', false) || /^#party=/.test(location.hash) || window.__mkHelper || window.MkResume) return; // 3.12.1 helper visit; 3.20.1 resumed start
   let n = 0;
   const wait = () => ((window.MKCalm ? MKCalm.busy() : document.body.classList.contains('intro-on')) ? setTimeout(wait, 400) : setTimeout(() => {
     if (Store.get('toured', false) || !$('#tour').hidden || Party.code || $('#pgInvite')) return;

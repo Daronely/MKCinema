@@ -133,14 +133,43 @@ const Health = {
   play: null,
   init() {
     /* 3.2.6 app exits */setTimeout(() => { try { if (window.MKAndroid && typeof MKAndroid.exits === 'function') JSON.parse(MKAndroid.exits() || '[]').slice(0, 12).forEach((k) => { k = String(k).slice(0, 50); if (/:bg(:|$)/.test(k)) { this.add(`app_exit_bg:${k}`); return; } /* 3.5.9 */ this.add('err:app_exit'); this.add(`err:app_exit:${k}`); (window.MkMemDiag ? MkMemDiag.exit(k) : (window.__mkExits = window.__mkExits || []).push(k)); }); /* 3.12.2 crash detail */ try { if (window.MKAndroid && typeof MKAndroid.crashes === 'function') JSON.parse(MKAndroid.crashes() || '[]').slice(0, 10).forEach((k) => { k = String(k); if (/^diag:crash:[A-Za-z0-9_.:=\/+-]{1,53}$/.test(k)) this.add(k, 10); }); } catch (e2) { /* older app */ } } catch (e) { /* older app */ } }, 4000);
-    addEventListener('error', (e) => { if (e && /ResizeObserver loop/.test(String(e.message || ''))) { this.add('note:ro_loop', 5); return; } if (e && e.filename !== undefined && !e.target.tagName) { this.add('err:js', 5);
+    /* 3.20.1 err script: a muted cross-origin "Script error." (no file, no line: another site's script or code a browser
+       put in the page) is note:js_xo, not err:js; every other error says which build and which function. Code names only
+       (function, variable, property), never message text. Rollback: localStorage mkc:jsDetailOff=1 */
+    const jsOld = (() => { try { return localStorage.getItem('mkc:jsDetailOff') === '1'; } catch (x) { return false; } })();
+    const jsWhere = () => { let w = 'app'; try { w = (!document.getElementById('player').hidden ? 'player' : !document.getElementById('trailer').hidden ? 'trailer' : Nav.root().id) || 'app'; } catch (x) { /* keep */ } return w; };
+    const jsLibs = () => { let s = ''; try { const w = window, q = (sel) => !!document.querySelector(sel);
+      if (w.YT) s += 'y'; if (q('iframe[src*="youtube"]')) s += 'Y'; if (q('iframe[src*="twitch.tv"]')) s += 'w'; if (q('iframe[src*="kick.com"]')) s += 'k';
+      if (w.cast || (w.chrome && w.chrome.cast)) s += 'c'; if (w.MkGram) s += 't'; if (w.__cfBeacon || q('script[src*="cloudflareinsights"]')) s += 'b';
+      if (/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Snapchat|Line\/|GSA\/|Twitter|Pinterest/i.test(navigator.userAgent || '')) s += 'i'; } catch (x) { /* keep */ } return s || '-'; };
+    const jsVer = () => { try { return String(typeof APP_VERSION === 'string' ? APP_VERSION : '').replace(/[^0-9A-Za-z.]/g, '').slice(0, 12) || '-'; } catch (x) { return '-'; } };
+    const jsId = (v, n) => { const m = String(v || '').match(/[A-Za-z_$][\w$.]*/); return m ? m[0].replace(/\$/g, 'S').slice(0, n) : ''; };
+    const jsWhat = (err) => {
+      const m = String((err && err.message) || '').replace(/^Uncaught\s+/, '').replace(/^[A-Za-z]*Error:\s*/, ''); let r;
+      if ((r = m.match(/reading '([\w$]{1,40})'/) || m.match(/property '([\w$]{1,40})'/) || m.match(/setting '([\w$]{1,40})'/))) return `rd:${jsId(r[1], 22)}`;
+      if ((r = m.match(/^([\w$.]{1,60}) is not (a function|defined|iterable|a constructor)/))) return `${{ 'a function': 'nf', defined: 'nd', iterable: 'ni', 'a constructor': 'nc' }[r[2]]}:${jsId(r[1], 24)}`;
+      if ((r = m.match(/Can't find variable: ([\w$]{1,60})/))) return `nd:${jsId(r[1], 24)}`;
+      if ((r = m.match(/evaluating '([\w$.]{1,80})/))) return `ev:${jsId(r[1], 24)}`;
+      if (/Unexpected token|Unexpected identifier|Invalid or unexpected|Unexpected end/.test(m)) return 'syn';
+      if (/Maximum call stack/.test(m)) return 'stack';
+      if (/quota/i.test(m)) return 'quota';
+      return 'x';
+    };
+    const jsFn = (err) => { const st = String((err && err.stack) || ''); if (!st) return 'nostack';
+      const ln = st.split('\n').find((l) => /^\s+at /.test(l) || /@/.test(l)) || ''; const r = ln.match(/^\s+at (?:new |async )?([\w$.<>]+) \(/) || ln.match(/^([\w$.]+)@/);
+      return (r && jsId(r[1].replace(/<anonymous>/g, '').replace(/^Object\./, ''), 28)) || 'anon'; };
+    addEventListener('error', (e) => { if (e && /ResizeObserver loop/i.test(String(e.message || ''))) { this.add('note:ro_loop', 5); return; } if (e && e.filename !== undefined && !e.target.tagName) {
       const t = String((e.error && e.error.name) || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 20), fl = String(e.filename || '').split(/[?#]/)[0].split('/').pop().slice(0, 20) || 'page';
+      if (!jsOld && !e.error && !e.lineno && /^(Uncaught\s+)?Script error\.?$/i.test(String(e.message || '').trim())) { this.add('note:js_xo', 5); this.add(`note:js_xo:${jsWhere()}:${jsLibs()}`, 5); return; }
+      this.add('err:js', 5);
       this.add(`err:js:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5);
+      if (!jsOld) { this.add(`err:js:v:${jsVer()}:${t}@${fl}:${e.lineno || 0}:${e.colno || 0}`, 5); this.add(`err:js:f:${t}:${jsFn(e.error)}:${jsWhat(e.error || { message: e.message })}`, 5); }
       /* 3.5.9 tv steady: where a muted error happens (open panel, YouTube loaded, the message's first words; no links or numbers) */
-      if (fl === 'page' && !e.lineno) { let w = 'app'; try { w = (!document.getElementById('player').hidden ? 'player' : !document.getElementById('trailer').hidden ? 'trailer' : Nav.root().id) || 'app'; } catch (x) { /* keep */ }
+      if (fl === 'page' && !e.lineno) { const w = jsWhere();
         const msg = String(e.message || '').replace(/^Uncaught\s+/, '').replace(/https?:\S+/g, '').replace(/[^A-Za-z ]/g, '').trim().split(/\s+/).slice(0, 4).join('_').slice(0, 32);
-        this.add(`err:js0:${w}:${window.YT ? 'yt' : '-'}:${msg || 'none'}`, 5); } } }, true);
-    addEventListener('unhandledrejection', (e) => { const m = String((e.reason && (e.reason.name || e.reason.message)) || ''); if (!/Abort|NotAllowed|play\(\)|interrupted/i.test(m)) this.add('err:promise', 5); });
+        this.add(`err:js0:${w}:${window.YT ? 'yt' : '-'}:${msg || 'none'}`, 5); if (!jsOld) this.add(`err:js0:l:${w}:${jsLibs()}`, 5); } } }, true);
+    addEventListener('unhandledrejection', (e) => { const r = e && e.reason, m = String((r && (r.name || r.message)) || ''); if (/Abort|NotAllowed|play\(\)|interrupted/i.test(m)) return; this.add('err:promise', 5);
+      if (!jsOld) { const isE = !!(r && typeof r === 'object' && (r.stack || r.message)); this.add(isE ? `err:promise:f:${String(r.name || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 20)}:${jsFn(r)}:${jsWhat(r)}` : `err:promise:f:${r === undefined ? 'undef' : r === null ? 'null' : typeof r}`, 5); } });
     // Back: the TV app calls back(); phones and browsers go through the page's history
     try { const prev = back; back = function () { const b = Health.sig(); let g = false; try { g = !!(ExitAsk.el && !ExitAsk.armed); } catch (e) { /* no exit prompt here */ } const r = prev.apply(this, arguments); if (g) Health.add('back_guard', 20); else Health.backCheck(b); return r; }; } catch (e) { /* no back */ }
     const tvq = typeof IS_TV !== 'undefined' && IS_TV; /* 2.96.2 tv speed */

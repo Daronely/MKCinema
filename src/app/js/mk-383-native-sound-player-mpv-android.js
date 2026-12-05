@@ -27,7 +27,7 @@
   };
   /* a remembered fix stays in place after Sound mode / Equalizer picks this film */
   const keep = () => { const f = ls(); if (!f || !on()) return;
-    if (f === 'af' || f === 'stereo' || f === 'out') { N.vadLvl = 0; c('vad', '0'); c('aeq', flat()); }
+    if (f === 'af' || f === 'stereo' || f === 'out') { N.vadLvl = 0; c('vad', '0'); if (!(window.MkEqKeep && window.MkEqKeep(f))) c('aeq', flat()); }
     if (f === 'stereo') c('sound', 'headphones'); else if (f === 'af') c('sound', 'off');
     if (f === 'out') c('aofix', 'stereo'); };
   try { const o = N.sound.bind(N); N.sound = function () { o(); keyNow(); if (ls()) setTimeout(keep, 60); }; } catch (e) {}

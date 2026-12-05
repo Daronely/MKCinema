@@ -65,7 +65,7 @@
     const m = D.meta, tt = ttOf(m); if (!m || !tt || m._iptv) return;
     const now = ready(tt);
     if (now !== undefined) { origLine(m, now); if (m.type === 'series') seasonHead(m, now); return; }
-    keep(tt, extra(tt)).then((x) => { if (D.meta !== m) return; origLine(m, x); if (m.type === 'series') seasonHead(m, x); if (x) { try { Usage.add('feat', `title_extra:${x.orig && norm(x.orig) !== norm(m.name) ? 'orig' : 'same'}`); } catch (e) { /* counts off */ } } });
+    keep(tt, extra(tt)).then((x) => { if (D.meta !== m) return; origLine(m, x); if (m.type === 'series') seasonHead(m, x); if (x && (() => { /* 3.20.1 once per title */ let on = true; try { on = localStorage.getItem('mkc:countOnceOff') !== '1'; } catch (e) { /* on */ } const sn = window.__mk3201te = window.__mk3201te || new Set(); if (on && sn.has(tt)) return false; sn.add(tt); return true; })()) { try { Usage.add('feat', `title_extra:${x.orig && norm(x.orig) !== norm(m.name) ? 'orig' : 'same'}`); } catch (e) { /* counts off */ } } });
   }
   if (typeof renderDetail === 'function') {
     const rd = renderDetail;
@@ -111,7 +111,7 @@
     if (!cached && !prev && at < innerHeight) return;
     if (prev) prev.replaceWith(sec); else rows.insertBefore(sec, next);
     fillRail(sec, html);
-    try { Usage.add('feat', 'byw:shown'); } catch (e) { /* counts off */ }
+    try { /* 3.20.1 once per anchor title */ const sn = window.__mk3201by = window.__mk3201by || new Set(); let on1 = true; try { on1 = localStorage.getItem('mkc:countOnceOff') !== '1'; } catch (e) { /* on */ } if (!on1 || !sn.has(tt)) { sn.add(tt); Usage.add('feat', 'byw:shown'); } } catch (e) { /* counts off */ }
   };
   window.MkBecause = BYW;
   if (typeof SimpleHome === 'object' && typeof SimpleHome.rank === 'function') {

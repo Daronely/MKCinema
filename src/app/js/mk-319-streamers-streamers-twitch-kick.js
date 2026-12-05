@@ -310,6 +310,8 @@
     },
     open: function (i, list) {
       if (!i || !SV[i.s]) return;
+      /* 3.20.1: a YouTube video left in the corner closes instead of playing on under the stream (rollback mkc:ytFreeOff=1) */
+      try { if (localStorage.getItem('mkc:ytFreeOff') !== '1' && window.MkYouTubeHub && MkYouTubeHub.W && MkYouTubeHub.W.i && !document.getElementById('trailer').hidden && typeof closeTrailer === 'function') closeTrailer(); } catch (e) { /* already closed */ }
       var el = this.el(); this.cur = i;
       this.list = arr(list).slice(0, 30); this.chat = false; this.side = true; SP.give();
       el.classList.toggle('stp-tw', i.s === 'tw');
@@ -419,6 +421,8 @@
     // member: follow the host's stream
     take2: function (m, from) {
       if (from !== Party.hostId) return;
+      // 3.20.1: a kids seat never gets a live stream pushed to it by a party
+      if (kids()) { if (!m.off && !SP.kidTold) { SP.kidTold = true; ok(function () { Party.sysLine('The host is watching a live stream. Kids seats don\u2019t show live streams.'); }); } return; }
       if (m.off) { if (Player.isOpen()) Party.sysLine('The host closed the live stream'); return; }
       if (!SV[m.s] || !(m.s === 'tw' ? /^[a-z0-9_]{1,25}$/ : /^[a-z0-9_-]{1,25}$/).test(String(m.id || ''))) return;
       if (Player.isOpen() && Player.cur && Player.cur.s === m.s && Player.cur.id === m.id) return;

@@ -3878,7 +3878,9 @@ const TvPlayer = {
     } else if (sec && !IS_TV && window.MKAndroid && typeof MKAndroid.play === 'function') {
       const rows = sec.rows;
       sec.rows = () => [...rows(),
+        { group: 'On this device' }, /* 3.19: these rows sat under Line check */
         { key: 'phonePlayer', label: 'Phone player', help: 'Android player opens every film in this app’s own video player: the phone’s hardware decoding, HDR and Dolby Vision where the phone has them, styled subtitles, Skip intro and Next episode. Automatic keeps the MKCinema player.', type: 'select', options: [['auto', 'Automatic'], ['android', 'Android player']], get: () => CFG.phonePlayer || 'auto' },
+        ...(typeof MKAndroid.hz === 'function' ? [{ key: 'matchRate', label: 'Match the film’s frame rate', help: 'While a film plays, the screen runs at a whole multiple of its frame rate (120 Hz for most films on a 120 Hz screen), so camera movement stays smooth.', type: 'toggle', get: () => CFG.matchRate !== false }] : []), /* 3.19 */
         { key: 'phoneNativeAudio', label: 'Multi-language files', help: 'Files that carry several audio languages open in the Android player, which starts in your Audio language. Turn off to play them in the MKCinema player.', type: 'toggle', get: () => CFG.phoneNativeAudio === true },
       ];
     }

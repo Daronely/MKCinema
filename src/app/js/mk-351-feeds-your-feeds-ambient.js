@@ -253,7 +253,7 @@
       if (!rows || kids()) return;
       const anchor = () => $('#cwRow', rows) || $('#srvRow', rows);
       const put = (sec) => { const a = anchor(); if (a) a.after(sec); else rows.prepend(sec); };
-      if (CFG.ytHome !== false && YT.list().length && !$('#ytRow', rows)) {
+      if (CFG.ytHub && CFG.ytHome !== false && YT.list().length && !$('#ytRow', rows)) {
         const sec = rowShell('From your channels', '', { id: 'ytRow' }); sec.dataset.rk = 'ytchans'; put(sec);
         YT.videos().then((v) => { if (!sec.isConnected) return; if (!v.length) { sec.remove(); return; } fillRail(sec, v.map((i, n) => this.card(i, n, 'yt')).join('')); this.bind(sec, v, 'yt'); }).catch(() => sec.remove());
       }
@@ -266,7 +266,7 @@
     seen: new WeakSet(),
     check() {
       const rows = $('#homeRows'), f = rows && rows.firstElementChild; if (!f || this.seen.has(f)) return;
-      if (!(CFG.fdHome && Feeds.list().length) && !(CFG.ytHome !== false && YT.list().length)) return;
+      if (!(CFG.fdHome && Feeds.list().length) && !(CFG.ytHub && CFG.ytHome !== false && YT.list().length)) return;
       this.seen.add(f); try { this.paint(rows); } catch (e) { console.warn('3.5.1 rows', e); }
       if (rows.firstElementChild) this.seen.add(rows.firstElementChild);
     },

@@ -357,13 +357,30 @@ const ShareTitle = {
   },
 };
 
+/* 3.19 Smooth screen (Android app 1.19.4, phones and tablets; never TVs). The app holds the screen's highest refresh
+   rate when it is on (see android SmoothScreen.java); the choice is kept by the app, per device. Rollback: mkc:hzOff=1 */
+const SmoothHz = {
+  off() { try { return localStorage.getItem('mkc:hzOff') === '1'; } catch (e) { return false; } },
+  info() {
+    if (IS_TV || this.off() || !window.MKAndroid || typeof MKAndroid.hz !== 'function') return null;
+    try { const x = JSON.parse(MKAndroid.hz() || 'null'); return x && x.max > 0 ? x : null; } catch (e) { return null; }
+  },
+  rows() {
+    const i = this.info(); if (!i || i.max < 90) return [];
+    return [{ key: 'smoothHz', label: 'Highest refresh rate', help: `Holds your screen at ${i.max} Hz, its highest refresh rate, for menus, scrolling and films, instead of letting the phone drop to 60 Hz. Uses a little more battery. Battery Saver turns it off.`, type: 'toggle',
+      get: () => { const x = this.info(); return !!(x && x.on); },
+      set: (v) => { try { MKAndroid.hzSet(!!v); } catch (e) { /* old app */ } } }];
+  },
+};
 /* ---------------- Android TV 1.6.0: frame-rate matching for the in-app player, Continue watching on the home screen ---------------- */
 const TvBridge = {
   has: (f) => IS_TV && window.MKAndroid && typeof MKAndroid[f] === 'function',
+  /* 3.19 phones and tablets with app 1.19.4: the screen runs at a multiple of the film's frame rate (no blank on phones) */
+  phone: () => !IS_TV && window.MKAndroid && typeof MKAndroid.hz === 'function' && typeof MKAndroid.fps === 'function' && !SmoothHz.off(),
   RATES: [23.976, 24, 25, 29.97, 30, 47.952, 48, 50, 59.94, 60],
   measured: null,
   measure() {
-    if (!this.has('fps') || CFG.matchRate === false || !video.requestVideoFrameCallback || this.measured === P.stream) return;
+    if (!(this.has('fps') || this.phone()) || CFG.matchRate === false || !video.requestVideoFrameCallback || this.measured === P.stream) return;
     this.measured = P.stream; const times = [];
     const step = (now, md) => {
       times.push(md.mediaTime);
@@ -391,9 +408,10 @@ const TvBridge = {
     this.last = byMeta;
   },
   init() {
-    if (!IS_TV || !window.MKAndroid) return;
+    if (!window.MKAndroid || !(IS_TV || this.phone())) return;
     video.addEventListener('playing', () => setTimeout(() => this.measure(), 1500));
     const td = teardown; teardown = function () { if (TvBridge.measured) { TvBridge.measured = null; try { MKAndroid.fps(0); } catch (e) { /* old app */ } } return td.apply(this, arguments); };
+    if (!IS_TV) return; /* 3.19 phones: frame rate only */
     const set = Store.set.bind(Store); Store.set = function (k, v) { const r = set(k, v); if (k === 'progress') { try { TvBridge.progress(v); } catch (e) { /* never block saving */ } } return r; };
     this.last = {}; Object.values(S.progress || {}).forEach((p) => { if (p && p.metaId) this.last[p.metaId] = p; });
   },

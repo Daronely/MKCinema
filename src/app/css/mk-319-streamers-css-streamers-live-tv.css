@@ -56,10 +56,15 @@ span.st-logo svg { height: 15px; width: auto; display: block; }
 #stLayer .stp-chat { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 10px; background: #18181b; }
 #stLayer .stp-hint { margin-top: auto; display: flex; gap: 14px; font-size: 12px; color: rgba(255,255,255,.5); }
 #stLayer .stp-hint kbd { font: inherit; border: 1px solid rgba(255,255,255,.25); border-radius: 5px; padding: 0 5px; margin-right: 5px; display: inline-flex; align-items: center; }
-#stLayer .stp-sink { position: absolute; width: 1px; height: 1px; overflow: hidden; outline: 0; }
+/* 3.19.2: kept off the video. Twitch only starts when nothing at all (even 1px) sits over its player */
+#stLayer .stp-sink { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; overflow: hidden; outline: 0; }
 #stLayer.stp-hide .stp-side { display: none; }
 #stLayer.stp-ph { flex-direction: column; }
-#stLayer.stp-ph .stp-v { flex: 0 0 auto; width: 100%; aspect-ratio: 16/9; padding-top: env(safe-area-inset-top); }
+/* 3.19.2: phone. The player starts below the status bar (the Android app draws under it), and Twitch's player
+   gets its own minimum of 300px tall so its title and buttons don't pile up */
+#stLayer.stp-ph .stp-v { flex: 0 0 auto; width: 100%; aspect-ratio: auto; height: calc(56.25vw + env(safe-area-inset-top, 0px)); box-sizing: border-box; padding-top: 0; background: #000; }
+#stLayer.stp-ph.stp-tw .stp-v { height: calc(max(300px, 56.25vw) + env(safe-area-inset-top, 0px)); }
+#stLayer.stp-ph .stp-v iframe { top: env(safe-area-inset-top, 0px); height: calc(100% - env(safe-area-inset-top, 0px)); }
 #stLayer.stp-ph .stp-side { flex: 1; border-left: 0; border-top: 1px solid rgba(255,255,255,.08); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
 html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
 @media (max-height: 640px) { #stLayer .stp-i img, #stLayer .stp-noimg { width: 96px; } #stLayer .stp-side { gap: 9px; padding: 12px; } }

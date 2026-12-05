@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     static final Set<String> APP_ORIGINS = new HashSet<>(Arrays.asList("https://" + HOST, "https://app.mkcinema.app"));
     static final int REQ_FILE = 1, REQ_MIC = 2, REQ_VOICE = 3, REQ_VOICE_MIC = 4, REQ_PLAY = 5, REQ_NOTIFY = 6, REQ_MIRROR = 7, REQ_MIRROR_MIC = 8, REQ_LAN = 9;
     // must equal versionName in AndroidManifest.xml (build.sh stops the build when it does not)
-    static final String VER = "1.19.3";
+    static final String VER = "1.19.4";
     /** YouTube apps for TVs first (Fire TV, Android TV, Google TV), then the phone app. */
     static final String[] YT_APPS = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube" };
 
@@ -152,6 +152,7 @@ public class MainActivity extends Activity {
         PrivateDns.boot(getApplicationContext()); // 1.17.20: Private DNS, before the page's first request
         buildWeb();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (!tv) SmoothScreen.apply(this); // 1.19.4 Smooth screen, before the page draws
         if (tv) TvWake.listen(this); // 1.18.1: Live TV channel when the TV wakes (only when the person turned it on)
 
         if (b != null) web.restoreState(b);
@@ -737,7 +738,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean mirrorOn(String k) { return ok(k) && MirrorService.running(); }
         @JavascriptInterface public boolean signIn(String k, String url) { if (!ok(k) || url == null || url.length() > 4000) return false; runOnUiThread(() -> openSignIn(url)); return true; }
         /** 1.6.0: frame-rate matching for the in-app player on TVs (the page measures the film's fps; 0 restores the TV's mode) */
-        @JavascriptInterface public void fps(String k, float f) { if (!tv || !ok(k)) return; runOnUiThread(() -> TvExtras.matchFrameRate(MainActivity.this, f)); }
+        @JavascriptInterface public void fps(String k, float f) { if (!ok(k)) return; runOnUiThread(() -> { if (tv) TvExtras.matchFrameRate(MainActivity.this, f); else SmoothScreen.film(MainActivity.this, f); }); }
+        /** 1.19.4 Smooth screen (phones and tablets): {"max": highest refresh rate at this resolution, "on": chosen}; "" on TVs */
+        @JavascriptInterface public String hz(String k) {
+            if (!ok(k) || tv) return "";
+            final float[] m = { 0 }; final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            runOnUiThread(() -> { try { m[0] = SmoothScreen.max(MainActivity.this); } finally { done.countDown(); } });
+            try { done.await(1, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+            return "{\"max\":" + Math.round(m[0]) + ",\"on\":" + SmoothScreen.on(MainActivity.this) + "}";
+        }
+        @JavascriptInterface public void hzSet(String k, boolean on) { if (ok(k) && !tv) runOnUiThread(() -> SmoothScreen.set(MainActivity.this, on)); }
         /** 1.6.0: Continue watching on the Android TV / Google TV home screen */
         @JavascriptInterface public void watchNext(String k, String json) { if (!tv || !ok(k) || json == null || json.length() > 4000) return; final android.content.Context c = getApplicationContext(); TvExtras.later(() -> TvExtras.watchNext(c, json)); }
         /** 1.17.11: the whole Continue watching list for the home screen row (start-up and going to the background) */
@@ -990,7 +1000,7 @@ public class MainActivity extends Activity {
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
         "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
-        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits", "crashes" };
+        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits", "crashes", "hz", "hzSet" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);

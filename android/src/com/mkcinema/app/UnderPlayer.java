@@ -117,7 +117,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             }
             // 1.17.19: what the HDMI connection says it takes (Sound to a receiver)
             case "audiocaps": return AudioOut.caps(a.getApplicationContext()).toString();
-            case "show": { final boolean on = !"0".equals(arg); want = on; if (!on) wake(); PlayTrace.step(on ? "show1" : "show0"); a.runOnUiThread(() -> show(on)); return ""; }
+            case "show": { final boolean on = !"0".equals(arg); want = on; if (!on) { wake(); rateBack(); } PlayTrace.step(on ? "show1" : "show0"); a.runOnUiThread(() -> show(on)); return ""; }
             case "get": {
                 // 1.17.8: answered from the news already gathered, so the page never waits on the player
                 for (String w : WATCHED) if (w.equals(arg)) { String k = KEYS.containsKey(w) ? KEYS.get(w) : w; synchronized (lock) { Object v = vals.get(k); return v == null || v == JSONObject.NULL ? "" : v instanceof Boolean ? ((Boolean) v ? "yes" : "no") : String.valueOf(v); } }
@@ -125,6 +125,7 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
             }
         }
         final List<Op> ops = translate(c, arg); // refused commands still fail here, at once
+        if ("stop".equals(c)) rateBack(); // 1.19.4
         if ("spdif".equals(c)) PlayTrace.audio(null, 0, AudioOut.clean(arg));
         else if ("open".equals(c)) try { JSONObject r = new JSONObject(arg); PlayTrace.audio(null, 0, r.has("spdif") ? AudioOut.clean(r.optString("spdif")) : ""); } catch (Exception ignored) { }
         if (TRACED.contains(c)) { if ("open".equals(c)) { PlayTrace.film(); PlayTrace.player("under", tv ? "embed" : "gpu"); } PlayTrace.step(c); } // 1.19.1 (see PlayTrace)
@@ -604,7 +605,12 @@ final class UnderPlayer implements MPVLib.EventObserver, MPVLib.LogObserver, Sur
         synchronized (lock) { Object was = vals.put(k, v); dirty.add(k); shape = tv && ("w".equals(k) || "h".equals(k) || "dar".equals(k)) && (was == null ? v != null : !was.equals(v)); }
         if (shape) h.post(this::fit); // 1.17.12: a new film (or a new shape mid-film) resizes the TV picture
         if (TRACE_KEYS.contains(k)) traceKind();
+        // 1.19.4 phones and tablets: the screen runs at a whole multiple of the film's frame rate (see SmoothScreen)
+        if (!tv && "fps".equals(k) && v instanceof Double) { final float f = ((Double) v).floatValue(); if (f > 0 && f != rateFor) { rateFor = f; h.post(() -> SmoothScreen.film(a, f)); } }
     }
+    float rateFor;
+    /** 1.19.4: the film closed or was hidden: the screen goes back to the Smooth screen choice */
+    void rateBack() { if (tv || rateFor == 0) return; rateFor = 0; h.post(() -> SmoothScreen.apply(a)); }
     static final Set<String> TRACE_KEYS = new HashSet<>(java.util.Arrays.asList("video-codec", "h", "gamma", "hwdec", "audio-codec-name", "channels"));
     /** 1.19.1: the kind of film for PlayTrace (written only when it changes) */
     void traceKind() {

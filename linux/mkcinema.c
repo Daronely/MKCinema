@@ -46,18 +46,21 @@ static GDataInputStream *eng_out;
 static char *eng_base;
 static GPtrArray *eng_waiting; /* WebKitScriptMessageReply* waiting for the first start */
 
-static char *engine_path(void) {
+/* a file installed with the app: next to the program (build folder) or in ../lib/mkcinema (the .deb and install.sh) */
+static char *installed_path(const char *name, GFileTest test) {
   g_autofree char *exe = g_file_read_link("/proc/self/exe", NULL);
   if (!exe) return NULL;
   g_autofree char *dir = g_path_get_dirname(exe);
-  const char *rel[] = {"mkp2p", "../lib/mkcinema/mkp2p", NULL};
-  for (int i = 0; rel[i]; i++) {
-    char *p = g_build_filename(dir, rel[i], NULL);
-    if (g_file_test(p, G_FILE_TEST_IS_EXECUTABLE)) return p;
+  const char *at[] = {".", "../lib/mkcinema", NULL};
+  for (int i = 0; at[i]; i++) {
+    char *p = g_build_filename(dir, at[i], name, NULL);
+    if (g_file_test(p, test)) return p;
     g_free(p);
   }
   return NULL;
 }
+
+static char *engine_path(void) { return installed_path("mkp2p", G_FILE_TEST_IS_EXECUTABLE); }
 
 static void reply_all(const char *base, const char *err) {
   for (guint i = 0; eng_waiting && i < eng_waiting->len; i++) {
@@ -148,6 +151,159 @@ static void discord_send(const char *json) {
   if (!g_output_stream_write_all(g_subprocess_get_stdin_pipe(dsc), line, strlen(line), NULL, NULL, NULL)) discord_stop(); /* it closed: start again next time */
 }
 
+/* ---- Request filter ----
+   The same blocked-domain list as MKCinema's other apps (blocklist/blocklist.txt, with blocklist/keep.txt always
+   allowed), turned into WebKit content rule lists when the app is packaged (tools/blocklist/webkit_rules.py writes
+   rules/blocklist-N.json and rules/blocklist.id). WebKit compiles each list once into the cache folder and later starts
+   load the compiled copy. Requests to a listed domain or any of its subdomains are not made, from the page or from
+   any frame in it. localStorage 'mkc:guardOff' = '1' on MKCinema's page turns the filter and the guard below off. */
+static WebKitUserContentManager *ucm;
+static WebKitUserContentFilterStore *fstore;
+static GPtrArray *filters; /* WebKitUserContentFilter*, the lists in use */
+static char **filter_ids, *rules_dir;
+static int filters_due, filters_compiling, filters_compiled, filters_failed;
+static gint64 filters_t0;
+static gboolean guard_off, guard_legacy;
+static void filters_done(void);
+
+static void filter_add(WebKitUserContentFilter *f) {
+  g_ptr_array_add(filters, f);
+  if (!guard_off) webkit_user_content_manager_add_filter(ucm, f);
+}
+
+static void filter_saved(GObject *st, GAsyncResult *res, gpointer n) {
+  g_autoptr(GError) e = NULL;
+  WebKitUserContentFilter *f = webkit_user_content_filter_store_save_finish(WEBKIT_USER_CONTENT_FILTER_STORE(st), res, &e);
+  if (f) { filters_compiled++; filter_add(f); }
+  else { filters_failed++; g_warning("request filter: list %d: %s", GPOINTER_TO_INT(n), e->message); }
+  filters_done();
+}
+
+static void filter_loaded(GObject *st, GAsyncResult *res, gpointer n) {
+  WebKitUserContentFilter *f = webkit_user_content_filter_store_load_finish(WEBKIT_USER_CONTENT_FILTER_STORE(st), res, NULL);
+  if (f) { filter_add(f); filters_done(); return; }
+  filters_compiling++;
+  /* not compiled yet (first start, or the list changed): compile it now */
+  g_autofree char *name = g_strdup_printf("blocklist-%d.json", GPOINTER_TO_INT(n));
+  g_autofree char *path = g_build_filename(rules_dir, name, NULL);
+  g_autoptr(GFile) file = g_file_new_for_path(path);
+  webkit_user_content_filter_store_save_from_file(fstore, filter_ids[GPOINTER_TO_INT(n)], file, NULL, filter_saved, n);
+}
+
+/* compiled lists from earlier versions of the list are deleted */
+static void filter_old(GObject *st, GAsyncResult *res, gpointer x) {
+  g_auto(GStrv) have = webkit_user_content_filter_store_fetch_identifiers_finish(WEBKIT_USER_CONTENT_FILTER_STORE(st), res);
+  for (int i = 0; have && have[i]; i++)
+    if (g_str_has_prefix(have[i], "mkc-block-") && !g_strv_contains((const char *const *)filter_ids, have[i]))
+      webkit_user_content_filter_store_remove(fstore, have[i], NULL, NULL, NULL);
+}
+
+static void (*filters_then)(void);
+static void filters_done(void) {
+  if (--filters_due > 0) return;
+  g_message("request filter: %u lists ready in %" G_GINT64_FORMAT " ms (%d compiled now%s)", filters->len,
+            (g_get_monotonic_time() - filters_t0) / 1000, filters_compiled, filters_failed ? ", some failed" : "");
+  webkit_user_content_filter_store_fetch_identifiers(fstore, NULL, filter_old, NULL);
+  if (filters_then) filters_then();
+  filters_then = NULL;
+}
+
+/* starts loading the lists; then() runs once they are in place (or right away when there are none) */
+static void filters_start(void (*then)(void)) {
+  filters = g_ptr_array_new_with_free_func((GDestroyNotify)webkit_user_content_filter_unref);
+  filters_then = then;
+  g_autofree char *idfile = NULL, *text = NULL;
+  rules_dir = g_strdup(g_getenv("MKC_RULES"));
+  if (!rules_dir) rules_dir = installed_path("rules", G_FILE_TEST_IS_DIR);
+  if (rules_dir) idfile = g_build_filename(rules_dir, "blocklist.id", NULL);
+  if (!idfile || !g_file_get_contents(idfile, &text, NULL, NULL)) {
+    g_warning("request filter: no rules folder next to the app, nothing is filtered");
+    filter_ids = g_new0(char *, 1);
+    filters_then = NULL; then(); return;
+  }
+  filter_ids = g_strsplit_set(g_strstrip(text), "\n", -1);
+  g_autofree char *store = g_build_filename(g_get_user_cache_dir(), "mkcinema", "filters", NULL);
+  fstore = webkit_user_content_filter_store_new(store);
+  filters_t0 = g_get_monotonic_time();
+  filters_due = g_strv_length(filter_ids);
+  for (int i = 0; filter_ids[i]; i++) webkit_user_content_filter_store_load(fstore, filter_ids[i], NULL, filter_loaded, GINT_TO_POINTER(i));
+}
+
+/* ---- Pop-ups and moves away from MKCinema ----
+   A pop-up, a link to another site or an outside app (magnet:, stremio:) opens only when MKCinema's own page asked
+   for it: its script (GUARD_JS, top page only) tells the app about window.open calls, link clicks and, where WebKit
+   has the Navigation API, the page's own moves, a moment before they happen. A frame inside the page (a player, an
+   ad) can't do that, so what it opens or where it sends the window is dropped. Without the Navigation API the page's
+   moves to other sites keep the old behaviour (they open in the browser). */
+static GHashTable *asked; /* origin (or whole address for other schemes) -> until, monotonic us */
+static guint stopped;
+
+static char *ask_key(const char *uri) {
+  g_autoptr(GUri) u = g_uri_parse(uri, G_URI_FLAGS_NONE, NULL);
+  if (u && g_uri_get_host(u) && *g_uri_get_host(u))
+    return g_ascii_strdown(g_strdup_printf("%s://%s:%d", g_uri_get_scheme(u), g_uri_get_host(u), g_uri_get_port(u)), -1);
+  return g_strdup(uri);
+}
+
+static void page_asks(const char *uri) {
+  if (!*uri) return;
+  if (!asked) asked = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+  g_hash_table_insert(asked, ask_key(uri), GSIZE_TO_POINTER((gsize)(g_get_monotonic_time() + 4 * G_USEC_PER_SEC)));
+}
+
+static gboolean page_asked(const char *uri) {
+  if (!asked) return FALSE;
+  g_autofree char *k = ask_key(uri);
+  gpointer until = g_hash_table_lookup(asked, k);
+  return until && (gint64)GPOINTER_TO_SIZE(until) > g_get_monotonic_time();
+}
+
+#define GUARD_JS \
+  "var ask=function(u){try{u=new URL(String(u==null?'':u),location.href).href;h.postMessage(K+':out:'+u).catch(function(){});}catch(x){}};" \
+  "var op=window.open;window.open=function(u){ask(u);return op.apply(window,arguments);};" \
+  "document.addEventListener('click',function(e){var a=e.target;while(a&&a.nodeName!=='A'&&a.nodeName!=='AREA')a=a.parentNode;if(a&&a.href)ask(a.href);},true);" \
+  "var nav=!!(window.navigation&&window.navigation.addEventListener);" \
+  "if(nav)window.navigation.addEventListener('navigate',function(e){ask(e.destination&&e.destination.url);});" \
+  "var off=false;try{off=localStorage.getItem('mkc:guardOff')==='1';}catch(x){}" \
+  "h.postMessage(K+':guard:'+(nav?'nav':'legacy')+(off?':off':'')).catch(function(){});"
+
+static void guard_set(const char *how) {
+  gboolean off = g_str_has_suffix(how, ":off"), legacy = g_str_has_prefix(how, "legacy");
+  static gboolean told;
+  if (!told || legacy != guard_legacy) g_message("guard: on, %s", legacy ? "the page's own moves can't be told apart (no Navigation API)" : "the page reports its own moves");
+  told = TRUE;
+  guard_legacy = legacy;
+  if (off == guard_off) return;
+  guard_off = off;
+  if (off) webkit_user_content_manager_remove_all_filters(ucm);
+  else for (guint i = 0; filters && i < filters->len; i++) webkit_user_content_manager_add_filter(ucm, g_ptr_array_index(filters, i));
+  g_message("request filter and guard %s", off ? "off (mkc:guardOff)" : "on");
+}
+
+static void open_external(const char *uri);
+typedef struct { char *uri; WebKitWebView *view; gboolean legacy_ok; } Held;
+
+/* a moment later (the page's word travels separately), opens what the page asked for and drops the rest */
+static gboolean held_check(gpointer p) {
+  Held *h = p;
+  if (guard_off || page_asked(h->uri) || (h->legacy_ok && guard_legacy)) {
+    if (h->view) webkit_web_view_load_uri(h->view, h->uri); /* MKCinema's own page in a pop-up: on_load moves app.mkcinema.app to HOME */
+    else open_external(h->uri);
+  } else {
+    g_autoptr(GUri) u = g_uri_parse(h->uri, G_URI_FLAGS_NONE, NULL);
+    stopped++;
+    g_message("guard: stopped %s (%u so far)", u && g_uri_get_host(u) ? g_uri_get_host(u) : g_uri_peek_scheme(h->uri), stopped);
+  }
+  g_free(h->uri); g_clear_object(&h->view); g_free(h);
+  return G_SOURCE_REMOVE;
+}
+
+static void hold(const char *uri, WebKitWebView *view, gboolean legacy_ok) {
+  Held *h = g_new0(Held, 1);
+  h->uri = g_strdup(uri); h->view = view ? g_object_ref(view) : NULL; h->legacy_ok = legacy_ok;
+  g_timeout_add(page_asked(uri) || guard_off ? 0 : 400, held_check, h);
+}
+
 /* window.webkit.messageHandlers.mkd.postMessage('<key>:p2p-start' | '<key>:p2p-stop' | '<key>:presence:<json>')
    returns a promise */
 static gboolean on_desktop(WebKitUserContentManager *m, JSCValue *msg, WebKitScriptMessageReply *r, gpointer view) {
@@ -161,6 +317,8 @@ static gboolean on_desktop(WebKitUserContentManager *m, JSCValue *msg, WebKitScr
   if (!g_strcmp0(cmd, "p2p-start")) { engine_start(r); return TRUE; }
   if (!g_strcmp0(cmd, "p2p-stop")) engine_stop();
   if (g_str_has_prefix(cmd, "presence:")) discord_send(cmd + 9);
+  if (g_str_has_prefix(cmd, "out:")) page_asks(cmd + 4);
+  if (g_str_has_prefix(cmd, "guard:")) guard_set(cmd + 6);
   g_autoptr(JSCContext) c = jsc_context_new();
   g_autoptr(JSCValue) v = jsc_value_new_null(c);
   webkit_script_message_reply_return_value(r, v);
@@ -175,7 +333,7 @@ static void add_desktop(WebKitUserContentManager *m, WebKitWebView *view) {
   g_autofree char *js = g_strdup_printf(
     "(function(){if(location.protocol!=='https:'||(location.hostname!=='" HOST "'&&location.hostname!=='" HOST2 "'))return;var h=window.webkit.messageHandlers.mkd;"
     "var d={platform:'linux',version:'" VERSION "'};"
-    "%s window.MKDesktop=d;})();", p2p);
+    "%s window.MKDesktop=d;var K='%s';" GUARD_JS "})();", p2p, bridge_key);
   WebKitUserScript *s = webkit_user_script_new(js, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
   webkit_user_content_manager_add_script(m, s);
   webkit_user_script_unref(s);
@@ -183,7 +341,10 @@ static void add_desktop(WebKitUserContentManager *m, WebKitWebView *view) {
   webkit_user_content_manager_register_script_message_handler_with_reply(m, "mkd", NULL);
 }
 
+static gboolean selftest; /* MKC_SELFTEST=1: see selftest_run */
+static void selftest_run(WebKitWebView *v);
 static void open_external(const char *uri) {
+  if (selftest) { g_message("selftest: opened outside %s", uri); return; }
   g_autofree char *scheme = g_uri_parse_scheme(uri);
   gboolean ok = FALSE;
   for (int i = 0; scheme && outside_schemes[i]; i++) if (!g_ascii_strcasecmp(scheme, outside_schemes[i])) ok = TRUE;
@@ -221,6 +382,7 @@ static gboolean in_app = TRUE;
 static void on_load(WebKitWebView *v, WebKitLoadEvent ev, gpointer x) {
   const char *uri = webkit_web_view_get_uri(v);
   if (ev == WEBKIT_LOAD_COMMITTED) { page_is_ours = app_page(uri); return; }
+  if (ev == WEBKIT_LOAD_FINISHED && selftest && page_is_ours && strstr(uri, "/privacy")) selftest_run(v);
   if (ev != WEBKIT_LOAD_STARTED && ev != WEBKIT_LOAD_REDIRECTED) return;
   if (!uri || !(g_str_has_prefix(uri, "http:") || g_str_has_prefix(uri, "https:"))) return;
   g_autoptr(GUri) u = g_uri_parse(uri, G_URI_FLAGS_NONE, NULL);
@@ -234,9 +396,14 @@ static void on_load(WebKitWebView *v, WebKitLoadEvent ev, gpointer x) {
     }
     return;
   }
-  if (ev == WEBKIT_LOAD_REDIRECTED || !in_app || sign_in_host(h)) { in_app = FALSE; return; }
+  if (!in_app || sign_in_host(h)) { in_app = FALSE; return; }
   webkit_web_view_stop_loading(v);
-  open_external(uri);
+  if (ev == WEBKIT_LOAD_REDIRECTED) { /* an MKCinema address sent the window elsewhere: never followed */
+    if (guard_off) open_external(uri);
+    else { stopped++; g_message("guard: stopped a redirect to %s", h ? h : "?"); }
+    return;
+  }
+  hold(uri, NULL, TRUE); /* opens in the browser if MKCinema's page asked (or WebKit can't tell) */
 }
 
 /* MKCinema pages stay in the window; players (vlc:// and similar), stores and other sites open in their own apps. */
@@ -247,12 +414,25 @@ static gboolean on_policy(WebKitWebView *v, WebKitPolicyDecision *d, WebKitPolic
   if (!uri) return FALSE;
   gboolean web = g_str_has_prefix(uri, "http:") || g_str_has_prefix(uri, "https:");
   if (t == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION || !web) {
-    if (is_ours(uri) && t == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION) webkit_web_view_load_uri(v, uri); /* on_load moves app.mkcinema.app to HOME */
-    else if (!is_ours(uri)) open_external(uri);
+    g_autoptr(GUri) u = g_uri_parse(uri, G_URI_FLAGS_NONE, NULL);
+    const char *s = u ? g_uri_get_scheme(u) : NULL;
+    gboolean blank = !g_strcmp0(s, "about") || !g_strcmp0(s, "blob") || !g_strcmp0(s, "data") || !g_strcmp0(s, "javascript");
+    /* pop-ups: only what MKCinema's page opened; outside apps (magnet:, stremio:): only from the page too, except
+       that without the Navigation API the page's own moves can't be told apart (old behaviour) */
+    if (!blank) hold(uri, is_ours(uri) && t == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION ? v : NULL, t != WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION);
     webkit_policy_decision_ignore(d);
     return TRUE;
   }
   return FALSE;
+}
+
+/* window.open: never a second window; what the page asked for opens (outside, or in this window for MKCinema's pages) */
+static GtkWidget *on_create(WebKitWebView *v, WebKitNavigationAction *a, gpointer x) {
+  const char *uri = webkit_uri_request_get_uri(webkit_navigation_action_get_request(a));
+  g_autoptr(GUri) u = uri ? g_uri_parse(uri, G_URI_FLAGS_NONE, NULL) : NULL;
+  const char *s = u ? g_uri_get_scheme(u) : NULL;
+  if (s && g_strcmp0(s, "about") && g_strcmp0(s, "blob") && g_strcmp0(s, "data") && g_strcmp0(s, "javascript")) hold(uri, is_ours(uri) ? v : NULL, FALSE);
+  return NULL;
 }
 
 static gboolean on_permission(WebKitWebView *v, WebKitPermissionRequest *r, gpointer x) {
@@ -282,6 +462,75 @@ static gboolean on_key(GtkWidget *w, GdkEventKey *k, WebKitWebView *v) {
   return FALSE;
 }
 
+/* ---- MKC_SELFTEST=1 (the Linux launch test): the request filter and the guard, on MKCinema's privacy page ----
+   A YouTube frame (other site) tries a pop-up, an outside-app link and moving the window: all must be dropped. The
+   page itself opens another site (must open outside) and one of its own pages (must open in the window). Requests:
+   a listed domain must fail, an unlisted one and TMDB must answer. Prints "selftest: PASS" or "selftest: FAIL ..." and
+   quits with 0 or 1. */
+#define SELFTEST_FRAME_JS \
+  "setTimeout(function(){try{window.open('https://example.org/mkc-frame-popup');}catch(e){}" \
+  "var a=document.createElement('a');a.href='magnet:?xt=urn:btih:mkcselftest';document.body.appendChild(a);a.click();" \
+  "setTimeout(function(){try{top.location.href='https://example.net/mkc-frame-top';}catch(e){}},800);},1500);"
+#define SELFTEST_PAGE_JS \
+  "var r={};var get=function(u){return fetch(u,{mode:'no-cors',cache:'no-store'}).then(function(x){return x.type==='opaque'?'loaded':x.status;},function(){return 'blocked';});};" \
+  "r.popads=await get('https://popads.net/');r.doubleverify=await get('https://cdn.doubleverify.com/');r.control=await get('https://example.com/');" \
+  "r.tmdb=await fetch('https://api.themoviedb.org/3/configuration').then(function(x){return x.status;},function(){return 'blocked';});" \
+  "var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ';f.width=480;f.height=270;document.body.appendChild(f);" \
+  "await new Promise(function(ok){setTimeout(ok,6000);});r.still=location.pathname;" \
+  "window.open('https://example.com/mkc-page-popup');await new Promise(function(ok){setTimeout(ok,1500);});" \
+  "return JSON.stringify(r);"
+static GString *selftest_log;
+static void selftest_msg(const char *d, GLogLevelFlags l, const char *m, gpointer x) {
+  if (selftest_log) g_string_append_printf(selftest_log, "%s\n", m);
+  g_log_default_handler(d, l, m, x);
+}
+static gboolean selftest_end(gpointer v) {
+  const char *uri = webkit_web_view_get_uri(v), *log = selftest_log->str;
+  const char *bad = !strstr(log, "lists ready") || strstr(log, "some failed") ? "lists not loaded"
+    : !strstr(log, "\"popads\":\"blocked\"") ? "popads.net loaded" : !strstr(log, "\"doubleverify\":\"blocked\"") ? "doubleverify loaded"
+    : !strstr(log, "\"control\":\"loaded\"") ? "example.com did not load" : !strstr(log, "\"tmdb\":401") && !strstr(log, "\"tmdb\":200") ? "TMDB did not answer"
+    : strstr(log, "opened outside https://example.org") ? "the frame's pop-up opened" : strstr(log, "opened outside magnet:") ? "the frame's magnet: link opened"
+    : strstr(log, "example.net") && !strstr(log, "stopped example.net") && strstr(log, "opened outside https://example.net") ? "the frame moved the window"
+    : !strstr(log, "\"still\":\"/privacy\"") ? "the page was moved away"
+    : !strstr(log, "opened outside https://example.com/mkc-page-popup") ? "the page's own pop-up did not open"
+    : !uri || !strstr(uri, "/status") ? "the page's own MKCinema pop-up did not open in the window" : NULL;
+  if (bad) g_message("selftest: FAIL %s", bad); else g_message("selftest: PASS");
+  exit(bad ? 1 : 0);
+  return G_SOURCE_REMOVE;
+}
+static void selftest_done(GObject *v, GAsyncResult *res, gpointer x) {
+  g_autoptr(GError) e = NULL;
+  g_autoptr(JSCValue) r = webkit_web_view_call_async_javascript_function_finish(WEBKIT_WEB_VIEW(v), res, &e);
+  g_autofree char *j = r ? jsc_value_to_string(r) : NULL;
+  g_message("selftest: %s", j ? j : e->message);
+  /* then the page opens one of its own pages: it must replace the privacy page in the window */
+  webkit_web_view_evaluate_javascript(WEBKIT_WEB_VIEW(v), "window.open(location.origin+'/status')", -1, NULL, NULL, NULL, NULL, NULL);
+  g_timeout_add_seconds(5, selftest_end, v);
+}
+static gboolean selftest_later(gpointer v) { selftest_run(v); return G_SOURCE_REMOVE; }
+static void selftest_run(WebKitWebView *v) {
+  static gboolean ran;
+  if (ran) return;
+  if (filters_due > 0) { g_timeout_add(500, selftest_later, v); return; } /* lists still compiling */
+  ran = TRUE;
+  webkit_web_view_call_async_javascript_function(v, SELFTEST_PAGE_JS, -1, NULL, NULL, NULL, NULL, selftest_done, NULL);
+}
+
+static WebKitWebView *main_view;
+static gboolean first_loaded;
+static void load_first(void) {
+  if (first_loaded) return;
+  first_loaded = TRUE;
+  webkit_web_view_load_uri(main_view, selftest ? HOME "privacy" : HOME);
+}
+/* the lists usually load in a few ms; compiling them (first start after an install or a list update) takes a few
+   seconds, and the first page waits up to 10 s for that so it never starts unfiltered */
+static gboolean load_first_late(gpointer x) {
+  if (!x && filters_compiling && filters_due > 0) { g_timeout_add_seconds(7, load_first_late, GINT_TO_POINTER(1)); return G_SOURCE_REMOVE; }
+  load_first();
+  return G_SOURCE_REMOVE;
+}
+
 static void activate(GtkApplication *app, gpointer x) {
   GList *ws = gtk_application_get_windows(app);
   if (ws) { gtk_window_present(GTK_WINDOW(ws->data)); return; }
@@ -295,9 +544,15 @@ static void activate(GtkApplication *app, gpointer x) {
   webkit_cookie_manager_set_persistent_storage(cm, cookies, WEBKIT_COOKIE_PERSISTENT_STORAGE_SQLITE);
   webkit_cookie_manager_set_accept_policy(cm, WEBKIT_COOKIE_POLICY_ACCEPT_ALWAYS);
 
-  WebKitUserContentManager *ucm = webkit_user_content_manager_new();
+  ucm = webkit_user_content_manager_new();
   WebKitWebView *v = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", ctx, "user-content-manager", ucm, NULL));
   add_desktop(ucm, v);
+  if (selftest) {
+    const char *only[] = {"https://www.youtube-nocookie.com/*", NULL};
+    WebKitUserScript *fs = webkit_user_script_new(SELFTEST_FRAME_JS, WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_END, only, NULL);
+    webkit_user_content_manager_add_script(ucm, fs);
+    webkit_user_script_unref(fs);
+  }
   WebKitSettings *s = webkit_web_view_get_settings(v);
   webkit_settings_set_media_playback_requires_user_gesture(s, FALSE);
   webkit_settings_set_enable_fullscreen(s, TRUE);
@@ -316,16 +571,21 @@ static void activate(GtkApplication *app, gpointer x) {
   gtk_window_set_icon_name(GTK_WINDOW(win), "mkcinema");
   gtk_container_add(GTK_CONTAINER(win), GTK_WIDGET(v));
   g_signal_connect(v, "decide-policy", G_CALLBACK(on_policy), NULL);
+  g_signal_connect(v, "create", G_CALLBACK(on_create), NULL);
   g_signal_connect(v, "permission-request", G_CALLBACK(on_permission), NULL);
   g_signal_connect(v, "load-failed", G_CALLBACK(on_failed), NULL);
   g_signal_connect(v, "load-changed", G_CALLBACK(on_load), NULL);
   g_signal_connect(win, "key-press-event", G_CALLBACK(on_key), v);
-  webkit_web_view_load_uri(v, HOME);
+  main_view = v;
+  filters_start(load_first); /* the first page waits for the lists (see load_first_late) */
+  g_timeout_add_seconds(3, load_first_late, NULL);
   gtk_widget_show_all(win);
 }
 
 int main(int argc, char **argv) {
   g_set_prgname("mkcinema");
+  selftest = !g_strcmp0(g_getenv("MKC_SELFTEST"), "1");
+  if (selftest) { selftest_log = g_string_new(NULL); g_log_set_default_handler(selftest_msg, NULL); }
   signal(SIGPIPE, SIG_IGN); /* a helper that has quit must not take the app down with it */
   GtkApplication *app = gtk_application_new("dev.pages.mkcinema", G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);

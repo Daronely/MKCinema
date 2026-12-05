@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	version     = "1.7.0"
+	version     = "1.7.1"
 	home        = "https://mkcinema.pages.dev/" // origins.Hosts[0]: the saved sign-in and settings live on this origin
 	title       = "MKCinema"
 	runtimeLink = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"

@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds mkcinema_1.1_<arch>.deb and mkcinema-1.1-linux-<x86_64|arm64>.tar.gz for the machine it runs on (x86-64 PCs,
+# Builds mkcinema_1.2_<arch>.deb and mkcinema-1.2-linux-<x86_64|arm64>.tar.gz for the machine it runs on (x86-64 PCs,
 # or 64-bit ARM such as a Raspberry Pi 4 or 5). Build on that kind of machine: the C part links the local WebKitGTK.
 # Needs gcc, libwebkit2gtk-4.1-dev (2.40 or newer), python3-pil, dpkg-deb and Go 1.24+ (for the torrent engine, built
 # from the Windows app's p2p code).
 # The blocked-domain list comes from ../blocklist (tools/blocklist/webkit_rules.py; python3 only, no packages).
 set -e
-cd "$(dirname "$0")"; SRC=$PWD; OUT=${OUT:-$SRC/build}; V=1.1
+cd "$(dirname "$0")"; SRC=$PWD; OUT=${OUT:-$SRC/build}; V=1.2
 ARCH=${ARCH:-$(dpkg --print-architecture)}
 case $ARCH in
   amd64) TARCH=x86_64 ;;

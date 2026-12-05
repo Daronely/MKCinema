@@ -1381,6 +1381,24 @@ public class MainActivity extends Activity {
         android.util.Log.w("MKCPlayer", "memory running low (" + level + ")");
         UnderPlayer u = under; if (u != null) u.trim(level); else MpvEngine.trimTo(this, level); // 1.19.5: the next film opens smaller too
         if (web != null) { final int lv = level; runOnUiThread(() -> { try { web.evaluateJavascript("window.MkTrim&&MkTrim(" + lv + ")", null); } catch (Throwable ignored) { } }); }
+
+        pushCritical(level);
+    }
+
+    /** 1.19.5: WebView hears Android's "running critical" (15) only as a moderate warning, which frees none of its cache of
+        decoded pictures (in tests that cache was most of the page's memory on TV Home and only a critical warning emptied
+        it). On boxes with 2.5 GB or less, while the app is on screen, pass that warning on as critical, at most once a
+        minute. Pictures are decoded again when next drawn. Off on one device: SharedPreferences mk/memPushOff = true. */
+    private long lastPush;
+    private void pushCritical(int level) {
+        try {
+            if (level != TRIM_MEMORY_RUNNING_CRITICAL || !resumed) return;
+            if (getSharedPreferences("mk", MODE_PRIVATE).getBoolean("memPushOff", false)) return;
+            if (MpvEngine.ramTenths(this) > 25) return;
+            long now = android.os.SystemClock.elapsedRealtime(); if (now - lastPush < 60_000L) return; lastPush = now;
+            android.util.Log.w("MKCPlayer", "passing the low-memory warning on to the page as critical");
+            getApplication().onTrimMemory(TRIM_MEMORY_COMPLETE); // reaches the ComponentCallbacks WebView registered on the app
+        } catch (Throwable ignored) { }
     }
 
     @Override protected void onStop() {

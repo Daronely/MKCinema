@@ -301,6 +301,9 @@ public class MainActivity extends Activity {
     void reloadWeb() {
         webDead = false;
         String u = lastUrl != null && "https".equals(Uri.parse(lastUrl).getScheme()) && HOST.equals(Uri.parse(lastUrl).getHost()) ? lastUrl : HOME;
+        // web 3.20.1: ?rebuilt=1 tells the page it was rebuilt, so it reopens the screen the person was on (its note,
+        // mkc:resumeAt, then counts for 30 minutes instead of 10). The page takes the flag out of the address at once.
+        if (u.equals(lastUrl)) { try { Uri p = Uri.parse(u); if (p.getQueryParameter("rebuilt") == null) u = p.buildUpon().appendQueryParameter("rebuilt", "1").build().toString(); } catch (Exception ignored) { } }
         web.loadUrl(u);
         if (tv) web.requestFocus();
     }

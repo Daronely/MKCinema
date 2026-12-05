@@ -21,10 +21,10 @@
   let Feeds = null, YT = null;
   const ok = (fn, d) => { try { return fn(); } catch (e) { return d; } };
   const arr = (v) => (Array.isArray(v) ? v : []);
-  const timed = (url, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: c.signal }).finally(() => clearTimeout(t)); };
+  const timed = (url, ms, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: c.signal, ...(o || {}) }).finally(() => clearTimeout(t)); };
   const YTI = '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>';
   const kids = () => ok(() => typeof Seats !== 'undefined' && Seats.kids(), false);
-  const DEFS = { ytHub: false, ytEach: false, ytSkip: false, ytShorts: false, stTwitch: false, stKick: false };
+  const DEFS = { ytHub: false, ytEach: false, ytSkip: false, ytShorts: false, stTwitch: false, stKick: false, ytLists: [] };
   if (typeof CFG_DEFAULTS === 'object') Object.keys(DEFS).forEach((k) => { if (!(k in CFG_DEFAULTS)) CFG_DEFAULTS[k] = DEFS[k]; });
   // people who already follow channels turned YouTube on themselves: keep their row
   if (!('ytHub' in CFG) || CFG.ytHub == null) CFG.ytHub = arr(CFG.ytChans).length > 0;
@@ -34,7 +34,7 @@
     if (!t) return ''; const s = Math.max(0, (Date.now() - t) / 1000);
     if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min ago`;
     if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-    return new Date(t).toLocaleDateString(typeof appLocale === 'function' ? appLocale() : undefined, { month: 'short', day: 'numeric' });
+    return new Date(t).toLocaleDateString(typeof appLocale === 'function' ? appLocale() : undefined, s > 300 * 86400 ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
   };
   // official logos (inlined by patch.py from logos/inline-*.svg)
   const LOGO = { youtube: "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"409.289 277.787 512 114.301\" width=\"512\" height=\"114.301\" xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"matrix(5.715038, 0, 0, 5.715038, 409.288757, 277.787231)\"><g><path d=\"M27.9727 3.12324C27.6435 1.89323 26.6768 0.926623 25.4468 0.597366C23.2197 2.24288e-07 14.285 0 14.285 0C14.285 0 5.35042 2.24288e-07 3.12323 0.597366C1.89323 0.926623 0.926623 1.89323 0.597366 3.12324C2.24288e-07 5.35042 0 10 0 10C0 10 2.24288e-07 14.6496 0.597366 16.8768C0.926623 18.1068 1.89323 19.0734 3.12323 19.4026C5.35042 20 14.285 20 14.285 20C14.285 20 23.2197 20 25.4468 19.4026C26.6768 19.0734 27.6435 18.1068 27.9727 16.8768C28.5701 14.6496 28.5701 10 28.5701 10C28.5701 10 28.5677 5.35042 27.9727 3.12324Z\" fill=\"#FF0000\"/><path d=\"M11.4253 14.2854L18.8477 10.0004L11.4253 5.71533V14.2854Z\" fill=\"white\"/></g><g><g id=\"youtube-paths\" fill=\"#FFFFFF\"><path fill=\"#FFFFFF\" d=\"M34.6024 13.0036L31.3945 1.41846H34.1932L35.3174 6.6701C35.6043 7.96361 35.8136 9.06662 35.95 9.97913H36.0323C36.1264 9.32532 36.3381 8.22937 36.665 6.68892L37.8291 1.41846H40.6278L37.3799 13.0036V18.561H34.6001V13.0036H34.6024Z\"/><path fill=\"#FFFFFF\" d=\"M41.4697 18.1937C40.9053 17.8127 40.5031 17.22 40.2632 16.4157C40.0257 15.6114 39.9058 14.5437 39.9058 13.2078V11.3898C39.9058 10.0422 40.0422 8.95805 40.315 8.14196C40.5878 7.32588 41.0135 6.72851 41.592 6.35457C42.1706 5.98063 42.9302 5.79248 43.871 5.79248C44.7976 5.79248 45.5384 5.98298 46.0981 6.36398C46.6555 6.74497 47.0647 7.34234 47.3234 8.15137C47.5821 8.96275 47.7115 10.0422 47.7115 11.3898V13.2078C47.7115 14.5437 47.5845 15.6161 47.3329 16.4251C47.0812 17.2365 46.672 17.8292 46.1075 18.2031C45.5431 18.5771 44.7764 18.7652 43.8098 18.7652C42.8126 18.7675 42.0342 18.5747 41.4697 18.1937ZM44.6353 16.2323C44.7905 15.8231 44.8705 15.1575 44.8705 14.2309V10.3292C44.8705 9.43077 44.7929 8.77225 44.6353 8.35833C44.4777 7.94206 44.2026 7.7351 43.8074 7.7351C43.4265 7.7351 43.156 7.94206 43.0008 8.35833C42.8432 8.77461 42.7656 9.43077 42.7656 10.3292V14.2309C42.7656 15.1575 42.8408 15.8254 42.9914 16.2323C43.1419 16.6415 43.4123 16.8461 43.8074 16.8461C44.2026 16.8461 44.4777 16.6415 44.6353 16.2323Z\"/><path fill=\"#FFFFFF\" d=\"M56.8154 18.5634H54.6094L54.3648 17.03H54.3037C53.7039 18.1871 52.8055 18.7656 51.6061 18.7656C50.7759 18.7656 50.1621 18.4928 49.767 17.9496C49.3719 17.4039 49.1743 16.5526 49.1743 15.3955V6.03751H51.9942V15.2308C51.9942 15.7906 52.0553 16.188 52.1776 16.4256C52.2999 16.6631 52.5045 16.783 52.7914 16.783C53.036 16.783 53.2712 16.7078 53.497 16.5573C53.7228 16.4067 53.8874 16.2162 53.9979 15.9858V6.03516H56.8154V18.5634Z\"/><path fill=\"#FFFFFF\" d=\"M64.4755 3.68758H61.6768V18.5629H58.9181V3.68758H56.1194V1.42041H64.4755V3.68758Z\"/><path fill=\"#FFFFFF\" d=\"M71.2768 18.5634H69.0708L68.8262 17.03H68.7651C68.1654 18.1871 67.267 18.7656 66.0675 18.7656C65.2373 18.7656 64.6235 18.4928 64.2284 17.9496C63.8333 17.4039 63.6357 16.5526 63.6357 15.3955V6.03751H66.4556V15.2308C66.4556 15.7906 66.5167 16.188 66.639 16.4256C66.7613 16.6631 66.9659 16.783 67.2529 16.783C67.4974 16.783 67.7326 16.7078 67.9584 16.5573C68.1842 16.4067 68.3488 16.2162 68.4593 15.9858V6.03516H71.2768V18.5634Z\"/><path fill=\"#FFFFFF\" d=\"M80.609 8.0387C80.4373 7.24849 80.1621 6.67699 79.7812 6.32186C79.4002 5.96674 78.8757 5.79035 78.2078 5.79035C77.6904 5.79035 77.2059 5.93616 76.7567 6.23014C76.3075 6.52412 75.9594 6.90747 75.7148 7.38489H75.6937V0.785645H72.9773V18.5608H75.3056L75.5925 17.3755H75.6537C75.8724 17.7988 76.1993 18.1304 76.6344 18.3774C77.0695 18.622 77.554 18.7443 78.0855 18.7443C79.038 18.7443 79.7412 18.3045 80.1904 17.4272C80.6396 16.5476 80.8653 15.1765 80.8653 13.3092V11.3266C80.8653 9.92722 80.7783 8.82892 80.609 8.0387ZM78.0243 13.1492C78.0243 14.0617 77.9867 14.7767 77.9114 15.2941C77.8362 15.8115 77.7115 16.1808 77.5328 16.3971C77.3564 16.6158 77.1165 16.724 76.8178 16.724C76.585 16.724 76.371 16.6699 76.1734 16.5594C75.9759 16.4512 75.816 16.2866 75.6937 16.0702V8.96062C75.7877 8.6196 75.9524 8.34209 76.1852 8.12337C76.4157 7.90465 76.6697 7.79646 76.9401 7.79646C77.2271 7.79646 77.4481 7.90935 77.6034 8.13278C77.7609 8.35855 77.8691 8.73485 77.9303 9.26636C77.9914 9.79787 78.022 10.5528 78.022 11.5335V13.1492H78.0243Z\"/><path fill=\"#FFFFFF\" d=\"M84.8657 13.8712C84.8657 14.6755 84.8892 15.2776 84.9363 15.6798C84.9833 16.0819 85.0821 16.3736 85.2326 16.5594C85.3831 16.7428 85.6136 16.8345 85.9264 16.8345C86.3474 16.8345 86.639 16.6699 86.7942 16.343C86.9518 16.0161 87.0365 15.4705 87.0506 14.7085L89.4824 14.8519C89.4965 14.9601 89.5035 15.1106 89.5035 15.3011C89.5035 16.4582 89.186 17.3237 88.5534 17.8952C87.9208 18.4667 87.0247 18.7536 85.8676 18.7536C84.4777 18.7536 83.504 18.3185 82.9466 17.446C82.3869 16.5735 82.1094 15.2259 82.1094 13.4008V11.2136C82.1094 9.33452 82.3987 7.96105 82.9772 7.09558C83.5558 6.2301 84.5459 5.79736 85.9499 5.79736C86.9165 5.79736 87.6597 5.97375 88.1771 6.32888C88.6945 6.684 89.059 7.23433 89.2707 7.98457C89.4824 8.7348 89.5882 9.76961 89.5882 11.0913V13.2362H84.8657V13.8712ZM85.2232 7.96811C85.0797 8.14449 84.9857 8.43377 84.9363 8.83593C84.8892 9.2381 84.8657 9.84722 84.8657 10.6657V11.5641H86.9283V10.6657C86.9283 9.86133 86.9001 9.25221 86.846 8.83593C86.7919 8.41966 86.6931 8.12803 86.5496 7.95635C86.4062 7.78702 86.1851 7.7 85.8864 7.7C85.5854 7.70235 85.3643 7.79172 85.2232 7.96811Z\"/></g></g></g></svg>", twitch: "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1140 380\"><g id=\"Layer_2\" data-name=\"Layer 2\"><g id=\"Layer_1-2\" data-name=\"Layer 1\"><polygon fill=\"#fff\" points=\"170 170.01 100 170.01 100 190 170 190 170 270.01 60 270.01 20 230.01 20 20 100 20 100 90 170 90 170 170.01\"/><polygon fill=\"#fff\" points=\"470 270.01 230 270.01 190 230.01 190 90 270 90 270 190 290 190 290 90 370 90 370 190 390 190 390 90 470 90 470 270.01\"/><rect fill=\"#fff\" x=\"490\" y=\"90\" width=\"80\" height=\"180\"/><rect fill=\"#fff\" x=\"490\" y=\"20\" width=\"80\" height=\"50\"/><polygon fill=\"#fff\" points=\"740 170.01 670 170.01 670 190 740 190 740 270.01 630 270.01 590 230.01 590 20 670 20 670 90 740 90 740 170.01\"/><polygon fill=\"#fff\" points=\"920 170.01 840 170.01 840 190 920 190 920 270.01 800 270.01 760 230.01 760 130.01 800 90 920 90 920 170.01\"/><polygon fill=\"#fff\" points=\"1120 270.01 1040 270.01 1040 170.01 1020 170.01 1020 270.01 940 270.01 940 20 1020 20 1020 90 1080 90 1120 130.01 1120 270.01\"/><path fill=\"#9146ff\" d=\"M1090,70h-50V0H930.21L879.72,70H790l-30,30V70H690V0H470V70H160.5L110,0H0V240L140,380H280V340l40,40H590V340l40,40H760V340l40,40h250l90-90V120ZM170,170H100v20h70v80H60L20,230V20h80V90h70ZM470,270H230l-40-40V90h80V190h20V90h80V190h20V90h80Zm100,0H490V90h80Zm0-200H490V20h80ZM740,170H670v20h70v80H630l-40-40V20h80V90h70Zm180,0H840v20h80v80H800l-40-40V130l40-40H920Zm200,100h-80V170h-20V270H940V20h80V90h60l40,40Z\"/></g></g></svg>", kick: "<svg aria-hidden=\"true\" focusable=\"false\" width=\"933\" height=\"300\" viewBox=\"0 0 933 300\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><g clip-path=\"url(#clip0_9790_492437)\"><g clip-path=\"url(#clip1_9790_492437)\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M0 0H100V66.6667H133.333V33.3333H166.667V0H266.667V100H233.333V133.333H200V166.667H233.333V200H266.667V300H166.667V266.667H133.333V233.333H100V300H0V0ZM666.667 0H766.667V66.6667H800V33.3333H833.333V0H933.333V100H900V133.333H866.667V166.667H900V200H933.333V300H833.333V266.667H800V233.333H766.667V300H666.667V0ZM300 0H400V300H300V0ZM533.333 0H466.667V33.3333H433.333V266.667H466.667V300H533.333H633.333V200H533.333V100H633.333V0H533.333Z\" fill=\"#53FC18\"/></g></g><defs><clipPath id=\"clip0_9790_492437\"><rect width=\"933\" height=\"300\" fill=\"white\"/></clipPath><clipPath id=\"clip1_9790_492437\"><rect width=\"933.333\" height=\"300\" fill=\"white\"/></clipPath></defs></svg>" };
@@ -119,6 +119,61 @@
     shown(list) { return CFG.ytShorts ? list : list.filter((i) => !isShort(i)); },
   };
 
+  /* ================= 2b. Comments and full playlists (3.19.1) =================
+     The yt-data function reads public YouTube data with the owner's own YouTube key, which stays on the server. When the key
+     is not set up yet the function says so and Comments stays hidden; playlists then fall back to the public feed (newest 15). */
+  const YD = {
+    state: null, at: 0,
+    url(q) { const { url: b, key } = Feeds.relay(); return b ? { u: `${b}/functions/v1/yt-data?${q}`, key } : null; },
+    async ok() {
+      if (this.state !== null && Date.now() - this.at < 10 * 60e3) return this.state;
+      const x = this.url('ping=1'); if (!x) return false;
+      try { const r = await timed(x.u, 6000); const j = await r.json(); this.state = !!(r.ok && j.key); } catch (e) { this.state = false; }
+      this.at = Date.now(); return this.state;
+    },
+    async get(q) {
+      const x = this.url(q); if (!x) throw new Error('offline');
+      const r = await timed(x.u, 12000, { headers: { apikey: x.key } }); const j = await r.json().catch(() => ({}));
+      if (r.status === 503 && j.setup) { this.state = false; this.at = Date.now(); }
+      if (!r.ok) throw new Error(j.error || `answered ${r.status}`); return j;
+    },
+  };
+  // playlists you follow: CFG.ytLists [{ id, n }]; added with the same box as channels (a playlist link works there too)
+  const Lists = {
+    MAX: 30, mem: new Map(),
+    list() { return arr(CFG.ytLists).filter((l) => l && /^[\w-]{10,64}$/.test(l.id)).slice(0, this.MAX); },
+    feed: (id) => `https://www.youtube.com/feeds/videos.xml?playlist_id=${id}`,
+    idOf(q) { q = String(q || '').trim(); const m = /[?&]list=([\w-]{10,64})/.exec(q) || /^((?:PL|OL|UU|FL)[\w-]{10,62})$/.exec(q); return m ? m[1] : ''; },
+    async add(q) {
+      const id = this.idOf(q); if (!id) return null;
+      if (/^(LL|WL|RD|LM)/.test(id)) throw new Error('That list belongs to your YouTube account. Use the link of a public playlist.');
+      if (this.list().some((l) => l.id === id)) throw new Error('That playlist is already in your list');
+      if (this.list().length >= this.MAX) throw new Error(`You can add up to ${this.MAX} playlists`);
+      const v = await Feeds.get(this.feed(id), '').catch(() => null);
+      if (!v || !v.items.length) throw new Error('No public playlist found at that link');
+      const n = String(v.title || 'YouTube playlist').slice(0, 60);
+      setCfg('ytLists', [...this.list(), { id, n }]); ok(() => Usage.add('yh', 'list_add'));
+      return { id, name: n, list: true };
+    },
+    remove(id) { setCfg('ytLists', this.list().filter((l) => l.id !== id)); this.mem.delete(id); Feeds.mem.delete(this.feed(id)); },
+    // the whole playlist in order (up to 150) with the key, else the public feed
+    async items(l) {
+      if (this.mem.has(l.id) && Date.now() - this.mem.get(l.id).at < 15 * 60e3) return this.mem.get(l.id).items;
+      let items = [];
+      if (await YD.ok()) {
+        try { let p = ''; for (let n = 0; n < 3; n++) { const j = await YD.get(`a=playlist&l=${encodeURIComponent(l.id)}${p ? `&p=${encodeURIComponent(p)}` : ''}`); items.push(...arr(j.items)); p = j.next; if (!p) break; } } catch (e) { items = []; }
+        items = items.map((x) => ({ pl: l.id, yt: x.yt, t: x.t, src: l.n, by: x.src, at: 0, desc: x.desc || '', link: `https://www.youtube.com/watch?v=${x.yt}&list=${l.id}` }));
+      }
+      if (!items.length) items = await Feeds.get(this.feed(l.id), l.n).then((v) => v.items.filter((i) => i.yt).map((i) => ({ ...i, pl: l.id, at: 0 }))).catch(() => []);
+      this.mem.set(l.id, { at: Date.now(), items }); return items;
+    },
+  };
+  // top comments of a video, 20 at a time
+  const Comments = {
+    async page(id, next) { return YD.get(`a=comments&v=${encodeURIComponent(id)}${next ? `&p=${encodeURIComponent(next)}` : ''}`); },
+    row: (c) => `<div class="yh-cm" tabindex="0" data-nav><img class="yh-cav" src="${esc(/^https:\/\//.test(c.img) ? c.img : '')}" alt="" loading="lazy" referrerpolicy="no-referrer"><div><div class="yh-cwho"><b translate="no">${esc(c.a)}</b>${c.at ? `<span>${esc(ago(c.at))}</span>` : ''}</div><p class="yh-ct" translate="no">${esc(c.t)}</p>${c.likes ? `<small class="yh-cl"><i data-lucide="thumbs-up"></i><span class="tnum">${esc(Number(c.likes).toLocaleString(typeof appLocale === 'function' ? appLocale() : undefined))}</span></small>` : ''}</div></div>`,
+  };
+
   /* ================= 3. Skip sponsors ================= */
   const Sponsor = {
     mem: new Map(),
@@ -144,8 +199,8 @@
       if (!i || !i.yt) return;
       if (CFG.trailerMode === 'link') { openTrailer(i.yt); return; }
       this.close(true);
-      this.i = i; this.list = arr(list).filter((x) => x.yt && x.yt !== i.yt).slice(0, 12); this.chaps = chapters(i.desc); this.segs = []; this.undoTo = -1; this.cc = false; this.speed = 1; this.seeked = false;
-      openTrailer(i.yt).then(() => this.dress());
+      this.i = i; this.cmNext = ''; { const L = arr(list), at = L.findIndex((x) => x.yt === i.yt); this.full = L; this.list = (i.pl && at >= 0 ? [...L.slice(at + 1), ...L.slice(0, at)] : L).filter((x) => x.yt && x.yt !== i.yt).slice(0, 12); } this.chaps = chapters(i.desc); this.segs = []; this.undoTo = -1; this.cc = false; this.speed = 1; this.seeked = false;
+      YD.ok().then(() => { if (this.i === i) this.dress(); }); openTrailer(i.yt).then(() => this.dress());
       Sponsor.segs(i.yt).then((s) => { if (this.i === i) { this.segs = s; this.marks(); } });
       clearInterval(this.tick); this.tick = setInterval(() => this.step(), 500);
       ok(() => Usage.add('yh', 'play'));
@@ -155,14 +210,21 @@
       const b = this.box(); if (!b || !this.i) return;
       b.classList.add('yh-on'); b.setAttribute('aria-label', this.i.t);
       let side = $('.yh-side', b); if (!side) { side = document.createElement('aside'); side.className = 'yh-side'; b.appendChild(side); }
-      const tabs = [this.chaps.length ? ['ch', 'Chapters'] : null, this.list.length ? ['up', 'Up next'] : null].filter(Boolean);
-      side.innerHTML = `<h2 class="yh-st">${esc(this.i.t)}</h2><div class="yh-who"><b translate="no">${esc(this.i.src || '')}</b>${this.i.at ? `<span>${esc(ago(this.i.at))}</span>` : ''}</div>
+      const tabs = [this.chaps.length ? ['ch', 'Chapters'] : null, this.list.length ? ['up', 'Up next'] : null, YD.state ? ['cm', 'Comments'] : null].filter(Boolean);
+      side.innerHTML = `<h2 class="yh-st">${esc(this.i.t)}</h2><div class="yh-who"><b translate="no">${esc(this.i.by || this.i.src || '')}</b>${this.i.at ? `<span>${esc(ago(this.i.at))}</span>` : ''}</div>
+        <button type="button" class="yh-sk${CFG.ytSkip ? ' on' : ''}" data-nav data-yhsk role="switch" aria-checked="${!!CFG.ytSkip}"><span>Skip sponsors</span><span class="switch${CFG.ytSkip ? ' on' : ''}" aria-hidden="true"></span></button>
         ${tabs.length > 1 ? `<div class="segc yh-seg" role="tablist">${tabs.map(([k, t], n) => `<button type="button" data-nav data-yhs="${k}" class="${n ? '' : 'on'}" aria-selected="${!n}">${t}</button>`).join('')}</div>` : tabs.length ? `<div class="yh-sub">${tabs[0][1]}</div>` : ''}
         <div class="yh-list" data-yhl="ch"${tabs[0] && tabs[0][0] === 'ch' ? '' : ' hidden'}>${this.chaps.map((c, n) => `<button type="button" class="yh-chap" data-nav data-yhc="${n}"><em class="tnum">${fmtTime(c.s)}</em><span>${esc(c.name)}</span></button>`).join('')}</div>
-        <div class="yh-list" data-yhl="up"${tabs[0] && tabs[0][0] === 'up' ? '' : ' hidden'}>${this.list.map((v, n) => `<button type="button" class="yh-up" data-nav data-yhu="${n}"><span class="yh-uth"><img src="https://i.ytimg.com/vi/${esc(v.yt)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><b>${esc(v.t)}</b><small translate="no">${esc(v.src || '')}</small></span></button>`).join('')}</div>`;
-      $$('[data-yhs]', side).forEach((t) => { t.onclick = () => { $$('[data-yhs]', side).forEach((x) => { x.classList.toggle('on', x === t); x.setAttribute('aria-selected', String(x === t)); }); $$('[data-yhl]', side).forEach((l) => { l.hidden = l.dataset.yhl !== t.dataset.yhs; }); }; });
+        <div class="yh-list" data-yhl="up"${tabs[0] && tabs[0][0] === 'up' ? '' : ' hidden'}>${this.list.map((v, n) => `<button type="button" class="yh-up" data-nav data-yhu="${n}"><span class="yh-uth"><img src="https://i.ytimg.com/vi/${esc(v.yt)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><b>${esc(v.t)}</b><small translate="no">${esc(v.by || v.src || '')}</small></span></button>`).join('')}</div>
+        <div class="yh-list yh-cms" data-yhl="cm"${tabs[0] && tabs[0][0] === 'cm' ? '' : ' hidden'}></div>`;
+      $$('[data-yhs]', side).forEach((t) => { t.onclick = () => { $$('[data-yhs]', side).forEach((x) => { x.classList.toggle('on', x === t); x.setAttribute('aria-selected', String(x === t)); }); $$('[data-yhl]', side).forEach((l) => { l.hidden = l.dataset.yhl !== t.dataset.yhs; }); if (t.dataset.yhs === 'cm') this.comments(); }; });
+      if (tabs[0] && tabs[0][0] === 'cm') this.comments();
+      const sk = $('[data-yhsk]', side); if (sk) sk.onclick = () => {
+        const v = !CFG.ytSkip; setCfg('ytSkip', v); ok(() => Account.schedule()); sk.classList.toggle('on', v); sk.setAttribute('aria-checked', String(v)); const sw = $('.switch', sk); if (sw) sw.classList.toggle('on', v);
+        const i = this.i; this.segs = []; this.marks(); if (v && i) Sponsor.segs(i.yt).then((g) => { if (this.i === i) { this.segs = g; this.marks(); } });
+      };
       $$('[data-yhc]', side).forEach((c) => { c.onclick = () => { const y = this.yt(); const ch = this.chaps[Number(c.dataset.yhc)]; if (y && y.seekTo && ch) { y.seekTo(ch.s, true); y.playVideo(); } }; });
-      $$('[data-yhu]', side).forEach((c) => { c.onclick = () => { const v = this.list[Number(c.dataset.yhu)]; const rest = [this.i, ...this.list]; if (v) this.open(v, rest); }; });
+      $$('[data-yhu]', side).forEach((c) => { c.onclick = () => { const v = this.list[Number(c.dataset.yhu)]; const rest = [this.i, ...this.list]; if (v) this.open(v, v.pl ? this.full : rest); }; });
       // more buttons in the bar: speed, captions, mini-player (not on TVs)
       const bar = $('#trBar'); if (bar && !$('#yhSpeed', bar)) {
         const full = $('#trFull', bar);
@@ -174,6 +236,22 @@
       }
       this.marks();
       const msg = $('#trMsg'); if (msg && !msg._yh) { msg._yh = true; new MutationObserver(() => { if (this.i) { const p = $('p', msg); if (p && /trailer/.test(p.textContent)) p.textContent = 'YouTube will not play this video inside other apps.'; const a = $('a', msg); if (a && /trailer/.test(a.textContent)) a.lastChild.textContent = 'Open it on YouTube'; } }).observe(msg, { childList: true, subtree: true }); }
+    },
+    // Comments tab: loads only when opened (each page costs the shared daily allowance one unit)
+    async comments(more) {
+      const i = this.i, box = $('.yh-cms'); if (!i || !box) return;
+      if (!more && box.dataset.v === i.yt) return; box.dataset.v = i.yt;
+      const btn = $('[data-yhcm]', box); if (btn) btn.remove();
+      if (!more) box.innerHTML = '<div class="yh-load">Loading…</div>';
+      try {
+        const j = await Comments.page(i.yt, more ? this.cmNext : ''); if (this.i !== i) return;
+        const load = $('.yh-load', box); if (load) load.remove();
+        if (j.off) { box.innerHTML = '<div class="yh-load">Comments are turned off for this video.</div>'; return; }
+        if (!arr(j.items).length && !more) { box.innerHTML = '<div class="yh-load">No comments yet.</div>'; return; }
+        box.insertAdjacentHTML('beforeend', arr(j.items).map(Comments.row).join('')); this.cmNext = j.next || '';
+        if (this.cmNext) { box.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-ghost btn-sm yh-more" data-nav data-yhcm>More comments</button>'); $('[data-yhcm]', box).onclick = () => this.comments(true); }
+        icons(); ok(() => Usage.add('yh', 'comments'));
+      } catch (e) { if (this.i === i) { box.dataset.v = ''; box.innerHTML = '<div class="yh-load">Comments could not load right now.</div>'; } }
     },
     // chapter edges and skipped parts on the seek bar
     marks() {
@@ -243,26 +321,34 @@
     card(i, n, wide) {
       const p = i.pos || Pos.get(i.yt), pct = p && p.d ? Math.min(100, Math.round(p.t / p.d * 100)) : 0;
       return `<button type="button" class="yh-v" data-nav data-yhv="${n}" aria-label="${esc(i.t)}"><span class="yh-th"><img src="https://i.ytimg.com/vi/${esc(i.yt)}/${wide ? 'hqdefault' : 'mqdefault'}.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${pct ? `<span class="yh-bar" style="width:${pct}%"></span>` : ''}</span>
-        <b class="yh-t">${esc(i.t)}</b><small class="yh-m"><span translate="no">${esc(i.src || '')}</span>${i.at ? ` · ${esc(ago(i.at))}` : ''}</small></button>`;
+        <b class="yh-t">${esc(i.t)}</b><small class="yh-m"><span translate="no">${esc(i.by || i.src || '')}</span>${i.at ? ` · ${esc(ago(i.at))}` : ''}</small></button>`;
     },
     av: (n) => `<span class="yh-av" aria-hidden="true">${esc((String(n || '').match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase())}</span>`,
     async render() {
       const box = $('#yhBody'); if (!box) return;
       if (!on()) { box.innerHTML = `<div class="yh-empty"><span class="yh-logo yh-logo-youtube">${LOGO.youtube}</span><p>YouTube is off on this seat.</p><button class="btn btn-prime" type="button" data-nav data-yhgo="set"><i data-lucide="settings"></i>Settings › Home</button></div>`; this.bindEmpty(box); return; }
-      const chans = YT.list(), tok = (this.tok = (this.tok || 0) + 1);
-      const chips = `<div class="yh-chips" role="tablist">${[['', 'All channels'], ...chans.map((c) => [c.id, c.n])].map(([id, n]) => `<button type="button" class="yh-ch${id ? '' : ' yh-all'}${this.ch === id ? ' on' : ''}" data-nav data-yhch="${esc(id)}" aria-selected="${this.ch === id}">${id ? this.av(n) : ''}<span${id ? ' translate="no"' : ''}>${esc(n)}</span></button>`).join('')}<button type="button" class="yh-ch yh-add" data-nav data-yhgo="add"><i data-lucide="plus"></i><span>Follow a channel</span></button></div>`;
-      if (!chans.length) {
-        box.innerHTML = `<h1 class="yh-h">YouTube</h1><div class="yh-empty"><p>Follow a channel by its link or @name, or bring all your subscriptions from a Google Takeout file.</p><button class="btn btn-prime" type="button" data-nav data-yhgo="add"><i data-lucide="plus"></i>Follow a channel</button></div>`;
+      const chans = YT.list(), lists = Lists.list(), tok = (this.tok = (this.tok || 0) + 1);
+      if (this.ch && !chans.some((c) => c.id === this.ch) && !lists.some((l) => `pl:${l.id}` === this.ch)) this.ch = '';
+      const chips = `<div class="yh-chips" role="tablist">${[['', 'All channels'], ...chans.map((c) => [c.id, c.n])].map(([id, n]) => `<button type="button" class="yh-ch${id ? '' : ' yh-all'}${this.ch === id ? ' on' : ''}" data-nav data-yhch="${esc(id)}" aria-selected="${this.ch === id}">${id ? this.av(n) : ''}<span${id ? ' translate="no"' : ''}>${esc(n)}</span></button>`).join('')}${lists.map((l) => `<button type="button" class="yh-ch yh-pl${this.ch === `pl:${l.id}` ? ' on' : ''}" data-nav data-yhch="pl:${esc(l.id)}" aria-selected="${this.ch === `pl:${l.id}`}"><i data-lucide="list-video"></i><span translate="no">${esc(l.n)}</span></button>`).join('')}<button type="button" class="yh-ch yh-add" data-nav data-yhgo="add"><i data-lucide="plus"></i><span>Follow a channel or playlist</span></button></div>`;
+      const pl = lists.find((l) => `pl:${l.id}` === this.ch);
+      if (pl) {
+        box.innerHTML = `<div class="yh-head"><span class="yh-av yh-plav" aria-hidden="true"><i data-lucide="list-video"></i></span><h1 class="yh-h" translate="no">${esc(pl.n)}</h1><span class="yh-sp"></span><a class="btn btn-ghost btn-sm" href="https://www.youtube.com/playlist?list=${esc(pl.id)}" target="_blank" rel="noopener" data-nav${IS_TV ? ' hidden' : ''}><i data-lucide="external-link"></i>Open on YouTube</a><button class="btn btn-ghost btn-sm" type="button" data-nav data-yhgo="unf"><i data-lucide="check"></i>Following</button></div>${chips}<div class="yh-grid" id="yhGrid"><div class="yh-load">Loading…</div></div>`;
+        icons(); this.bindChips(box); this.bindEmpty(box);
+        const v = await Lists.items(pl); if (tok !== this.tok || S.view !== 'yth') return;
+        const g = $('#yhGrid', box); g.innerHTML = v.length ? v.map((i, n) => this.card(i, n, true)).join('') : '<div class="yh-load">This playlist is empty or private.</div>';
+        this.bindCards(g, v, ''); return;
+      }
+      if (!chans.length && !lists.length) {
+        box.innerHTML = `<h1 class="yh-h">YouTube</h1><div class="yh-empty"><p>Follow a channel by its link or @name, or bring all your subscriptions from a Google Takeout file.</p><p>A playlist link works too.</p><button class="btn btn-prime" type="button" data-nav data-yhgo="add"><i data-lucide="plus"></i>Follow a channel</button></div>`;
         this.bindEmpty(box); return;
       }
       const c = chans.find((x) => x.id === this.ch);
       box.innerHTML = c
         ? `<div class="yh-head">${this.av(c.n)}<h1 class="yh-h" translate="no">${esc(c.n)}</h1><span class="yh-sp"></span><a class="btn btn-ghost btn-sm" href="https://www.youtube.com/channel/${esc(c.id)}" target="_blank" rel="noopener" data-nav${IS_TV ? ' hidden' : ''}><i data-lucide="external-link"></i>Open on YouTube</a><button class="btn btn-ghost btn-sm" type="button" data-nav data-yhgo="unf"><i data-lucide="check"></i>Following</button></div>${chips}<div class="yh-grid" id="yhGrid"><div class="yh-load">Loading…</div></div>`
         : `<h1 class="yh-h">YouTube</h1>${chips}<section class="yh-sec" id="yhKeep" hidden><h2 class="row-title">Keep watching</h2><div class="yh-grid" id="yhKeepG"></div></section><section class="yh-sec"><h2 class="row-title">Newest</h2><div class="yh-grid" id="yhGrid"><div class="yh-load">Loading…</div></div></section>`;
-      icons();
-      $$('[data-yhch]', box).forEach((b) => { b.onclick = () => { this.ch = b.dataset.yhch; this.render().then(() => { const f = $(`[data-yhch="${CSS.escape(this.ch)}"]`, box); if (f && IS_TV && typeof Nav !== 'undefined') Nav.focus(f, true); }); }; });
+      icons(); this.bindChips(box);
       this.bindEmpty(box);
-      const keep = c ? [] : Pos.list().filter((i) => chans.some((x) => x.n === i.src)).slice(0, 8);
+      const keep = c ? [] : Pos.list().filter((i) => chans.some((x) => x.n === i.src) || lists.some((x) => x.n === i.src)).slice(0, 8);
       if (keep.length) { $('#yhKeep', box).hidden = false; $('#yhKeepG', box).innerHTML = keep.map((i, n) => this.card(i, `k${n}`, true)).join(''); this.bindCards($('#yhKeepG', box), keep, 'k'); }
       const vids = Vids.shown(c ? await Vids.chan(c.id) : await Vids.all());
       if (tok !== this.tok || S.view !== 'yth') return;
@@ -270,15 +356,18 @@
       g.innerHTML = list.length ? list.map((i, n) => this.card(i, n, true)).join('') : '<div class="yh-load">No new videos right now.</div>';
       this.bindCards(g, list, '');
     },
+    bindChips(box) {
+      $$('[data-yhch]', box).forEach((b) => { b.onclick = () => { this.ch = b.dataset.yhch; this.render().then(() => { const f = $(`[data-yhch="${CSS.escape(this.ch)}"]`, box); if (f && IS_TV && typeof Nav !== 'undefined') Nav.focus(f, true); }); }; });
+    },
     bindCards(g, list, pre) {
-      $$('[data-yhv]', g).forEach((b) => { b.onclick = () => { const i = list[Number(b.dataset.yhv.replace(pre, ''))]; if (!i) return; const same = list.filter((x) => x.src === i.src); W.open(i, same.length > 1 ? same : list); }; });
+      $$('[data-yhv]', g).forEach((b) => { b.onclick = () => { const i = list[Number(b.dataset.yhv.replace(pre, ''))]; if (!i) return; const same = i.pl ? list : list.filter((x) => x.src === i.src); W.open(i, same.length > 1 ? same : list); }; });
     },
     bindEmpty(box) {
       $$('[data-yhgo]', box).forEach((b) => { b.onclick = () => {
         const k = b.dataset.yhgo;
         if (k === 'set') openSettings('home');
         if (k === 'add') { openSettings('feeds'); setTimeout(() => { const q = $('#ytQ'); if (q) { q.scrollIntoView({ block: 'center' }); if (!IS_TV) q.focus({ preventScroll: true }); else if (typeof Nav !== 'undefined') Nav.focus(q, true); } }, 120); }
-        if (k === 'unf') { const c = YT.list().find((x) => x.id === this.ch); if (c) { YT.remove(c.id); this.ch = ''; this.render(); toast(`You no longer follow ${c.n}`, 'info', 2200); } }
+        if (k === 'unf') { const c = YT.list().find((x) => x.id === this.ch) || Lists.list().find((x) => `pl:${x.id}` === this.ch); if (c) { if (this.ch.startsWith('pl:')) Lists.remove(c.id); else YT.remove(c.id); this.ch = ''; this.render(); toast(`You no longer follow ${c.n}`, 'info', 2200); } }
       }; });
     },
     tab() {
@@ -321,11 +410,24 @@
         if (last) last.after(sec); else rows.appendChild(sec);
         Vids.chan(c.id).then((v) => { v = Vids.shown(v).slice(0, 15); if (!sec.isConnected) return; if (!v.length) { sec.remove(); return; } fillRail(sec, v.map((i, n) => window.MkFeeds.Rows.card(i, n, 'yt')).join('')); window.MkFeeds.Rows.bind(sec, v, 'yt'); }).catch(() => sec.remove());
       });
+      // playlists you follow get a row too, in playlist order
+      Lists.list().forEach((l) => {
+        const k = `ytpl:${l.id}`; if ($(`section[data-rk="${CSS.escape(k)}"]`, rows)) return;
+        const sec = rowShell(l.n, ''); sec.dataset.rk = k; sec.classList.add('yh-row'); const h = $('.row-title', sec); if (h) h.setAttribute('translate', 'no');
+        const last = [...rows.querySelectorAll(':scope > section.yh-row')].pop() || (after && after.parentNode === rows ? after : null);
+        if (last) last.after(sec); else rows.appendChild(sec);
+        Lists.items(l).then((v) => { v = v.slice(0, 20); if (!sec.isConnected) return; if (!v.length) { sec.remove(); return; } fillRail(sec, v.map((i, n) => window.MkFeeds.Rows.card(i, n, 'yt')).join('')); this.bindList(sec, v); }).catch(() => sec.remove());
+      });
+    },
+    bindList(sec, v) {
+      const go1 = (e) => { const c = e.target.closest('[data-fdc]'); if (!c) return; e.preventDefault(); e.stopPropagation(); W.open(v[Number(c.dataset.fdc.split(':')[1])], v); };
+      sec.addEventListener('click', go1, true);
+      sec.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.keyCode === 13 || e.keyCode === 23) go1(e); }, true);
     },
     seen: new WeakSet(),
     check() {
       const rows = $('#homeRows'), f = rows && rows.firstElementChild; if (!f || this.seen.has(f)) return;
-      if (!(YT && on() && CFG.ytEach && YT.list().length)) return;
+      if (!(YT && on() && CFG.ytEach && (YT.list().length || Lists.list().length))) return;
       this.seen.add(f); ok(() => this.paint(rows));
     },
     init() { setInterval(() => { if (typeof S !== 'undefined' && S.view === 'home') this.check(); }, 1200); },
@@ -342,7 +444,7 @@
           { key: 'ytEach', label: 'A row for each YouTube channel', help: 'Each channel you follow gets its own row. Move them among your film and series rows with Arrange Home.', type: 'toggle' },
           { key: 'ytSkip', label: 'Skip sponsors in YouTube videos', help: 'Skips paid promotions, self-promotion and subscribe reminders, using the community’s SponsorBlock list. Undo brings any part back.', type: 'toggle' },
           { key: 'ytShorts', label: 'Show Shorts', help: 'Short vertical videos from your channels.', type: 'toggle' },
-          { key: 'ytChansBtn', label: 'Channels you follow', help: !YT ? 'Add by link or @name, or import your subscriptions.' : YT.list().length === 1 ? 'You follow 1 channel. Add more by link or @name, or import your subscriptions.' : `You follow ${YT.list().length} channels. Add more by link or @name, or import your subscriptions.`, type: 'button', text: 'Channels', icon: 'list', run: () => openSettings('feeds') },
+          { key: 'ytChansBtn', label: 'Channels you follow', help: !YT ? 'Add by link or @name, or import your subscriptions.' : Lists.list().length ? 'Channels and playlists you follow. Add more by link or @name, or import your subscriptions.' : YT.list().length === 1 ? 'You follow 1 channel. Add more by link or @name, or import your subscriptions.' : `You follow ${YT.list().length} channels. Add more by link or @name, or import your subscriptions.`, type: 'button', text: 'Channels', icon: 'list', run: () => openSettings('feeds') },
         ] : []),
       ];
     },
@@ -359,7 +461,7 @@
         SetTidy.PLAN.home.splice(i < 0 ? 1 : i + 1, 0, ['YouTube, Twitch and Kick', ['ytHubBox', 'ytEach', 'ytSkip', 'ytShorts', 'ytChansBtn']]);
       }
       if (typeof CFG_HOOKS !== 'undefined') CFG_HOOKS.push((key) => {
-        if (/^(ytHub|ytEach|ytShorts|ytChans|ytHome)$/.test(key)) {
+        if (/^(ytHub|ytEach|ytShorts|ytChans|ytHome|ytLists)$/.test(key)) {
           YH.tab(); const rows = $('#homeRows');
           if (rows) { $$('section.yh-row', rows).forEach((x) => x.remove()); Each.seen = new WeakSet(); if (key === 'ytHub' || key === 'ytShorts') { const r = $('#ytRow', rows); if (r) r.remove(); ok(() => window.MkFeeds.Rows.paint(rows)); } Each.check(); }
           if (S.view === 'yth') YH.render();
@@ -379,9 +481,11 @@
   const late = () => {
     if (late.done || !window.MkFeeds) return; late.done = true; ({ Feeds, YT } = window.MkFeeds);
     ok(() => Look.init()); ok(() => W.init()); ok(() => YH.init()); ok(() => Each.init());
+    // the "add a channel" box also takes a playlist link
+    ok(() => { const a0 = YT.add.bind(YT); YT.add = async (q) => (Lists.idOf(q) && !/[?&]v=|\/(?:@|channel\/|c\/|user\/)/.test(String(q).replace(/[?&]list=[\w-]+/, '')) ? Lists.add(q) : Lists.idOf(q) && /[?&]list=/.test(q) ? Lists.add(q) : a0(q)); });
   };
   if (window.MkFeeds) late(); else addEventListener('mkc:lazy', late);
   // seats can differ: the tab follows the seat
   setInterval(() => ok(() => YH.tab()), 2000);
-  window.MkYouTubeHub = { Ask, W, YH, Each, Pos, Sponsor, chapters };
+  window.MkYouTubeHub = { Ask, W, YH, Each, Pos, Sponsor, chapters, YD, Lists, Comments };
 })();

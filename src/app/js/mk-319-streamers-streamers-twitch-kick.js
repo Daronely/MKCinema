@@ -33,6 +33,7 @@
     back: '<path d="m15 18-6-6 6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
     search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    party: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   };
 
   /* ================= lists from the official APIs (through streamers-relay) ================= */
@@ -306,7 +307,7 @@
     open: function (i, list) {
       if (!i || !SV[i.s]) return;
       var el = this.el(); this.cur = i;
-      this.list = arr(list).slice(0, 30); this.chat = false; this.side = true;
+      this.list = arr(list).slice(0, 30); this.chat = false; this.side = true; SP.give();
       el.classList.toggle('stp-ph', !TVM && ok(function () { return matchMedia('(orientation: portrait) and (max-width: 820px)').matches; }, false));
       $1('.stp-v', el).innerHTML = '<iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="' + h(SV[i.s].n) + '" referrerpolicy="strict-origin-when-cross-origin" src="' + h(this.src(i)) + '"></iframe>';
       ok(function () { openLayer('stLayer'); }); el.hidden = false; el.classList.remove('stp-hide');
@@ -315,34 +316,38 @@
       // the follows list first: who you follow and is live now, then what you opened it from
       Api.live().then(function (l) { if (!Player.isOpen() || !l.length) return; var seen = {}; Player.list = l.concat(Player.list).filter(function (x) { var k = x.s + ':' + x.id; if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 30); Player.foc = Math.max(0, Player.list.findIndex(function (x) { return x.s === Player.cur.s && x.id === Player.cur.id; })); Player.drawSide(); }).catch(function () { /* keep the list */ });
       if (TVM) { var sink = $1('.stp-sink', el); if (!$1('#remote')) sink.id = 'remote'; this.focusList(); clearTimeout(this.hideT); this.hideT = setTimeout(function () { Player.hideSide(); }, 6000); }
+      SP.tell();
     },
     drawSide: function () {
       var el = this.el(), i = this.cur, side = $1('.stp-side', el); if (!i) return;
-      var f = Follow.has(i.s, i.id), chat = this.chat && i.s === 'tw' && !TVM;
+      var f = Follow.has(i.s, i.id), pv = this.chat === 'party' && SP.on(), chat = this.chat === true && i.s === 'tw' && !TVM; SP.give();
       side.innerHTML = '<div class="stp-top"><button type="button" class="stp-back" data-nav data-stpx aria-label="' + h('Back') + '">' + SVG(IC.back, 18) + '</button><div class="stp-nm"><b translate="no">' + h(i.n || i.id) + '</b><span><span class="st-svc" style="--stc:' + SV[i.s].c + '" translate="no">' + SV[i.s].n + '</span>' + (i.cat ? ' · <span translate="no">' + h(i.cat) + '</span>' : '') + '</span></div></div>'
-        + '<button type="button" class="chip stp-fol' + (f ? ' on' : '') + '" data-nav data-stpf>' + SVG(f ? IC.check : IC.plus, 14) + h(f ? 'Followed' : 'Follow') + '</button>'
-        + (i.s === 'tw' && !TVM ? '<div class="segc stp-tabs" role="tablist"><button type="button" role="tab" data-nav data-stpt="0" class="' + (chat ? '' : 'on') + '">' + SVG(IC.list, 14) + h('Live streams') + '</button><button type="button" role="tab" data-nav data-stpt="1" class="' + (chat ? 'on' : '') + '">' + SVG(IC.chat, 14) + h('Chat') + '</button></div>' : '<div class="stp-lh">' + h('Live streams') + '</div>')
-        + (chat ? '<iframe class="stp-chat" title="' + h('Chat') + '" src="https://www.twitch.tv/embed/' + encodeURIComponent(i.id) + '/chat?parent=' + encodeURIComponent(location.hostname) + '&darkpopout"></iframe>'
+        + '<div class="stp-acts"><button type="button" class="chip stp-fol' + (f ? ' on' : '') + '" data-nav data-stpf>' + SVG(f ? IC.check : IC.plus, 14) + h(f ? 'Followed' : 'Follow') + '</button>' + (SP.on() ? '<button type="button" class="chip stp-fol stp-pty' + (pv ? ' on' : '') + '" data-nav data-stpp aria-pressed="' + pv + '">' + SVG(IC.party, 14) + (SP.code() ? '<span translate="no">' + h(SP.code()) + '</span> · ' + SP.count() : h('Watch party')) + '</button>' : '') + '</div>'
+        + (pv ? '<div class="stp-lh">' + h('Watch party') + '</div><div class="stp-party"></div>' : i.s === 'tw' && !TVM ? '<div class="segc stp-tabs" role="tablist"><button type="button" role="tab" data-nav data-stpt="0" class="' + (chat ? '' : 'on') + '">' + SVG(IC.list, 14) + h('Live streams') + '</button><button type="button" role="tab" data-nav data-stpt="1" class="' + (chat ? 'on' : '') + '">' + SVG(IC.chat, 14) + h('Chat') + '</button></div>' : '<div class="stp-lh">' + h('Live streams') + '</div>')
+        + (pv ? '' : chat ? '<iframe class="stp-chat" title="' + h('Chat') + '" src="https://www.twitch.tv/embed/' + encodeURIComponent(i.id) + '/chat?parent=' + encodeURIComponent(location.hostname) + '&darkpopout"></iframe>'
           : '<div class="stp-list">' + this.list.map(function (x, n) { return '<button type="button" class="stp-i' + (x.s === i.s && x.id === i.id ? ' on' : '') + '" data-nav data-stpi="' + n + '">' + (x.img ? '<img src="' + h(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="stp-noimg"></span>') + '<span><b translate="no">' + h(x.n || x.id) + '</b><small><span class="st-svc" style="--stc:' + SV[x.s].c + '" translate="no">' + SV[x.s].n + '</span>' + (x.v ? ' ' + fmtV(x.v) : '') + '</small></span></button>'; }).join('') + '</div>')
         + (TVM ? '<div class="stp-hint"><span><kbd>OK</kbd>' + h('Switch stream') + '</span><span><kbd>' + SVG(IC.back, 12) + '</kbd>' + h('Hide list') + '</span></div><p class="stp-tip">' + h('With the list hidden, OK lets you use the player\'s own buttons.') + '</p>' : '');
       $1('[data-stpx]', side).addEventListener('click', function () { Player.close(); });
       $1('[data-stpf]', side).addEventListener('click', function () { Follow.set(Player.cur, !Follow.has(Player.cur.s, Player.cur.id)); Player.drawSide(); });
       $all('[data-stpt]', side).forEach(function (b) { b.addEventListener('click', function () { Player.chat = b.dataset.stpt === '1'; Player.drawSide(); }); });
+      var pb = $1('[data-stpp]', side); if (pb) pb.addEventListener('click', function () { Player.chat = Player.chat === 'party' ? false : 'party'; Player.drawSide(); });
+      if (pv) SP.take($1('.stp-party', side));
       $all('[data-stpi]', side).forEach(function (b) { b.addEventListener('click', function () { var x = Player.list[+b.dataset.stpi]; if (x && !(x.s === Player.cur.s && x.id === Player.cur.id)) Player.swap(x); }); });
       if (TVM && this.side) this.focusList();
     },
     swap: function (x) {
-      this.cur = x; var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x);
+      this.cur = x; var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x); SP.tell(); SP.note();
       this.foc = Math.max(0, this.list.findIndex(function (y) { return y.s === x.s && y.id === x.id; })); this.drawSide();
     },
+    redrawChip: function () { var b = $1('#stLayer [data-stpp]'); if (!b) return; var c = SP.code(); b.innerHTML = SVG(IC.party, 14) + (c ? '<span translate="no">' + h(c) + '</span> · ' + SP.count() : h('Watch party')); },
     focusList: function () { var b = $all('#stLayer [data-stpi]')[this.foc] || $1('#stLayer [data-stpx]'); if (b) ok(function () { b.focus({ preventScroll: false }); $all('#stLayer .nav-focus').forEach(function (x) { x.classList.remove('nav-focus'); }); b.classList.add('nav-focus'); }); },
     hideSide: function () { if (!TVM || !this.isOpen()) return; this.side = false; $1('#stLayer').classList.add('stp-hide'); var s = $1('#stLayer .stp-sink'); ok(function () { s.focus({ preventScroll: true }); }); },
     showSide: function () { this.side = true; $1('#stLayer').classList.remove('stp-hide'); this.focusList(); clearTimeout(this.hideT); this.hideT = setTimeout(function () { Player.hideSide(); }, 8000); },
     close: function () {
-      if (!this.isOpen()) return; clearTimeout(this.hideT);
+      if (!this.isOpen()) return; clearTimeout(this.hideT); SP.give(); this.chat = false;
       var el = $1('#stLayer'); $1('.stp-v', el).innerHTML = ''; $1('.stp-side', el).innerHTML = ''; el.classList.remove('stp-hide');
       var s = $1('.stp-sink', el); if (s.id === 'remote') s.removeAttribute('id');
-      ok(function () { closeLayer('stLayer'); }); el.hidden = true; this.cur = null;
+      ok(function () { closeLayer('stLayer'); }); el.hidden = true; this.cur = null; SP.tell();
       ok(function () { if (TVM && typeof Nav !== 'undefined') Nav.settle(); });
     },
     // TV remote: Up/Down move in the list, OK switches, Left/Right show the list, Back hides it then closes
@@ -370,6 +375,81 @@
     },
   };
 
+
+  /* ================= 3.19.1 watch party: the host's live stream for everyone in the party =================
+     The party itself (code, invite link, voice, chat, reactions, members) is the app's own Party; this only adds a
+     'stream' line: the host says which channel is on, everyone else's player follows. Live video needs no seek sync.
+     The party panel is the app's own (#partyDrawerBody), lent to our side list while the Party view is open.
+     Rollback: localStorage mkc:spOff=1 */
+  var SP = {
+    on: function () { return ok(function () { return typeof Party !== 'undefined' && !!Party.send && localStorage.getItem('mkc:spOff') !== '1'; }, false); },
+    code: function () { return ok(function () { return Party.code || ''; }, ''); },
+    count: function () { return ok(function () { return Party.peers.size + 1; }, 1); },
+    host: function () { return ok(function () { return !!Party.code && Party.isHost(); }, false); },
+    // the app's party panel, moved into our side list and back
+    lent: null,
+    take: function (box) {
+      if (!box) return; var b = $1('#partyDrawerBody'); if (!b) { box.innerHTML = '<p class="stp-tip">' + h('Watch party') + '</p>'; return; }
+      if (!this.lent) this.lent = { p: b.parentNode, n: b.nextSibling };
+      box.appendChild(b); ok(function () { Party.render(); }); SP.trim();
+      ok(function () { if (typeof icons === 'function') icons(); });
+    },
+    // film-only controls (countdown to press Play together, film volume while people talk) mean nothing on a live stream
+    trim: function () {
+      if (!this.lent) return; var b = $1('#stLayer #partyDrawerBody'); if (!b) return;
+      $all('[data-ppx="count"], .pzv-note', b).forEach(function (e) { e.hidden = true; e.style.display = 'none'; });
+      $all('.pzv-row', b).forEach(function (e) { if (/film/i.test(e.getAttribute('data-en') || '') || $1('[data-duck], input[name="duck"], .segc', e)) { e.hidden = true; e.style.display = 'none'; } });
+    },
+    give: function () {
+      var l = this.lent; if (!l) return; this.lent = null; var b = $1('#partyDrawerBody'); if (!b || !l.p) return;
+      ok(function () { l.p.insertBefore(b, l.n && l.n.parentNode === l.p ? l.n : null); });
+    },
+    // host: say which stream is on (or that none is) to the whole party
+    tell: function () {
+      if (!SP.on() || !SP.host() || !SP.count() || Party.peers.size === 0) return; var c = Player.cur;
+      ok(function () { Party.send(c ? { t: 'stream', s: c.s, id: String(c.id), n: String(c.n || c.id).slice(0, 60), cat: String(c.cat || '').slice(0, 60) } : { t: 'stream', off: 1 }); });
+    },
+    told: false,
+    note: function () { if (SP.on() && SP.code() && !SP.host() && !SP.told) { SP.told = true; ok(function () { toast(h('Only the host changes the stream for everyone'), 'info', 3600); }); } },
+    // member: follow the host's stream
+    take2: function (m, from) {
+      if (from !== Party.hostId) return;
+      if (m.off) { if (Player.isOpen()) Party.sysLine('The host closed the live stream'); return; }
+      if (!SV[m.s] || !(m.s === 'tw' ? /^[a-z0-9_]{1,25}$/ : /^[a-z0-9_-]{1,25}$/).test(String(m.id || ''))) return;
+      if (Player.isOpen() && Player.cur && Player.cur.s === m.s && Player.cur.id === m.id) return;
+      var i = { s: m.s, id: m.id, n: String(m.n || m.id).slice(0, 60), cat: String(m.cat || '').slice(0, 60), live: true };
+      // a film playing here stops first: the party moved to a live stream
+      ok(function () { if (!$1('#player').hidden && typeof closePlayer === 'function') closePlayer(); });
+      if (Player.isOpen()) { if (!Player.list.some(function (x) { return x.s === i.s && x.id === i.id; })) Player.list.unshift(i); Player.swap(i); }
+      else Player.open(i, [i]);
+      Party.sysLine('The host opened ' + i.n);
+    },
+    init: function () {
+      if (!SP.on() || Party.__sp) return; Party.__sp = 1;
+      var om = Party.onMsg, bs = Party.broadcastState, rn = Party.render, pl = Party.pill, lv = Party.leave;
+      Party.onMsg = function (m) {
+        if (SP.on() && m && m.t === 'stream' && m._from && m._from !== this.me.id) { var p = this.peers.get(m._from); if (p) p.seen = Date.now(); SP.take2(m, m._from); return; }
+        var r = om.apply(this, arguments);
+        if (SP.on() && m && m._from && m._from !== this.me.id) {
+          // someone new: the host tells them which stream is on
+          if (m.t === 'hello' && this.isHost() && Player.isOpen()) setTimeout(SP.tell, 700);
+          // the host went back to films: the live stream closes here
+          if ((m.t === 'state' || m.t === 'goto') && m._from === this.hostId && Player.isOpen()) Player.close();
+          if (Player.isOpen()) Player.redrawChip();
+        }
+        return r;
+      };
+      // while the host watches a live stream, no film position goes out (it would pull everyone off the stream)
+      Party.broadcastState = function () { if (SP.on() && Player.isOpen() && this.isHost()) return; return bs.apply(this, arguments); };
+      Party.render = function () { var r = rn.apply(this, arguments); if (SP.on() && Player.isOpen()) { Player.redrawChip(); SP.trim(); } return r; };
+      // the floating party pill stays off the stream player, like it stays off the film player
+      Party.pill = function () { var r = pl.apply(this, arguments); var pp = $1('#partyPill'); if (pp && Player.isOpen()) pp.hidden = true; return r; };
+      Party.leave = function () { var r = lv.apply(this, arguments); if (Player.isOpen()) Player.redrawChip(); return r; };
+      // a party that starts or is joined while a stream is on: the host shares it at once
+      var cr = Party.join; Party.join = function () { var pr = cr.apply(this, arguments); Promise.resolve(pr).then(function () { if (Player.isOpen()) { setTimeout(SP.tell, 900); Player.redrawChip(); } }); return pr; };
+    },
+  };
+
   /* official logos (from each brand's press kit), read once from the patch's logos */
   var LOGO = { tw: 'logos/twitch.svg', kk: 'logos/kick.svg' };
   // the 3.19 YouTube hub keeps cleaned inline copies (window.MkLogos); the files are the fallback
@@ -378,8 +458,8 @@
   // a switch turned off: tab and row go at once; turned on: they come at once
   ok(function () { CFG_HOOKS.push(function (k) { if (k !== 'stTwitch' && k !== 'stKick' && k !== 'stFollow' && k !== 'stMature') return; Api.mem = k === 'stFollow' ? Api.mem : {}; Tab.sync(); if (Tab.act) Tab.draw(); var r = $1('#homeRows'); if (r) { var o = $1('#stRow', r); if (o) o.remove(); if (Home.seen) Home.seen = new WeakSet(); Home.check(); } }); });
 
-  window.MkStreamers = { Api: Api, Follow: Follow, TwAuth: TwAuth, Tab: Tab, Home: Home, Player: Player, on: on, KEYS: ['stTwitch', 'stKick'] };
+  window.MkStreamers = { Api: Api, Follow: Follow, TwAuth: TwAuth, Tab: Tab, Home: Home, Player: Player, Party: SP, on: on, KEYS: ['stTwitch', 'stKick'] };
   try { if (window.MkCreatorsAsk && Array.isArray(MkCreatorsAsk.KEYS)) ['stTwitch', 'stKick'].forEach(function (k) { if (MkCreatorsAsk.KEYS.indexOf(k) < 0) MkCreatorsAsk.KEYS.push(k); }); } catch (e) { /* the question is optional */ }
-  var start = function () { Player.init(); Tab.init(); Home.init(); Tab.sync(); };
+  var start = function () { Player.init(); Tab.init(); Home.init(); Tab.sync(); ok(function () { SP.init(); }); };
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

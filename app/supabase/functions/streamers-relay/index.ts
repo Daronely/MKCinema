@@ -7,7 +7,7 @@
 const VERSION = 1;
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?mkcinema\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?mkcinema\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const RATE = { limit: 120, windowMs: 60_000 };
-const env = (k: string) => { try { return Deno.env.get(k) || ''; } catch { return ''; } };
+const env = (k: string) => { try { return (Deno.env.get(k) || '').trim(); } catch { return ''; } };
 const KEYS = new Set<string>(['sb_publishable_ZpiFwB_oM579GwCunYpHWg_jelRazT-']);
 for (const k of [env('SUPABASE_ANON_KEY'), ...env('MKC_RELAY_KEYS').split(',')]) if (k.trim()) KEYS.add(k.trim());
 try { const p = JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS') || '{}'); for (const v of Object.values(p)) if (typeof v === 'string' && v) KEYS.add(v); } catch { /* not set */ }
@@ -57,11 +57,11 @@ async function api(svc: 'tw' | 'kk', path: string): Promise<any> {
 const twName = (s: string) => /^[a-z0-9_]{1,25}$/.test(s);
 const kkName = (s: string) => /^[a-z0-9_-]{1,25}$/.test(s);
 const list = (raw: string | null, ok: (s: string) => boolean, max: number) => [...new Set(String(raw || '').toLowerCase().split(',').map((s) => s.trim()).filter(ok))].slice(0, max);
-const GAMBLING = /slots|casino|gambl|poker|roulette|blackjack/i;
+const GAMBLING = /slots|casino|gambl|poker|roulette|blackjack|stake\.(com|us)|\bbets?\b/i;
 const twImg = (u: string) => String(u || '').replace('{width}', '640').replace('{height}', '360');
-const tw = (s: any) => ({ s: 'tw', id: String(s.user_login || ''), n: String(s.user_name || s.user_login || ''), t: String(s.title || ''), cat: String(s.game_name || ''), v: Number(s.viewer_count || 0), img: twImg(s.thumbnail_url), live: true, mature: !!s.is_mature, bet: GAMBLING.test(String(s.game_name || '')) });
-const kkLive = (s: any) => ({ s: 'kk', id: String(s.slug || ''), n: String(s.slug || ''), t: String(s.stream_title || ''), cat: String((s.category || {}).name || ''), v: Number(s.viewer_count || 0), img: String(s.thumbnail || ''), av: String(s.profile_picture || ''), live: true, mature: !!s.has_mature_content, bet: GAMBLING.test(String((s.category || {}).name || '')) });
-const kkChan = (c: any) => { const st = c.stream || {}; return { s: 'kk', id: String(c.slug || ''), n: String(c.slug || ''), t: String(c.stream_title || ''), cat: String((c.category || {}).name || ''), v: Number(st.viewer_count || 0), img: String(st.thumbnail || ''), live: !!st.is_live, mature: !!st.is_mature, bet: GAMBLING.test(String((c.category || {}).name || '')) }; };
+const tw = (s: any) => ({ s: 'tw', id: String(s.user_login || ''), n: String(s.user_name || s.user_login || ''), t: String(s.title || ''), cat: String(s.game_name || ''), v: Number(s.viewer_count || 0), img: twImg(s.thumbnail_url), live: true, mature: !!s.is_mature, bet: GAMBLING.test(String(s.game_name || '') + ' ' + String(s.title || '')) });
+const kkLive = (s: any) => ({ s: 'kk', id: String(s.slug || ''), n: String(s.slug || ''), t: String(s.stream_title || ''), cat: String((s.category || {}).name || ''), v: Number(s.viewer_count || 0), img: String(s.thumbnail || ''), av: String(s.profile_picture || ''), live: true, mature: !!s.has_mature_content, bet: GAMBLING.test(String((s.category || {}).name || '') + ' ' + String(s.stream_title || '')) });
+const kkChan = (c: any) => { const st = c.stream || {}; return { s: 'kk', id: String(c.slug || ''), n: String(c.slug || ''), t: String(c.stream_title || ''), cat: String((c.category || {}).name || ''), v: Number(st.viewer_count || 0), img: String(st.thumbnail || ''), live: !!st.is_live, mature: !!st.is_mature, bet: GAMBLING.test(String((c.category || {}).name || '') + ' ' + String(c.stream_title || '')) }; };
 
 export async function handle(req: Request): Promise<Response> {
   const origin = req.headers.get('origin') || '';
@@ -120,7 +120,8 @@ export async function handle(req: Request): Promise<Response> {
   } catch (e) {
     const m = String((e as Error).message || e);
     if (m === 'setup') return json(503, { error: 'not set up', setup: true });
-    return json(502, { error: 'service did not answer' });
+    console.error('relay', m.slice(0, 60));
+    return json(502, { error: 'service did not answer', code: /^(token|tw|kk) \d{3}$/.test(m) ? m : 'net' });
   }
 }
 if (typeof Deno !== 'undefined' && (Deno as any).serve) (Deno as any).serve(handle);

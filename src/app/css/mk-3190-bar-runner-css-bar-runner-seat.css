@@ -1,0 +1,20 @@
+
+/* 3.19 bar runner: a seat character runs on the progress bar at the playhead (opt-in, Player Settings > Themes) */
+html[data-mkrun] #player .seek .knob,html[data-mkrun] #player .pt-seek .knob{background:transparent!important;box-shadow:none!important;border-radius:0!important}
+html[data-mkrun] #player .seek .knob::before,html[data-mkrun] #player .seek .knob::after,html[data-mkrun] #player .pt-seek .knob::before,html[data-mkrun] #player .pt-seek .knob::after{display:none!important}
+.mk-run{position:absolute;left:50%;bottom:1px;width:var(--rw);height:var(--rh);margin-left:calc(var(--rw) * -.72);overflow:hidden;pointer-events:none;contain:strict}
+.mk-run>img{display:block;position:absolute;left:0;top:0;height:100%;width:calc(var(--rw) * var(--rn));max-width:none;will-change:transform;animation:mkRun var(--rms) steps(var(--rn)) infinite;animation-play-state:paused}
+@keyframes mkRun{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+#player .seek .mk-run{--rh:46px}
+html.tv #player .seek .mk-run{--rh:54px}
+@media (max-height:500px),(max-width:600px){html:not(.tv) #player .seek .mk-run{--rh:38px}}
+#player .pt-seek .mk-run{--rh:40px}
+#player.mk-run-go #hud:not(.idle) .seek .mk-run>img,#player #optMenu .pt-seek .mk-run>img{animation-play-state:running}
+html.lite .mk-run>img{animation:none!important}
+@media (prefers-reduced-motion:reduce){.mk-run>img{animation:none!important}}
+.mkr-chips button{position:relative}
+.mkr-chips .mkr-av{display:block;width:26px;height:26px;border-radius:50%;background:#1a1420 center/cover no-repeat}
+html.tv .mkr-chips .mkr-av{width:30px;height:30px}
+.mkr-chips .mkr-off{display:block;position:relative;box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}
+.mkr-chips .mkr-off::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:100%;margin:-50% 0 0 -1px;background:rgba(255,255,255,.55);transform:rotate(45deg)}
+html.tv .mkr-chips .mkr-off{width:30px;height:30px}

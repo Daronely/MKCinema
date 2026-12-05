@@ -546,12 +546,21 @@ const AnimeHub = {
   /* 3.16.1 one card per show: Kitsu lists each season as its own entry, all with the show's IMDb id. Series that share
      an IMDb id become one card that opens the whole show, so every season is on its title page. Films keep their card.
      seen carries across "Show more" pages. Rollback: localStorage mkc:animeFoldOff=1 */
+
+  /* 3.18.3 English titles: Kitsu's first alias is the English title (My Hero Academia, Your Name.); the romaji name
+     stays when that alias is missing or not in Latin script. Rollback: localStorage mkc:animeEnOff=1 */
+  en(m) {
+    const n = (m && m.name) || '';
+    try { if (localStorage.getItem('mkc:animeEnOff') === '1') return n; } catch (e) { /* storage off */ }
+    const a = m && Array.isArray(m.aliases) && typeof m.aliases[0] === 'string' ? m.aliases[0].trim() : '';
+    return a && a.length <= 120 && !/[\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(a) ? a : n;
+  },
   fold(metas, seen) {
     try { if (localStorage.getItem('mkc:animeFoldOff') === '1') return metas; } catch (e) { /* storage off */ }
     const tt = (m) => (m && m.type === 'series' && /^tt\d{5,10}$/.test(String(m.imdb_id || '')) ? m.imdb_id : '');
     const low = (x) => String(x || '').toLowerCase().trim(), SEA = /^[\s:\-–]+.*\b(season|specials?|recap|part|ova|cour)\b/;
     /* the card opens the whole show, so it is named for the show: My Hero Academia, not My Hero Academia 3 */
-    const NUM = /(\s*[:\-–]?\s*(\b(season|part|cour)\s*\d+|\d+(st|nd|rd|th)\s+season)\b.*|(?<!\bno\.?)\s+[2-9])$/i;
+    const NUM = /((\s*:|\s+[-–])?\s*(\b(season|part|cour)\s*\d+|(the\s+)?(\d+(st|nd|rd|th)|first|second|third|fourth|fifth|final)\s+season)\b.*|(?<!\bno\.?)\s+[2-9])$/i;
     const yr = (m) => parseInt(String(m.releaseInfo || ''), 10) || 9999, first = new Map();
     metas.forEach((m) => { const k = tt(m); if (k && (!first.has(k) || yr(m) < yr(first.get(k)))) first.set(k, m); });
     const out = [];
@@ -569,7 +578,7 @@ const AnimeHub = {
   kids() { try { return typeof Seats !== 'undefined' && Seats.kids(); } catch (e) { return false; } },
   async list(id, extra = {}) {
     const r = await engine.call(this.addon(), 'catalog', 'anime', id, extra);
-    return (r.metas || []).filter((m) => m && m.id).map((m) => ({ ...m, type: m.type === 'movie' ? 'movie' : 'series', _addon: 'Kitsu' }));
+    return (r.metas || []).filter((m) => m && m.id).map((m) => ({ ...m, name: this.en(m), _romaji: m.name, type: m.type === 'movie' ? 'movie' : 'series', _addon: 'Kitsu' }));
   },
   render() {
     const box = $('#animeBody'); if (!box) return;
@@ -646,7 +655,7 @@ const AnimeHub = {
     engine.fetchMeta = async function (type, id) {
       if (/^(kitsu|mal|anilist|anidb):/.test(String(id)) && !this.addons.some((a) => a.enabled && this.supports(a, 'meta', type, id))) {
         const r = await this.call(AnimeHub.addon(), 'meta', type === 'movie' ? 'movie' : 'series', id);
-        return r && r.meta ? { ...r.meta, type: r.meta.type || type, _addon: 'Kitsu' } : null;
+        return r && r.meta ? { ...r.meta, name: AnimeHub.en(r.meta), type: r.meta.type || type, _addon: 'Kitsu' } : null;
       }
       return fm(type, id);
     };

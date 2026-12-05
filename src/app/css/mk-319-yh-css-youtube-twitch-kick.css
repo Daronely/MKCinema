@@ -99,3 +99,18 @@ html.mk-pill.mkp-aside.yh-mini-on body:not(.layer-open) #mkPill{transform:none;o
 html.mk-pill.mkp-aside.yh-mini-on body:not(.layer-open) #mkPillTog{transform:none;pointer-events:auto}
 html.tv .yh-seg button{font-size:18px;min-height:46px}
 html.tv #trailer .tr-box.yh-on{width:96vw}
+/* 3.19.1: playlists, Skip sponsors in the side panel, Comments */
+.yh-ch.yh-pl{padding:0 16px 0 12px}.yh-ch.yh-pl svg{width:18px;height:18px;color:var(--mute)}.yh-ch.yh-pl.on svg{color:#0a0a0b}
+.yh-plav svg{width:28px;height:28px}
+.yh-sk{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--s2);color:var(--ink);font:500 var(--fs-small) var(--f-body);text-align:left;cursor:pointer}
+.yh-sk .switch{pointer-events:none;flex:none}
+.yh-cms{gap:4px}
+.yh-cm{display:grid;grid-template-columns:32px 1fr;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line)}
+.yh-cav{width:32px;height:32px;border-radius:50%;background:var(--s3);object-fit:cover}
+.yh-cwho{display:flex;gap:8px;align-items:baseline;font:600 var(--fs-label) var(--f-body);color:var(--ink);min-width:0}.yh-cwho b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yh-cwho span{color:var(--dim);font-weight:400;flex:none}
+.yh-ct{margin:4px 0 0;color:var(--ink);font:400 var(--fs-small)/1.45 var(--f-body);white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+.yh-cl{display:inline-flex;align-items:center;gap:5px;margin-top:6px;color:var(--dim);font:500 var(--fs-label) var(--f-body)}.yh-cl svg{width:14px;height:14px}
+.yh-more{align-self:flex-start;margin:10px 0 4px}
+html.tv .yh-sk{font-size:19px;padding:12px 14px}html.tv .yh-sk.nav-focus,html.tv .yh-more.nav-focus{outline:3px solid var(--focus-ring);outline-offset:2px}
+html.tv .yh-cm{grid-template-columns:40px 1fr}html.tv .yh-cm.nav-focus{outline:3px solid var(--focus-ring);outline-offset:-3px;border-radius:var(--r-m)}html.tv .yh-cav{width:40px;height:40px}html.tv .yh-cwho{font-size:17px}html.tv .yh-ct{font-size:19px}
+#trailer.yh-mini .yh-sk{display:none}

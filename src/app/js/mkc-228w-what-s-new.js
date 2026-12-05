@@ -8,6 +8,12 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.19.1', date: '2026-12-05', items: [
+    ['new', 'Watch parties for YouTube, Twitch and Kick', 'Start a watch party from any YouTube video or Twitch or Kick stream. Everyone in the party watches what the host picks, with voice and video call, chat and reactions.'],
+    ['new', 'YouTube playlists and comments', 'Follow any public YouTube playlist by its link and watch it in order, read the comments next to the video, and turn on sponsor skipping right from the video.'],
+    ['new', 'A new look for watch parties', 'Watch parties now match the player: People, Chat and More tabs, and new reaction pictures made for MKCinema.'],
+    ['new', 'A fox on the progress bar', 'Turn on a little 3D fox that runs along the progress bar while your film plays, right where you are in the film. Turn it on in Player Settings › Themes.'],
+  ] },
   { v: '3.19.0', date: '2026-12-05', items: [
     ['new', 'YouTube, Twitch and Kick on your Home', 'Choose in the welcome walkthrough or Settings › Home whether YouTube, Twitch and Kick join your films and series. All three start off. YouTube gets its own page with the channels you follow, chapters, Up next, a mini-player and optional sponsor skipping.'],
     ['new', 'Twitch and Kick live streams', 'Turn them on in Settings › Home and watch streamers right inside MKCinema in each service\'s own player. Follow anyone, bring your Twitch follows with a code, see who\'s live in Live TV › Live streams and add a Live streams row to Home, among your films and series.'],

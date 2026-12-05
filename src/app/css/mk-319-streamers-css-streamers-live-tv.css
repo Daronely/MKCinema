@@ -65,3 +65,10 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
 @media (max-height: 640px) { #stLayer .stp-i img, #stLayer .stp-noimg { width: 96px; } #stLayer .stp-side { gap: 9px; padding: 12px; } }
 #stLayer .stp-tip { margin: 0; font-size: 12px; color: rgba(255,255,255,.45); line-height: 1.4; }
 #stLayer .stp-hint + .stp-tip { margin-top: -4px; }
+/* 3.19.1 watch party in the stream player: the app's own party panel, in our side list */
+#stLayer .stp-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+#stLayer .stp-pty span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+#stLayer .stp-party { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 6px; }
+#stLayer .stp-party .party-body { padding: 0; margin: 0; }
+#stLayer .stp-party .pz-cards { grid-template-columns: 1fr; }
+#stLayer .stp-party .pz-title, #stLayer .stp-party .pz-lede { display: none; }

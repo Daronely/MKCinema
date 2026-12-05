@@ -68,6 +68,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         and had time to bring the picture back (see gateCheck), so the sound never runs ahead of the picture */
     boolean gate, fpsWaiting, fpsWaited, fg = true, firstShown; float fps; long openedAt, waitedClose;
     static final long SETTLE_MS = 2000;
+    /** 1.19.4: phone and tablet panels change refresh rate without a blank (no HDMI link to restart), so the film
+        doesn't wait SETTLE_MS there; Smooth screen also holds the highest rate in this player (see SmoothScreen) */
+    boolean tvScreen = true;
+    long settleMs() { return tvScreen ? SETTLE_MS : 0; }
 
     /** 1.13.0: an automatic update never installs while this player is open */
     static volatile boolean open;
@@ -84,6 +88,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         try { String hj = i.getStringExtra("headers"); if (hj != null && !hj.isEmpty()) { org.json.JSONObject ho = new org.json.JSONObject(hj); java.util.Iterator<String> it = ho.keys(); while (it.hasNext()) { String k = it.next(); hdr.put(k, ho.optString(k)); } } } catch (Exception ignored) { }
         audioLang = i.getStringExtra("audioLang");
         startMs = i.getIntExtra("startMs", 0); matchRate = i.getBooleanExtra("matchRate", true);
+        tvScreen = SmoothScreen.tv(this); if (!tvScreen) SmoothScreen.apply(this); // 1.19.4
         engineName = i.getStringExtra("engine"); if (engineName == null || engineName.isEmpty()) engineName = "exo";
         slow = i.getBooleanExtra("slow", false);
         spdif = AudioOut.clean(i.getStringExtra("spdif")); // 1.17.19: Sound to a receiver
@@ -471,10 +476,11 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         final float want = Math.abs(f - 24) < 0.6 ? 23.976f : f;
         try {
             Display dsp = getWindowManager().getDefaultDisplay(); Display.Mode cur = dsp.getMode(), best = null; float bestErr = 1f;
+            final boolean high = !tvScreen && SmoothScreen.on(this); // 1.19.4: Smooth screen keeps the highest multiple
             for (Display.Mode m : dsp.getSupportedModes()) {
                 if (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
                 float ratio = m.getRefreshRate() / want, err = Math.abs(ratio - Math.round(ratio));
-                if (Math.round(ratio) >= 1 && err < 0.01f && (best == null || err < bestErr || (err == bestErr && m.getRefreshRate() < best.getRefreshRate()))) { best = m; bestErr = err; }
+                if (Math.round(ratio) >= 1 && err < 0.01f && (best == null || err < bestErr || (err == bestErr && (high ? m.getRefreshRate() > best.getRefreshRate() : m.getRefreshRate() < best.getRefreshRate())))) { best = m; bestErr = err; }
             }
             return best != null && best.getModeId() != cur.getModeId() ? best : null;
         } catch (Exception e) { return null; }
@@ -498,7 +504,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         final int modeId = best.getModeId(); final boolean[] fired = { false };
         final Runnable settled = () -> {
             if (fired[0]) return; fired[0] = true; unwatchMode();
-            h.postDelayed(() -> { if (!isFinishing()) done.run(); }, SETTLE_MS);
+            h.postDelayed(() -> { if (!isFinishing()) done.run(); }, settleMs());
         };
         try {
             android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager) getSystemService(DISPLAY_SERVICE);
@@ -511,11 +517,11 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
             };
             dm.registerDisplayListener(modeL, h);
         } catch (Exception ignored) { }
-        h.postDelayed(settled, 5000);
+        h.postDelayed(settled, tvScreen ? 5000 : 600);
         android.util.Log.i("MKCPlayer", String.format(java.util.Locale.US, "switching the screen to %.3f Hz", best.getRefreshRate()));
         WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.preferredDisplayModeId = modeId; getWindow().setAttributes(lp);
         note.setText(String.format(java.util.Locale.US, "%.3f Hz", best.getRefreshRate()));
-        h.postDelayed(() -> { if ("".equals(note.getText().toString()) || note.getText().toString().endsWith("Hz")) note.setText(""); }, 3000 + SETTLE_MS);
+        h.postDelayed(() -> { if ("".equals(note.getText().toString()) || note.getText().toString().endsWith("Hz")) note.setText(""); }, 3000 + settleMs());
     }
     void unwatchMode() {
         if (modeL == null) return;

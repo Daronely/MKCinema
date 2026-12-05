@@ -5,7 +5,7 @@ name: Windows native player
 # MKCinema.exe and libmpv-2.dll side by side.
 on:
   pull_request:
-    paths: ['windows/**', 'tools/release/libmpv.sh', '.github/workflows/windows-native.yml']
+    paths: ['windows/**', 'blocklist/**', 'tools/blocklist/**', 'tools/release/libmpv.sh', '.github/workflows/windows-native.yml']
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,7 @@ jobs:
         shell: bash
         working-directory: windows
         run: |
+          "$(command -v python3 || command -v python)" ../tools/blocklist/update.py --check
           go vet ./...
           MKC_LIBMPV_DIR="$RUNNER_TEMP/mpv" go test ./mpv -run . -v -count=1
           go test ./...
@@ -76,6 +77,11 @@ jobs:
           Get-ChildItem "$env:LOCALAPPDATA\MKCinema" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
           $r = Get-Content "$out.json" -ErrorAction SilentlyContinue | ConvertFrom-Json
           if (-not ($r.page -and $r.video)) { Write-Error "the page is not see-through over the native picture"; exit 1 }
+          # the request filter: the full list loaded, and the runtime lets it see other sites' frames too
+          $log = Get-ChildItem "$env:LOCALAPPDATA\MKCinema" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }
+          $f = $log | Select-String "request filter: " | Select-Object -Last 1
+          Write-Host "filter: $f"
+          if (-not $f -or "$f" -notmatch "request filter: (\d{6,}) domains.*covered: true") { Write-Error "the request filter did not start with the full list on every frame"; exit 1 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: selftest

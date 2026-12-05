@@ -11,8 +11,8 @@ downloads, recordings and TV servers, and the companion server.
 | `keep.txt` | Never blocked, whatever the lists say: MKCinema and its services, sign-in, title, subtitle, addon and debrid services, and everything the official YouTube, Twitch, Kick and Telegram players load. |
 
 `blocklist.txt` includes [HaGeZi's DNS Blocklists](https://github.com/hagezi/dns-blocklists), Multi NORMAL,
-licensed GPL-3.0 like MKCinema. To refresh it: `python3 tools/blocklist/update.py` (also writes the copy in
-`windows/`, which the Windows app embeds; CI checks the two match).
+licensed GPL-3.0 like MKCinema. To refresh it: `python3 tools/blocklist/update.py` (also writes the copies in
+`windows/filter/`, which the Windows app embeds; CI checks the two match).
 
 Turning it off for testing: `localStorage['mkc:guardOff'] = '1'` in the app's page (Android, Windows, Mac and Linux
 apps), `MKC_NO_FILTER=1` for the companion server.

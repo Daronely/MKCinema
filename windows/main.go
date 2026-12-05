@@ -24,6 +24,7 @@ import (
 	"github.com/jchv/go-webview2/webviewloader"
 	"golang.org/x/sys/windows"
 
+	"mkcinema/filter"
 	"mkcinema/origins"
 )
 
@@ -87,6 +88,7 @@ var (
 )
 
 func main() {
+	go filter.Load() // the request filter's list, read while the window starts (guard.go)
 	dataDir = pickDataDir()
 	logFile := startLog()
 	defer func() {
@@ -181,6 +183,7 @@ func main() {
 	_ = w.Bind("mkPlayer", mkPlayer)
 	_ = w.Bind("mkDNS", mkDNS)
 	_ = w.Bind("mkLan", mkLan)
+	_ = w.Bind("mkOut", mkOut)
 	dnsHwnd, dnsQuit = hwnd, func() { w.Dispatch(w.Terminate) }
 	w.Init(desktopInit())
 
@@ -232,8 +235,16 @@ func setupBrowser(c *edge.Chromium, hwnd uintptr, later func(func())) {
 		return false
 	}
 
-	// Links that open a new window (YouTube, GitHub, help pages) go to the default browser.
-	c.OnNewWindow(func(uri string) bool {
+	setupFilter(c)
+
+	// Links that open a new window (YouTube, GitHub, help pages) go to the default browser. A window another
+	// site's frame asks for (a player's "Watch on ..." button, an ad) is not opened (see guard.go).
+	c.OnNewWindow(func(uri, source string) bool {
+		if fromOtherSite(source) {
+			guard.stopped.Add(1)
+			log.Printf("stopped a pop-up from %s", hostOf(source))
+			return true
+		}
 		u, err := url.Parse(uri)
 		if err != nil {
 			return true
@@ -277,12 +288,16 @@ func setupBrowser(c *edge.Chromium, hwnd uintptr, later func(func())) {
 			inApp = true
 			return true
 		}
-		if redirected || !inApp || signInHost(host) {
+		if !inApp || signInHost(host) || (redirected && guard.off.Load()) {
 			inApp = false
 			return true
 		}
-		log.Printf("opening %s in the browser", u.Host)
-		openExternal(uri)
+		// MKCinema's page going to another site: it opens in the browser. A move the page didn't make (another
+		// site's frame moving the page, a redirect away from MKCinema) is stopped (guard.go).
+		if guard.off.Load() || guard.legacy.Load() && !redirected || pageAsked(uri) {
+			log.Printf("opening %s in the browser", u.Host)
+			openExternal(uri)
+		}
 		return false
 	})
 

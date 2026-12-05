@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds blocklist/blocklist.txt (and windows/blocklist.txt, the copy the Windows app embeds) from
+"""Builds blocklist/blocklist.txt (and the copies the Windows app embeds, windows/filter/) from
    - blocklist/extra.txt: MKCinema's own additions (pop-up and redirect ad networks, trackers)
    - HaGeZi's Multi NORMAL list (https://github.com/hagezi/dns-blocklists, GPL-3.0, the same licence as MKCinema)
    minus every domain blocklist/keep.txt covers. One domain a line, lowercase, sorted; a domain whose parent is
@@ -11,7 +11,8 @@ import os, re, sys, urllib.request
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 SRC = 'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/multi-onlydomains.txt'
-OUT = [os.path.join(ROOT, 'blocklist', 'blocklist.txt'), os.path.join(ROOT, 'windows', 'blocklist.txt')]
+OUT = [os.path.join(ROOT, 'blocklist', 'blocklist.txt'), os.path.join(ROOT, 'windows', 'filter', 'blocklist.txt')]
+KEEP = [os.path.join(ROOT, 'blocklist', 'keep.txt'), os.path.join(ROOT, 'windows', 'filter', 'keep.txt')]
 NAME = re.compile(r'^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$')
 
 def clean(line):
@@ -32,8 +33,9 @@ def parents(d):
 
 if __name__ == '__main__':
     if '--check' in sys.argv:
-        a, b = (open(p, 'rb').read() for p in OUT)
-        if a != b: print('windows/blocklist.txt differs from blocklist/blocklist.txt: run tools/blocklist/update.py'); sys.exit(1)
+        for pair in (OUT, KEEP):
+            a, b = (open(p, 'rb').read() for p in pair)
+            if a != b: print(pair[1] + ' differs from ' + pair[0] + ': run tools/blocklist/update.py'); sys.exit(1)
         print('blocklist copies match'); sys.exit(0)
     if len(sys.argv) > 1: raw = open(sys.argv[1], encoding='utf-8').read()
     else: raw = urllib.request.urlopen(SRC, timeout=60).read().decode('utf-8')
@@ -57,4 +59,5 @@ if __name__ == '__main__':
             + '\n'.join(out) + '\n')
     for p in OUT:
         with open(p, 'w', encoding='utf-8', newline='\n') as f: f.write(text)
+    with open(KEEP[1], 'wb') as f: f.write(open(KEEP[0], 'rb').read())
     print(f'{len(out)} domains written ({kept} dropped for keep.txt)')

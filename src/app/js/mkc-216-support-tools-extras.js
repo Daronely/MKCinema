@@ -543,9 +543,6 @@ const AnimeHub = {
   GENRES: ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mecha', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'],
   cur: 'kitsu-anime-trending', genre: '', skip: 0, done: false, busy: false, token: 0,
   addon() { return { baseUrl: this.BASE, manifest: { id: 'com.mkcinema.kitsu-catalogs', name: 'Kitsu' } }; },
-  /* 3.16.1 one card per show: Kitsu lists each season as its own entry, all with the show's IMDb id. Series that share
-     an IMDb id become one card that opens the whole show, so every season is on its title page. Films keep their card.
-     seen carries across "Show more" pages. Rollback: localStorage mkc:animeFoldOff=1 */
 
   /* 3.18.3 English titles: Kitsu's first alias is the English title (My Hero Academia, Your Name.); the romaji name
      stays when that alias is missing or not in Latin script. Rollback: localStorage mkc:animeEnOff=1 */
@@ -555,14 +552,27 @@ const AnimeHub = {
     const a = m && Array.isArray(m.aliases) && typeof m.aliases[0] === 'string' ? m.aliases[0].trim() : '';
     return a && a.length <= 120 && !/[\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(a) ? a : n;
   },
+  /* 3.16.1 one card per show: Kitsu lists each season as its own entry, all with the show's IMDb id. Series that share
+     an IMDb id become one card that opens the whole show, so every season is on its title page. Films keep their card.
+     seen carries across "Show more" pages. Rollback: localStorage mkc:animeFoldOff=1
+     3.18.4 the card is named for the show in every list: the name and year of its first TV season, learned from every
+     Kitsu list seen and kept on this device, with season words cleaned off. Rollback: localStorage mkc:animeNameOff=1 */
   fold(metas, seen) {
     try { if (localStorage.getItem('mkc:animeFoldOff') === '1') return metas; } catch (e) { /* storage off */ }
+    let named = true; try { named = localStorage.getItem('mkc:animeNameOff') !== '1'; } catch (e) { /* storage off */ }
     const tt = (m) => (m && m.type === 'series' && /^tt\d{5,10}$/.test(String(m.imdb_id || '')) ? m.imdb_id : '');
     const low = (x) => String(x || '').toLowerCase().trim(), SEA = /^[\s:\-–]+.*\b(season|specials?|recap|part|ova|cour)\b/;
-    /* the card opens the whole show, so it is named for the show: My Hero Academia, not My Hero Academia 3 */
-    const NUM = /((\s*:|\s+[-–])?\s*(\b(season|part|cour)\s*\d+|(the\s+)?(\d+(st|nd|rd|th)|first|second|third|fourth|fifth|final)\s+season)\b.*|(?<!\bno\.?)\s+[2-9])$/i;
-    const yr = (m) => parseInt(String(m.releaseInfo || ''), 10) || 9999, first = new Map();
-    metas.forEach((m) => { const k = tt(m); if (k && (!first.has(k) || yr(m) < yr(first.get(k)))) first.set(k, m); });
+    const NUM = /((\s*:|\s+[-–])?\s*(\b(season|part|cour|book)\s*\d+|(the\s+)?(\d+(st|nd|rd|th)|first|second|third|fourth|fifth|final)\s+season)\b.*|(?<!\bno\.?)\s+[2-9])$/i;
+    const tv = (m) => !m.animeType || /^tv$/i.test(m.animeType);
+    const clean = (m) => {
+      let n = String(m.name || '').replace(NUM, '').trim() || String(m.name || '');
+      if (named && tv(m)) n = n.replace(/\s+[-–:]\s+[^-–:]*\barc$/i, '').replace(/\s+(II|III|IV)$/, '').trim() || n;
+      return n;
+    };
+    const yr = (m) => parseInt(String(m.releaseInfo || ''), 10) || 9999, rank = (m) => (tv(m) ? 0 : 1e5) + yr(m), first = new Map();
+    metas.forEach((m) => { const k = tt(m); if (k && (!first.has(k) || rank(m) < rank(first.get(k)))) first.set(k, m); });
+    const book = named ? this.shows() : null;
+    if (book) first.forEach((m, k) => { const r = rank(m), o = book[k]; if (!o || r < o.r) { book[k] = { n: clean(m), y: m.releaseInfo || '', r }; this.shows(true); } });
     const out = [];
     metas.forEach((m) => {
       const k = tt(m);
@@ -570,10 +580,16 @@ const AnimeHub = {
         const n = low(m.name); if (m.type === 'series' && [...seen].some((x) => x[0] === '~' && n.startsWith(x.slice(1)) && SEA.test(n.slice(x.length - 1)))) return;
         out.push(m); return; }
       if (seen.has(k)) return; seen.add(k);
-      const b = first.get(k), name = String(b.name || '').replace(NUM, '') || b.name; seen.add('~' + low(name));
-      out.push({ ...b, id: k, name, poster: b.poster || m.poster, _kitsu: b.id });
+      const b = first.get(k), o = book && book[k], name = (o && o.n) || clean(b); seen.add('~' + low(name));
+      out.push({ ...b, id: k, name, releaseInfo: (o && o.y) || b.releaseInfo, poster: b.poster || m.poster, _kitsu: b.id });
     });
     return out;
+  },
+  /* show names learned from Kitsu lists: { tt: { n, y, r } }, saved a moment after the last change */
+  shows(dirty) {
+    if (!this._shows) { try { this._shows = JSON.parse(localStorage.getItem('mkc:animeShows') || '{}') || {}; } catch (e) { this._shows = {}; } }
+    if (dirty) { clearTimeout(this._showsT); this._showsT = setTimeout(() => { try { const e = Object.entries(this._shows); localStorage.setItem('mkc:animeShows', JSON.stringify(Object.fromEntries(e.slice(-600)))); } catch (x) { /* storage full */ } }, 1500); }
+    return this._shows;
   },
   kids() { try { return typeof Seats !== 'undefined' && Seats.kids(); } catch (e) { return false; } },
   async list(id, extra = {}) {

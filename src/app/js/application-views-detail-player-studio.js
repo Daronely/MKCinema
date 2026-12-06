@@ -2337,7 +2337,7 @@ const Nav = {
     if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open')) { const fa = document.getElementsByClassName('focus-ask')[0], sa = document.getElementsByClassName('sup-ask')[0], ask = fa && sa ? (fa.compareDocumentPosition(sa) & 4 ? fa : sa) : fa || sa; if (ask) return ask; }
     if (!$('#player').hidden && !$('#xray').hidden && $('#xray').contains(document.activeElement)) return $('#xray');
     if (!$('#player').hidden) { const d = $('.drawer.open', $('#player')); return d || (!$('#subMenu').hidden ? $('#subMenu') : !$('#optMenu').hidden ? $('#optMenu') : !$('#dspPop').hidden ? $('#dspPop') : (!$('#pMsg').hidden ? $('#pMsg') : $('#hud'))); }
-    for (const id of [/* 3.6.3 tv trailer remote */ 'trailer', 'tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
+    for (const id of [/* recovery code over Settings */ 'rcLayer', /* 3.6.3 tv trailer remote */ 'trailer', 'tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
     return $('#app');
   },
   // each candidate is measured once per key press (rects), not once to filter and again to score
@@ -2510,6 +2510,7 @@ function back() {
   // 2.91.5: the Menu first (TV remotes hand Back to the page, not the Escape key the menu listens for)
   if (document.documentElement.classList.contains('ezb-menu-open')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return; }
   for (const id of ['castLayer', 'partyLayer']) if (!$(`#${id}`).hidden) { closeLayer(id); return; }
+  if (!$('#rcLayer').hidden) { closeLayer('rcLayer'); return; } // the recovery-code dialog sits over Settings: Back closes it, not the app
   if (IS_TV && Nav.root().matches('.focus-ask, .sup-ask')) { Nav.root().remove(); tvBackHook(); Nav.settle(); return; }
   if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open') && typeof Remote !== 'undefined' && Remote.hintEl) { Remote.unhint(); return; }
   if (!$('#player').hidden) {

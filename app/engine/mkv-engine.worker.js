@@ -165,6 +165,16 @@ const Net = {
     }
     return { buf: out, total: mm ? Number(mm[1]) : 0 };
   },
+  /* the file's full size when the first answer did not say it: Content-Range is hidden from pages unless the host exposes
+     it, and some hosts send "bytes 0-x/*". A "bytes=0-" request's Content-Length is the whole file; only its headers are read. */
+  async total(ms = 5000) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await this.nf('bytes=0-', ctl.signal);
+      const m = (r.headers.get('content-range') || '').match(/\/(\d+)\s*$/), n = Number(r.headers.get('content-length')) || 0;
+      return m ? Number(m[1]) : r.status === 206 || r.status === 200 ? n : 0;
+    } catch (e) { return 0; } finally { clearTimeout(t); ctl.abort(); }
+  },
   async range(a, b, signal, ms = 15000) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
     const kill = () => ctl.abort(); if (signal) signal.addEventListener('abort', kill, { once: true });
@@ -422,7 +432,7 @@ async function probe(url, headers, lazy) { /* mk-3121-ps2: lazy = the seek index
   const first = PF.head ? await Net.head0() : await Net.range(0, 524287, null, 5000);
   if (!PF.head) post({ op: 'hdr' });
   if (first.noRange) throw new Error('the host does not allow byte-range reads');
-  Net.size = first.total || 0;
+  Net.size = first.total || await Net.total(); // an unknown size would mean no seeking and no duration
   const u = first.buf, n = u.length;
   if (n < 64) throw new Error('the file is empty');
   if (readStr(u, 4, 4) === 'ftyp' || readStr(u, 4, 4) === 'moov' || readStr(u, 4, 4) === 'mdat' || readStr(u, 4, 4) === 'wide') { await probeMp4(first); return describeFile(); }
@@ -728,7 +738,7 @@ function tsSync(u) {
 function pesPts(u, p) { return ((u[p] >> 1) & 7) * 1073741824 + ((u[p + 1] << 7 | u[p + 2] >> 1) * 32768) + ((u[p + 3] << 7) | (u[p + 4] >> 1)); }
 /* splits packets into PES units; onPes(pid, pts, dts, payload) */
 class TsDemux {
-  constructor(onPes, want) { this.onPes = onPes; this.want = want; this.acc = new Map(); }
+  constructor(onPes, want) { this.onPes = onPes; this.want = want; this.acc = new Map(); this.sec = new Map(); }
   push(u, start) {
     const pk = Ts.pk, o = pk === 192 ? 4 : 0;
     let p = start;
@@ -738,7 +748,7 @@ class TsDemux {
       if (!(afc & 1)) continue;
       let d = q + 4; if (afc & 2) d += 1 + u[q + 4]; if (d >= q + 188) continue;
       const seg = u.subarray(d, q + 188);
-      if (pid === 0 || (Ts.pmtPid && pid === Ts.pmtPid)) { if (pusi) this.psi(pid, seg); continue; }
+      if (pid === 0 || (Ts.pmtPid && pid === Ts.pmtPid)) { this.table(pid, seg, pusi); continue; }
       if (!this.want(pid)) continue;
       let a = this.acc.get(pid);
       if (pusi) { if (a) this.emit(pid, a); a = { parts: [], n: 0 }; this.acc.set(pid, a); }
@@ -754,6 +764,16 @@ class TsDemux {
     const flags = u[7] >> 6, hl = u[8]; let pts = null, dts = null;
     if (flags & 2) pts = pesPts(u, 9); if (flags === 3) dts = pesPts(u, 14);
     this.onPes(pid, pts, dts == null ? pts : dts, u.subarray(9 + hl));
+  }
+  /* a PAT/PMT section can run on into the next packets of its PID: gather it whole before reading it (a PMT with many
+     audio tracks or long descriptors is longer than one packet) */
+  table(pid, seg, pusi) {
+    let b = this.sec.get(pid);
+    if (pusi) { b = [seg.slice()]; this.sec.set(pid, b); } else if (b) b.push(seg.slice()); else return;
+    const u = b.length === 1 ? b[0] : cat(b), p = 1 + u[0];
+    if (u.length < p + 3) return;
+    const need = p + 3 + (((u[p + 1] & 15) << 8) | u[p + 2]);
+    if (u.length >= need || b.length > 8) { this.sec.delete(pid); this.psi(pid, u); }
   }
   psi(pid, s) {
     let p = 1 + s[0]; const tid = s[p], len = ((s[p + 1] & 15) << 8) | s[p + 2], end = Math.min(s.length, p + 3 + len - 4);

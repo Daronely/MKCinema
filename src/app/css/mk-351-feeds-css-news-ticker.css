@@ -29,7 +29,7 @@ html.fd-on #homeRows{padding-bottom:calc(44px * var(--ts,1))}
 /* inside Ambient Mode: under everything, the film's hint moves up */
 .fd-tick.fd-in-saver{position:absolute;z-index:4;bottom:0;background:linear-gradient(180deg,transparent,rgba(var(--n000000-c,0,0,0),.7));border-top:0;color:rgba(var(--kffffff-c,255,255,255),.78)}
 html.tm .fd-tick.fd-in-saver{left:0;right:0;transform:none;width:auto;border-radius:0;border:0;height:calc(36px * var(--ts,1))}
-body.saver-on:has(.fd-in-saver:not([hidden])) .sv-watch{bottom:calc(5.5vh + 34px)}
+html.fd-saver-tick body.saver-on .sv-watch{bottom:calc(5.5vh + 34px)}
 html.tv .fd-tick{height:30px;font-size:15px}
 @media (max-width:760px){.fd-tick{height:calc(32px * var(--ts,1));font-size:calc(12px * var(--ts,1));gap:8px;padding-left:12px;padding-right:12px}.fd-sep{margin:0 12px}}
 

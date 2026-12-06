@@ -1480,7 +1480,7 @@ public class MainActivity extends Activity {
 
     /** Returns true when the page handled Back itself. */
     static final String TV_BACK_JS = "(function(){try{"
-        + "var ids=['remote','castLayer','partyLayer','player','trailer','tour','stremioImport','palette','epSheet','askLayer','tastePick','settings','addons','detail'];"
+        + "var ids=['remote','castLayer','partyLayer','player','trailer','tour','stremioImport','palette','epSheet','askLayer','tastePick','settings','addons','detail','noSrc','rcLayer'];"
         + "var open=ids.some(function(i){var e=document.getElementById(i);return e&&!e.hidden;});"
         + "if(open&&typeof back==='function'){back();return true;}"
         + "if(document.fullscreenElement){document.exitFullscreen();return true;}"

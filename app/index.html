@@ -7163,7 +7163,7 @@ const Nav = {
     if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open')) { const fa = document.getElementsByClassName('focus-ask')[0], sa = document.getElementsByClassName('sup-ask')[0], ask = fa && sa ? (fa.compareDocumentPosition(sa) & 4 ? fa : sa) : fa || sa; if (ask) return ask; }
     if (!$('#player').hidden && !$('#xray').hidden && $('#xray').contains(document.activeElement)) return $('#xray');
     if (!$('#player').hidden) { const d = $('.drawer.open', $('#player')); return d || (!$('#subMenu').hidden ? $('#subMenu') : !$('#optMenu').hidden ? $('#optMenu') : !$('#dspPop').hidden ? $('#dspPop') : (!$('#pMsg').hidden ? $('#pMsg') : $('#hud'))); }
-    for (const id of [/* 3.6.3 tv trailer remote */ 'trailer', 'tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
+    for (const id of [/* recovery code over Settings */ 'rcLayer', /* 3.6.3 tv trailer remote */ 'trailer', 'tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
     return $('#app');
   },
   // each candidate is measured once per key press (rects), not once to filter and again to score
@@ -7336,6 +7336,7 @@ function back() {
   // 2.91.5: the Menu first (TV remotes hand Back to the page, not the Escape key the menu listens for)
   if (document.documentElement.classList.contains('ezb-menu-open')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return; }
   for (const id of ['castLayer', 'partyLayer']) if (!$(`#${id}`).hidden) { closeLayer(id); return; }
+  if (!$('#rcLayer').hidden) { closeLayer('rcLayer'); return; } // the recovery-code dialog sits over Settings: Back closes it, not the app
   if (IS_TV && Nav.root().matches('.focus-ask, .sup-ask')) { Nav.root().remove(); tvBackHook(); Nav.settle(); return; }
   if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open') && typeof Remote !== 'undefined' && Remote.hintEl) { Remote.unhint(); return; }
   if (!$('#player').hidden) {
@@ -72407,7 +72408,7 @@ html.fd-on #homeRows{padding-bottom:calc(44px * var(--ts,1))}
 /* inside Ambient Mode: under everything, the film's hint moves up */
 .fd-tick.fd-in-saver{position:absolute;z-index:4;bottom:0;background:linear-gradient(180deg,transparent,rgba(var(--n000000-c,0,0,0),.7));border-top:0;color:rgba(var(--kffffff-c,255,255,255),.78)}
 html.tm .fd-tick.fd-in-saver{left:0;right:0;transform:none;width:auto;border-radius:0;border:0;height:calc(36px * var(--ts,1))}
-body.saver-on:has(.fd-in-saver:not([hidden])) .sv-watch{bottom:calc(5.5vh + 34px)}
+html.fd-saver-tick body.saver-on .sv-watch{bottom:calc(5.5vh + 34px)}
 html.tv .fd-tick{height:30px;font-size:15px}
 @media (max-width:760px){.fd-tick{height:calc(32px * var(--ts,1));font-size:calc(12px * var(--ts,1));gap:8px;padding-left:12px;padding-right:12px}.fd-sep{margin:0 12px}}
 
@@ -72687,10 +72688,11 @@ html.tm.fd-on .tm-dots{translate:0 calc(-40px * var(--ts,1))}
           const need = Math.min(0, Math.round(top - 8 - (fr.bottom - was))); document.documentElement.style.setProperty('--fd-fab', `${need}px`);
         } }
       el.classList.toggle('fd-in-saver', !!inSaver);
+      document.documentElement.classList.toggle('fd-saver-tick', !!inSaver && !el.hidden); // old TV engines drop body:has() rules
     },
     tick() {
       const on = this.want(), html = document.documentElement;
-      if (!on) { if (this.el && !this.el.hidden) { this.el.hidden = true; clearInterval(this.fadeT); this.sig = ''; } html.classList.contains('fd-on') && html.classList.remove('fd-on'); return; }
+      if (!on) { if (this.el && !this.el.hidden) { this.el.hidden = true; clearInterval(this.fadeT); this.sig = ''; } html.classList.contains('fd-on') && html.classList.remove('fd-on'); html.classList.remove('fd-saver-tick'); return; }
       if (!this.el) this.build();
       const was = this.el.hidden; this.el.hidden = false; html.classList.toggle('fd-on', !document.body.classList.contains('saver-on'));
       this.place(); this.paint();

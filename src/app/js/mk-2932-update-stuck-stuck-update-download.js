@@ -20,7 +20,7 @@
       toast('The download opens in your browser. Tap it when it is done and install over this one. Your settings stay.', 'info', 9000);
     };
     document.getElementById('updGo').onclick = () => { el.remove(); settle(); this.stuckShown = ''; try { Updates.run('app'); } catch (e) { /* Settings › Updates */ } };
-    if (IS_TV) setTimeout(() => { const b = document.getElementById('updWeb'); if (b && b.isConnected) try { Nav.focus(b, true); } catch (e) { /* no remote */ } }, 60);
+    if (IS_TV) { const w = document.getElementById('updWeb'); if (w) w.remove(); const sm = el.querySelector('small'); if (sm) sm.textContent = 'Open Downloader on your TV and enter 6400996 (or tv.mkcinema.app), then install over this one.'; setTimeout(() => { const b = document.getElementById('updGo'); if (b && b.isConnected) try { Nav.focus(b, true); } catch (e) { /* no remote */ } }, 60); }
     try { if (typeof MKLog !== 'undefined') MKLog.add('update', `download stuck: ${waiting ? 'waiting for a connection' : '0 bytes'}`); } catch (e) { /* no log */ }
   };
   const show = P.show.bind(P);

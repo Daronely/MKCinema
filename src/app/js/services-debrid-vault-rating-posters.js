@@ -9,10 +9,16 @@
 const Keys = { get: () => Store.get('keys', {}), set(k, v) { const all = this.get(); if (v) all[k] = v; else delete all[k]; Store.set('keys', all); } };
 /* a fetch that gives up after a while, and the service's own error message instead of a bare status */
 const netFetch = async (url, opts = {}, ms = 15000) => {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  try { return await fetch(url, { ...opts, signal: c.signal }); }
-  catch (e) { if (e && e.name === 'AbortError') throw new Error('Timed out'); throw e; }
-  finally { clearTimeout(t); }
+  /* h321:netFetch the time limit runs on until the body is read (a body that stalls after the headers used to wait forever);
+     a caller's own signal is honoured too. mkc:fetchWrapOff=1 = the old way */
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms), keep = !MkHz.off('fetchWrap');
+  if (keep && opts.signal) { if (opts.signal.aborted) c.abort(); else opts.signal.addEventListener('abort', () => c.abort(), { once: true }); }
+  try {
+    const r = await fetch(url, { ...opts, signal: c.signal });
+    if (keep) ['json', 'text', 'arrayBuffer', 'blob'].forEach((k) => { const f = r[k]; if (typeof f === 'function') r[k] = function () { return f.call(r).then((v) => { clearTimeout(t); return v; }, (e) => { clearTimeout(t); throw e && e.name === 'AbortError' ? new Error('Timed out') : e; }); }; });
+    return r;
+  } catch (e) { clearTimeout(t); if (e && e.name === 'AbortError') throw new Error('Timed out'); throw e; }
+  finally { if (!keep) clearTimeout(t); }
 };
 const svcError = async (name, r) => {
   let j = null; try { j = JSON.parse(await r.text()); } catch (e) { j = null; }
@@ -79,7 +85,7 @@ const Vault = {
       if (e && e.name === 'AbortError') throw new Error('Timed out');
       if (!(e instanceof TypeError)) throw e;
       r = await this.relay(url, { method, headers, body });
-      if (!r) throw new Error(this.relayHelp());
+      if (!r) throw new Error(!MkHz.off('relayTime') && this.relays().some((x) => { const st = this.relayState.get(x.base); return st && !st.ok && !st.final; }) ? 'MKCinema’s debrid relay is not answering right now. Try again in a minute.' : this.relayHelp()); /* h321:relayMsg */
     }
     let text; try { text = await r.text(); } catch (e) { throw e && e.name === 'AbortError' ? new Error('Timed out') : e; } finally { clearTimeout(timer); }
     let j; try { j = JSON.parse(text); } catch (e) { j = { raw: text }; }
@@ -112,7 +118,7 @@ const Vault = {
     const p = (async () => {
       let n = { ok: false, v: 0, key: false, final: false, at: Date.now() };
       try {
-        const r = await fetch(`${base}?ping=1`, { cache: 'no-store' });
+        const r = await (MkHz.off('relayTime') ? fetch(`${base}?ping=1`, { cache: 'no-store' }) : fetchT(`${base}?ping=1`, { cache: 'no-store' }, 6000)); /* h321:relayPing a stalled ping ends after 6 s, so it never holds later plays */
         const j = r.headers.get('x-mkc-relay') && /json/i.test(r.headers.get('content-type') || '') ? await r.json().catch(() => null) : null;
         if (j && j.ok) n = { ...n, ok: true, v: Number(j.v) || 1, key: !!j.key };
         else if (r.status !== 429 && r.status < 500) n.final = true; // it answered, but it is not a relay (an app page, 404 or 405)
@@ -145,7 +151,7 @@ const Vault = {
         if (st.v >= 2) { const q = this.splitQuery(url); target = q.url; if (q.secret) h = { ...h, 'x-debrid-query': q.secret }; }
       }
       try {
-        const res = await fetch(`${rb}?url=${encodeURIComponent(target)}`, { method, headers: h, body });
+        const res = await (MkHz.off('relayTime') ? fetch(`${rb}?url=${encodeURIComponent(target)}`, { method, headers: h, body }) : fetchT(`${rb}?url=${encodeURIComponent(target)}`, { method, headers: h, body }, 15000)); /* h321:relayCall */
         if (res.headers.get('x-mkc-relay')) return res;
       } catch (e) { /* this relay is not there */ }
       this.markDown(r.base);
@@ -741,7 +747,8 @@ const PWA = {
     addEventListener('appinstalled', () => { this.prompt = null; toast('MKCinema is installed', 'ok'); });
     let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !framed) {
-      navigator.serviceWorker.register('sw.js').catch(() => { /* sw.js not deployed */ });
+      const reg1 = () => navigator.serviceWorker.register('sw.js').catch(() => { /* sw.js not deployed */ });
+      /*mk-321-fb*/ if (!navigator.serviceWorker.controller && window.MkRow1 && !MkRow1.ok('swLate')) MkRow1.then(reg1); else reg1();
       // the worker serves the stored app and says when it has stored a newer one
       navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'mkc:update' && typeof Updater !== 'undefined') Updater.check(true); });
     }

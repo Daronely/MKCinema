@@ -1,0 +1,9 @@
+
+/* 3.21.2 look fixes. Rollback: localStorage mkc:lfOff=1 (html.mk-lfoff) */
+/* phones: the page fades out under the status bar and the top section bar instead of showing through it */
+html.mk-pill:not(.mk-lfoff) body .dock-wrap:before{height:100%!important;background:linear-gradient(var(--void,var(--k000000,#000)) 0,var(--void,var(--k000000,#000)) calc(env(safe-area-inset-top,0px) + 6px),rgba(var(--k000000-c,0,0,0),0) 100%)!important}
+/* a row's See all / Choose buttons sit level with the row name, not below it */
+html:not(.tv):not(.mk-lfoff) #homeRows .row-head{align-items:center}
+/* the film name in the player: its glow and shadow are not cut into a box when the whole name fits */
+html:not(.mk-lfoff) #player #pTitle.mk-lf-free{overflow:visible!important}
+html:not(.mk-hud4off):not(.mk-lfoff) #player #pTitle.mk-hf-wrap.mk-lf-free{display:block}

@@ -1,0 +1,7 @@
+
+/* 3.20.2 words polish (rollback: localStorage mkc:wordsFixOff=1). 1) Telegram sign-in buttons wrap inside the screen in long languages. */
+html.mk-w3202 .tg-acts{max-width:100%}
+html.mk-w3202 .tg-acts .btn{max-width:100%;min-width:0;white-space:normal;height:auto;min-height:44px;padding-block:9px;line-height:1.25;text-align:center}
+html.mk-w3202 .tg-acts .btn>svg{flex:none}
+/* 2) Phone menu Sign in / Create account: side padding, and two lines fit when a language needs them. */
+html.mk-w3202 #ezbMenu .mkp-acct button{height:auto!important;min-height:44px;padding:6px 12px!important;line-height:1.2;white-space:normal;text-align:center}

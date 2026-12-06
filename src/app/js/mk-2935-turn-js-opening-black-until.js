@@ -5,11 +5,12 @@
 const tv=()=>typeof IS_TV!=='undefined'&&IS_TV||R.classList.contains('tv');
 const touch=()=>!tv()&&!/iPhone|iPod/.test(navigator.userAgent)&&matchMedia('(pointer:coarse)').matches;
 const land=()=>innerWidth>innerHeight,fsEl=()=>d.fullscreenElement||d.webkitFullscreenElement||null;
+const landQ=()=>{if(window.__mkPF&&__mkPF.press){const o=outerWidth,h=outerHeight;if(o>0&&h>0)return o>h}return land()}; // mk-321-play-fast
 const frames=(f)=>requestAnimationFrame(()=>requestAnimationFrame(f));
 const P=()=>d.getElementById('player');
 /* opening: black until the film is sideways */
 let openJob=0;
-function opening(){const p=P();if(!p||p.hidden||!touch()||land()||!p.requestFullscreen)return;
+function opening(){const p=P();if(!p||p.hidden||!touch()||landQ()||!p.requestFullscreen)return;
  const job=++openJob,t0=Date.now();let done=false,settling=false;R.classList.remove('mk-turn-in');R.classList.add('mk-turn');
  const off=()=>{removeEventListener('resize',chk);d.removeEventListener('fullscreenchange',chk);d.removeEventListener('fullscreenerror',show);clearInterval(iv)};
  const show=()=>{if(done||job!==openJob)return;done=true;off();R.classList.add('mk-turn-in');R.classList.remove('mk-turn');setTimeout(()=>{if(job===openJob)R.classList.remove('mk-turn-in')},320)};
@@ -18,9 +19,9 @@ function opening(){const p=P();if(!p||p.hidden||!touch()||land()||!p.requestFull
   const age=Date.now()-t0;
   if(age>450&&!fsEl())return show(); // full screen refused (no tap yet): show the film upright
   if(age>1400)return show()}; // the phone did not turn (rotation lock or no lock support): never stay black
- const iv=setInterval(chk,120);addEventListener('resize',chk);d.addEventListener('fullscreenchange',chk);d.addEventListener('fullscreenerror',show);chk()}
+ const iv=setInterval(chk,120);addEventListener('resize',chk);d.addEventListener('fullscreenchange',chk);d.addEventListener('fullscreenerror',show);if(window.__mkPF&&__mkPF.press)requestAnimationFrame(chk);else chk()}
 function hook(){const p=P();if(!p||p._mkTurn)return;p._mkTurn=1;
- new MutationObserver(()=>{if(!p.hidden){if(p._mkWas!==1)p._mkLand0=land();p._mkWas=1;opening()}else{p._mkWas=0;openJob++;R.classList.remove('mk-turn','mk-turn-in')}}).observe(p,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(!p.hidden){if(p._mkWas!==1)p._mkLand0=landQ();p._mkWas=1;opening()}else{p._mkWas=0;openJob++;R.classList.remove('mk-turn','mk-turn-in')}}).observe(p,{attributes:true,attributeFilter:['hidden']});
  if(!p.hidden)opening();
  /* closing: black, leave full screen, turn upright, fade back to the page */
  if(typeof closePlayer!=='function'||closePlayer._mkTurn)return;const orig=closePlayer;

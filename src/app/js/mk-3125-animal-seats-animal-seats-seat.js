@@ -96,5 +96,6 @@
   fix();
   // keep the two pictures that show when the connection is down ready for that moment
   const warm = () => { ['offline', 'wrong'].forEach((n) => { try { fetch(`es/${n}.webp`).catch(() => {}); } catch (e) { /* old engine */ } }); };
-  if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 20000 }); else setTimeout(warm, 8000);
+  const wl1 = () => { if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 20000 }); else setTimeout(warm, 8000); };
+  /*mk-321-fb*/ if (window.MkRow1 && !MkRow1.ok('esWarmLate')) MkRow1.then(wl1); else wl1();
 })();

@@ -3,7 +3,7 @@
 // the site or the repo. This function forwards one chat round to Groq's chat completions endpoint, with tight limits:
 //   - only from MKCinema's own sites, and only with the project's publishable key
 //   - only the models in STEPS, only plain chat rounds with tools (no streaming), answer length capped
-//   - per visitor (salted hash of the IP, never the IP itself): PER_MIN rounds a minute and PER_DAY rounds a day
+//   - per visitor (salted hash of the IP, never the IP itself; IPv6 per /64): PER_MIN rounds a minute and PER_DAY rounds a day
 //   - everyone together: ALL_DAY rounds a day, kept below the Groq plan's daily request limit
 // Nothing about the chat is stored or logged: this file has no console calls on purpose. Only counters are kept
 // (table public.miko_ai_usage, rows older than two days are dropped).
@@ -11,7 +11,7 @@
 // free Neurons a day. When one says "limit reached" (429), that step rests until its retry-after and the next one answers.
 // Secrets it reads: GROQ_API_KEY. Optional: CF_AI_ACCOUNT + CF_AI_TOKEN (Workers AI), MIKO_AI_PER_DAY, MIKO_AI_ALL_DAY,
 // MIKO_AI_OFF=1 (switch it off).
-const VERSION = 3;
+const VERSION = 4; // 4: IPv6 visitors counted per /64 (one home or phone network), not per address
 const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 type Step = { id: string; model: string; url: () => string; key: () => string; extra: Record<string, unknown> };
 const STEPS: Step[] = [
@@ -62,9 +62,19 @@ async function daily(id: string): Promise<[number, number]> {
   }
 }
 const clientIp = (req: Request) => (req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || 'unknown').trim();
+// IPv6: one network gets a whole /64 and can rotate through it, so the first four groups are the visitor (IPv4 unchanged)
+export function bucket(ip: string): string {
+  ip = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  if (!ip.includes(':')) return ip;
+  const v4 = /^(?:0{0,4}:){0,5}(?:0{0,4}:)?ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip); if (v4) return v4[1]; // IPv4-mapped
+  const [head, tail] = ip.split('::');
+  const a = head ? head.split(':') : [], b = tail !== undefined && tail ? tail.split(':') : [];
+  const groups = tail !== undefined ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
+  return groups.slice(0, 4).map((g) => (g || '0').replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
 async function visitor(req: Request): Promise<string> {
   const salt = `${serviceKey()}|miko-ai|${today()}`; // changes every day, so a hash can't be followed across days
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}|${clientIp(req)}`));
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}|${bucket(clientIp(req))}`));
   return Array.from(new Uint8Array(h).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 

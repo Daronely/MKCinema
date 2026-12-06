@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var D = document;
-  var off = function () { try { return localStorage.getItem('mkc:ypOff') === '1'; } catch (e) { return false; } };
+  var offV = null, off = function () { if (offV === null) { try { offV = localStorage.getItem('mkc:ypOff') === '1'; } catch (e) { offV = false; } } return offV; }; /* h321:ypOffOnce read once, not twice a second */
   var ok = function (f, d) { try { return f(); } catch (e) { return d; } };
   var kid = function () { return ok(function () { return typeof Seats !== 'undefined' && Seats.kids(); }, false); };
   var $1 = function (s, r) { return (r || D).querySelector(s); };
@@ -90,7 +90,8 @@
     var wc = W.close; W.close = function () { var lead = YP.lead; YP.lead = null; var r = wc.apply(this, arguments); if (YP.host()) setTimeout(function () { YP.tell('close'); }, 50); return r; };
     // a party started or joined while a video is on
     var jn = Party.join; Party.join = function () { var pr = jn.apply(this, arguments); Promise.resolve(pr).then(function () { if (YP.open()) setTimeout(function () { YP.last = null; YP.tell('media'); }, 900); }); return pr; };
-    setInterval(function () { if (YP.on()) { YP.watch(); if (YP.lead && !Party.isHost() && YP.open() && Date.now() - (YP.lead.chk || 0) > 4000) { YP.lead.chk = Date.now(); YP.sync(40); } } }, 500);
+    var ypT = function () { if (YP.on()) { YP.watch(); if (YP.lead && !Party.isHost() && YP.open() && Date.now() - (YP.lead.chk || 0) > 4000) { YP.lead.chk = Date.now(); YP.sync(40); } } };
+    if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(ypT, 500); else MkHz.poll(ypT, 500, function () { return YP.on(); }); /* h321:ypTick only during a party */
     // a Watch party button in the YouTube player's bar (opens the party panel)
     var bar = function () {
       var full = $1('#trailer #trFull'); if (!full || $1('#ypParty') || !W.i) return;
@@ -123,10 +124,11 @@
     var wc2 = W.close; W.close = function () { YP.dock(false); return wc2.apply(this, arguments); };
     YP.badge = function () { var n = $1('#ypParty .yp-n'); if (n) n.textContent = Party.code ? String(Party.peers.size + 1) : ''; };
     var rd = W.dress; if (typeof rd === 'function') W.dress = function () { var r = rd.apply(this, arguments); ok(bar); return r; };
-    setInterval(function () { if (!off()) { ok(bar); ok(YP.badge); } }, 1500);
+    var ypB = function () { if (!off()) { ok(bar); ok(YP.badge); } };
+    if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(ypB, 1500); else { MkHz.ev(ypB); MkHz.poll(ypB, 1500, function () { return !off() && !!W.i && !!Party.code; }); } /* h321:ypBar */
     window.MkYouTubeParty = YP;
     return true;
   };
   var tries = 0, again = function () { if (start() || ++tries > 60) return; setTimeout(again, 500); };
-  again(); D.addEventListener('mkc:lazy', function () { start(); });
+  again(); window.addEventListener('mkc:lazy', function () { start(); }); addEventListener('mkc:lazy', function () { start(); }); /* h321:ypLazy the loader fires it on window */
 })();

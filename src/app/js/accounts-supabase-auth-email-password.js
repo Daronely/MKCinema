@@ -324,11 +324,23 @@ const Account = {
   },
   async loadLib() {
     if (window.supabase && window.supabase.createClient) return;
-    await new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = SUPABASE_OLD_ENGINE ? SUPABASE_LIB_OLD : SUPABASE_LIB; s.async = true; s.integrity = SUPABASE_OLD_ENGINE ? SUPABASE_SRI_OLD : SUPABASE_SRI; s.crossOrigin = 'anonymous';
-      s.onload = res; s.onerror = () => rej(new Error('Could not load the Supabase library (check your connection)'));
+    /* h321:sbLib a CDN that stalls gives up after 15 s and the app's own copy of the same library (vendor/, same checks)
+       loads instead, so sign-in and sync never spin forever (mkc:sbLibOff=1 = the old way) */
+    const add = (src, sri, ms) => new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = src; s.async = true; s.integrity = sri; s.crossOrigin = 'anonymous';
+      const t = ms ? setTimeout(() => { s.onload = s.onerror = null; s.remove(); rej(new Error('Timed out')); }, ms) : 0;
+      s.onload = () => { clearTimeout(t); res(); };
+      s.onerror = () => { clearTimeout(t); if (ms) s.remove(); rej(new Error('Could not load the Supabase library (check your connection)')); };
       document.head.appendChild(s);
     });
+    const main = SUPABASE_OLD_ENGINE ? [SUPABASE_LIB_OLD, SUPABASE_SRI_OLD] : [SUPABASE_LIB, SUPABASE_SRI];
+    if (MkHz.off('sbLib')) return add(main[0], main[1], 0);
+    if (!this.libP) this.libP = (async () => {
+      try { await add(main[0], main[1], 15000); }
+      catch (e) { if (window.supabase && window.supabase.createClient) return; if (main[0] === SUPABASE_LIB_OLD) throw e; await add(SUPABASE_LIB_OLD, SUPABASE_SRI_OLD, 20000); }
+      if (!(window.supabase && window.supabase.createClient)) throw new Error('Could not load the Supabase library (check your connection)');
+    })().finally(() => { this.libP = null; });
+    return this.libP;
   },
   /* Ask the project whether new sign-ups are allowed, so the button only shows when it works */
   async loadProviders(c) {
@@ -938,7 +950,7 @@ const Account = {
 };
 /* Any change to synced data is noted per section and schedules an upload */
 {
-  const set = Store.set.bind(Store); Store.set = (k, v) => { const lk = Store.key(k).slice(4), prev = Account.peek(lk); set(k, v); Account.touched(lk, prev); };
+  const set = Store.set.bind(Store); Store.set = (k, v) => { const lk = Store.key(k).slice(4), prev = Account.peek(lk); const r = set(k, v); Account.touched(lk, prev); return r; }; /* h321:setRet */
   const rset = Store.raw.set.bind(Store.raw); Store.raw.set = (k, v) => { const prev = Account.peek(k); rset(k, v); Account.touched(k, prev); };
   const save = saveCfg; saveCfg = () => { save(); Account.schedule(); };
   Account.markCfg();

@@ -1,0 +1,8 @@
+
+/* 3.21.2 core polish 1: Settings > Support goes to one column when the settings body is too narrow for the QR code
+   and the text side by side (TV, tablets); flex-wrap does this without container queries, which old TVs lack. */
+html.mk-cfx #setBody .sup{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin-top:-22px}
+html.mk-cfx #setBody .sup>*{margin-top:22px}
+html.mk-cfx #setBody .sup-qr{flex:0 0 200px;margin-right:22px;box-sizing:border-box}
+html.mk-cfx #setBody .sup-t{flex:1 1 300px;min-width:0}
+@media (max-width:640px){html.mk-cfx #setBody .sup-qr{flex-basis:180px}}

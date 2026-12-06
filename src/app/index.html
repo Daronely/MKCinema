@@ -37,7 +37,8 @@
 <!-- mk-fast-head -->
 <link rel="preconnect" href="https://images.metahub.space">
 <link rel="preconnect" href="https://live.metahub.space">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&display=swap" media="print" data-print-swap>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,WONK@0,9..144,400..700,0..1;1,9..144,400..700,0..1&display=swap" media="print" data-print-swap data-mk-fl="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&display=swap">
+<script id="mk-321-row1">@@src:js/mk-321-row1-fast-boot-slow.js@@</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" media="print" data-print-swap>
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
 <!-- the intro animation library (GSAP) is loaded by runIntro(), only when the intro plays -->
@@ -729,7 +730,7 @@ body.mk-player-on #app,body.mk-player-on #app *{animation-play-state:paused!impo
 <script id="mkc-256rm">@@src:js/mkc-256rm-phone-remote-details.js@@</script>
 <style id="mkc-255tdcss">@@src:css/mkc-255tdcss-welcome-tour-depth.css@@</style>
 <script id="mkc-255td">@@src:js/mkc-255td-welcome-tour-depth.js@@</script>
-<script src="engine/mkv-engine.js" defer></script>
+<script src="engine/mkv-engine.js?v=3210" defer></script>
 <script src="captions/auto-captions.js" defer></script>
 <!-- mk-steady-open:start -->
 <style>
@@ -945,10 +946,7 @@ body.mk-player-on #app,body.mk-player-on #app *{animation-play-state:paused!impo
 <!-- mk-ds:end -->
 <script id="mk-p2pwait">@@src:js/mk-p2pwait-torrent-wait-github.js@@</script>
 <script id="mk-noxp">@@src:js/mk-noxp-player-never-sends.js@@</script>
-<style id="mk-smooth-scroll">
-@media (hover:hover){html.mk-scrolling:not(.tv) .card,html.mk-scrolling:not(.tv) .card *{pointer-events:none!important}}
-html:not(.tv):not([data-look="anime"]) .card-inner{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-</style>
+<style id="mk-smooth-scroll">@@src:css/mk-smooth-scroll-fast-screens-class.css@@</style>
 <script id="mk-smooth-scroll-js">@@src:js/mk-smooth-scroll-js-const-de-documentdocumentelement.js@@</script>
 <style id="mk-phone-more">@@src:css/mk-phone-more-media-max-width.css@@</style>
 <script id="mk-phone-more-js">@@src:js/mk-phone-more-js-phones-sections-pill.js@@</script>
@@ -1340,5 +1338,17 @@ html.mk-fresh #view-home section.row:not([data-rk="watchlist"]):not(#cwRow) .car
 <script id="mk-3201-anime">@@src:js/mk-3201-anime-anime-polish-silent.js@@</script>
 <style id="mk-3202-smp-css">@@src:css/mk-3202-smp-css-start-mix-polish.css@@</style>
 <script id="mk-3202-smp">@@src:js/mk-3202-smp-start-mix-polish.js@@</script>
+<style id="mk-3212-look-css">@@src:css/mk-3212-look-css-look-fixes-rollback.css@@</style>
+<script id="mk-3212-look">@@src:js/mk-3212-look-storage-off.js@@</script>
+<style id="mk-3202-words">@@src:css/mk-3202-words-words-polish-rollback.css@@</style>
+<script id="mk-3202-words-js">
+/* 3.20.2 words polish: switch the CSS above on unless the rollback flag is set */
+(function () { try { if (localStorage.getItem('mkc:wordsFixOff') === '1') return; } catch (e) {} document.documentElement.classList.add('mk-w3202'); })();
+</script>
+<style id="mk-3212-core-css">@@src:css/mk-3212-core-css-core-polish-settings.css@@</style>
+<script id="mk-3212-core">@@src:js/mk-3212-core-storage-off-run.js@@</script>
+<script id="mk-321-harden">@@src:js/mk-321-harden-harden-reliability-silent.js@@</script>
+<script id="mk-321-fast-screens">@@src:js/mk-321-fast-screens-fast-screens-silent.js@@</script>
+<script id="mk-321-play-fast">@@src:js/mk-321-play-fast-play-fast-mk.js@@</script>
 </body>
 </html>

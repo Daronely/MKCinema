@@ -244,13 +244,14 @@
             const wk = 'webkitAudioDecodedByteCount' in video;
             if (!wk) return fin('ok');
             clearInterval(poll); testing = true; video.muted = true;
+            const q = !!(window.__mkPF && __mkPF.quarter); if (q) video.playbackRate = 0.25; // mk-321-play-fast
             video.play().catch(() => {});
             let n = 0;
             poll = setInterval(() => {
               n++;
               if (P.stream !== s || !live()) return fin('gone');
               if (video.webkitAudioDecodedByteCount > 0) return fin('ok');
-              if (video.currentTime > (P.mkWant || 0) + 1.2 && video.webkitVideoDecodedByteCount > 0) return fin('bad', 'sound this device cannot play');
+              if ((q ? n >= 12 : video.currentTime > (P.mkWant || 0) + 1.2) && video.webkitVideoDecodedByteCount > 0) return fin('bad', 'sound this device cannot play');
               if (n >= 30) fin('ok', 'could not tell');
             }, 100);
           };
@@ -267,6 +268,7 @@
       open() {
         end();
         try { Failover.arm(s); } catch (e) { /* no timer */ }
+        if (window.__mkPF && __mkPF.quarter && video.playbackRate === 0.25) video.playbackRate = CFG.speed || 1; // mk-321-play-fast
         // back to where the film was asked to start, then the sound
         const want = P.mkWant || 0;
         const go = () => { video.muted = wasMuted; if (video.paused) video.play().catch(() => { try { wakeHud(true); } catch (e) { /* none */ } }); try { if (!video.paused) Loader.hide(); } catch (e) { /* none */ } };
@@ -276,7 +278,7 @@
           try { video.currentTime = want; } catch (e) { fin(); }
         } else go();
       },
-      drop() { end(); video.muted = wasMuted; },
+      drop() { end(); video.muted = wasMuted; if (window.__mkPF && __mkPF.quarter && video.playbackRate === 0.25) video.playbackRate = CFG.speed || 1; },
     };
   };
   // test hook: the same ranking and checks, no UI

@@ -55,11 +55,57 @@ const icons = () => {
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 /* fetch with a time limit that also covers reading the body. Old TV WebViews without AbortSignal.timeout
    get the same behaviour from a controller and a timer. */
+/* 3.21 harden (h321:core): rollback flags, read once per page load. localStorage mkc:<name>Off=1 turns one change off,
+   mkc:hardenOff=1 every 3.21 hardening change. Feature timers: MkHz.poll(fn, ms, need) runs fn every ms only while need()
+   is true (asked again after every run and on every MkHz.wake()); MkHz.ev(fn) runs on every wake (a screen change, a setting,
+   a party joined or left, the page shown again); MkHz.home(fn) runs when Home is drawn or shown. mkc:featIdleOff=1 = the
+   old always-running timers. */
+const MkHz = (() => {
+  const c = {}; let all = false; try { all = localStorage.getItem('mkc:hardenOff') === '1'; } catch (e) { /* storage blocked */ }
+  const off = (k) => { if (all) return true; if (!(k in c)) { try { c[k] = localStorage.getItem(`mkc:${k}Off`) === '1'; } catch (e) { c[k] = false; } } return c[k]; };
+  const ask = (f) => { try { return !!f(); } catch (e) { return false; } };
+  const run = (f) => { try { f(); } catch (e) { /* the next event tries again */ } };
+  const P = [], EV = [], HM = [];
+  const sync = (p) => {
+    const want = ask(p.need);
+    if (want && !p.t) p.t = setInterval(() => { run(p.fn); if (!ask(p.need)) { clearInterval(p.t); p.t = 0; } }, p.ms);
+    else if (!want && p.t) { clearInterval(p.t); p.t = 0; }
+  };
+  const onHome = () => { try { return typeof S !== 'undefined' && S.view === 'home'; } catch (e) { return false; } };
+  let busy = false, again = false, hT = [];
+  const H = {
+    off,
+    poll(fn, ms, need) { if (off('featIdle')) return setInterval(fn, ms); const p = { fn, ms, need, t: 0 }; P.push(p); sync(p); return p; },
+    ev(fn) { EV.push(fn); },
+    home(fn) { HM.push(fn); setTimeout(() => { if (onHome()) run(fn); }, 0); },
+    homeNow() { if (onHome()) HM.forEach(run); },
+    // Home was drawn: its checks now and twice more while late rows come in
+    homeDrawn() { hT.forEach(clearTimeout); hT = [setTimeout(H.homeNow, 250), setTimeout(H.homeNow, 1200), setTimeout(H.homeNow, 4000)]; },
+    wake() {
+      if (busy) { again = true; return; }
+      busy = true;
+      try { let n = 0; do { again = false; P.forEach(sync); EV.forEach(run); H.homeNow(); } while (again && ++n < 3); } finally { busy = false; }
+    },
+    running() { return P.filter((p) => p.t).length; },
+  };
+  return H;
+})();
+window.MkHz = MkHz;
 const fetchT = (url, opts = {}, ms = 8000) => {
   let sig; try { sig = AbortSignal.timeout(ms); } catch (e) { const c = new AbortController(); setTimeout(() => c.abort(), ms); sig = c.signal; }
-  if (opts.signal) sig = AbortSignal.any ? AbortSignal.any([opts.signal, sig]) : opts.signal;
+  if (opts.signal) {
+    if (AbortSignal.any) sig = AbortSignal.any([opts.signal, sig]);
+    else if (MkHz.off('fetchWrap')) sig = opts.signal;
+    else { /* WebViews before Chrome 116 (no AbortSignal.any) keep the time limit when the caller passes its own signal */
+      const c2 = new AbortController(), a = () => c2.abort(), own = sig;
+      if (opts.signal.aborted || own.aborted) a(); else { opts.signal.addEventListener('abort', a, { once: true }); own.addEventListener('abort', a, { once: true }); }
+      sig = c2.signal;
+    }
+  }
   return fetch(url, { ...opts, signal: sig });
 };
+/* 3.21: subtitle downloads give up after 12 s instead of leaving the pick pending (mkc:subTimeOff=1) */
+const subGet = (u) => (MkHz.off('subTime') ? fetch(u) : fetchT(u, {}, 12000));
 const b64json = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
 
 /* ---------------- Storage ---------------- */
@@ -80,11 +126,26 @@ const Store = {
   /* when the browser's storage is full, the caches that refill on their own make room so the user's own data still saves */
   write(full, v) {
     const json = JSON.stringify(v);
-    try { localStorage.setItem(full, json); return true; } catch (e) { /* full or blocked */ }
+    let err = null;
+    try { localStorage.setItem(full, json); return true; } catch (e) { err = e; /* full or blocked */ }
     try {
       ['mfc', 'artCache', 'stillCache', 'kidsAgeCache', 'mdbCache'].forEach((c) => localStorage.removeItem('mkc:' + c));
       localStorage.setItem(full, json); return true;
-    } catch (e) { return false; /* storage blocked: keep running in memory */ }
+    } catch (e) { err = e; }
+    /* h321:storeFull still full: every cache-like key of this app (any seat) makes room; if the person's own data still
+       cannot be kept, they are told once per session (mkc:storeFullOff=1 = the old silent way) */
+    const quota = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+    if (!quota || typeof MkHz === 'undefined' || MkHz.off('storeFull')) return false; /* storage blocked: keep running in memory */
+    try {
+      const drop = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k !== full && /^mkc[:.](?:seat:[^:]+:)?(?:\w*(?:Cache|cache|Snap|snap)\w*|mfc|recs|diag|lastLog|engHosts)$/.test(k)) drop.push(k); }
+      if (drop.length) { drop.forEach((k) => localStorage.removeItem(k)); localStorage.setItem(full, json); return true; }
+    } catch (e) { /* nothing more to free */ }
+    try {
+      if (!Store.fullSaid) { Store.fullSaid = true; setTimeout(() => { try { toast('This device’s storage is full, so your latest changes are kept only until MKCinema closes. Freeing some space keeps them.', 'err', 9000, 'store-full'); } catch (e) { /* early boot */ } }, 0); }
+      Health.add('err:storage_full', 1);
+    } catch (e) { /* early boot */ }
+    return false;
   },
   get(k, d) { return this.read(this.key(k), d); },
   set(k, v) { return this.write(this.key(k), v); },
@@ -481,9 +542,9 @@ const CatSnap = {
   C: 'mkc-catsnap-v1', served: new Set(), MAX: 60, TTL: 3 * 86400e3,
   key(cat) { return `https://mkc.local/snap/${encodeURIComponent(cat.addon.baseUrl)}/${encodeURIComponent(cat.type)}/${encodeURIComponent(cat.id)}`; },
   slim(m) { const o = {}; for (const k of ['id', 'type', 'name', 'poster', 'background', 'logo', 'releaseInfo', 'year', 'genres', 'imdbRating', 'description', 'posterShape', 'runtime']) if (m[k] != null) o[k] = m[k]; if (typeof o.description === 'string') o.description = o.description.slice(0, 400); return o; },
-  async get(cat) {
+  async get(cat, old) { /* h321:snapOld old = the addon failed: a copy up to 30 days old beats an empty Home */
     if (!window.caches) return null;
-    try { const c = await caches.open(this.C), r = await c.match(this.key(cat)); if (!r) return null; const j = await r.json(); return Array.isArray(j.metas) && Date.now() - (j.at || 0) < this.TTL ? j.metas : null; } catch (e) { return null; }
+    try { const c = await caches.open(this.C), r = await c.match(this.key(cat)); if (!r) return null; const j = await r.json(); return Array.isArray(j.metas) && Date.now() - (j.at || 0) < (old ? 30 * 86400e3 : this.TTL) ? j.metas : null; } catch (e) { return null; }
   },
   put(cat, metas) {
     if (!window.caches) return;
@@ -595,7 +656,7 @@ class StremioEngine {
   async fetchJson(url, timeout, tries = 2) {
     try { return await this.fetchJson0(url, timeout, tries); } catch (e) {
       const alt = StremioEngine.mirror(url);
-      if (!alt || !(e instanceof TypeError || (e && e.message === 'Timed out'))) throw e;
+      if (!alt || !(e instanceof TypeError || (e && (e.message === 'Timed out' || e.paused)))) throw e; /* h321:breakerMirror */
       try { return await this.fetchJson0(alt, timeout, 1); } catch (e2) { throw e; }
     }
   }
@@ -603,7 +664,19 @@ class StremioEngine {
     for (let i = 0; ; i++) {
       const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), timeout);
       try {
-        const res = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+        /* h321:breaker an addon host that failed 3 times (a time-out counts 2) rests 30 s (or its Retry-After, max 60 s); then one
+           request tries for everyone; any answer closes the breaker. Search again and the connection coming back clear it. */
+        const B = StremioEngine.brk || (StremioEngine.brk = new Map()), host = (/^https?:\/\/([^/?#]+)/.exec(url) || [])[1] || '', bOn = !!host && !MkHz.off('breaker');
+        const bs = bOn ? B.get(host) : null;
+        if (bs && bs.n >= 3) {
+          if (bs.until > Date.now()) { const e = new Error(`${host} is not answering right now`); e.paused = true; throw e; }
+          bs.until = Date.now() + timeout + 1000; // this request tries; the others wait for its answer
+        }
+        const fail = (w, ra) => { if (!bOn) return; const s = B.get(host) || { n: 0, until: 0 }; s.n += w; if (s.n >= 3 || ra) s.until = Date.now() + (ra ? Math.min(60, ra) * 1000 : 30000); B.set(host, s); if (B.size > 200) B.delete(B.keys().next().value); };
+        let res;
+        try { res = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } }); }
+        catch (e) { fail(e && e.name === 'AbortError' ? 2 : 1, 0); throw e; }
+        if (bOn) { if (res.status >= 500 || res.status === 429) fail(1, res.status === 429 ? Number(res.headers.get('retry-after')) || 0 : 0); else B.delete(host); }
         if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.again = res.status === 502 || res.status === 503 || res.status === 504; throw e; }
         const text = await res.text();
         let v; try { v = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { throw new Error('The addon did not answer with JSON'); }
@@ -611,7 +684,7 @@ class StremioEngine {
         return v;
       } catch (e) {
         if (e && e.name === 'AbortError') throw new Error('Timed out');
-        if (i + 1 < tries && (e instanceof TypeError || e.again)) { await new Promise((r) => setTimeout(r, 700)); continue; }
+        if (i + 1 < tries && !e.paused && (e instanceof TypeError || e.again)) { await new Promise((r) => setTimeout(r, 700)); continue; } /* h321:breakerRetry */
         throw e;
       } finally { clearTimeout(timer); }
     }
@@ -750,7 +823,14 @@ class StremioEngine {
         }
       }
     }
-    const out = tidy(await this.call(cat.addon, 'catalog', cat.type, cat.id, extra));
+    let out;
+    try { out = tidy(await this.call(cat.addon, 'catalog', cat.type, cat.id, extra)); }
+    catch (e) { /* h321:homeRescue the addon is down or slow: its last saved row (up to 30 days) instead of nothing */
+      StremioEngine.catFail = Date.now();
+      const old = plain && !MkHz.off('homeRescue') ? await CatSnap.get(cat, true) : null;
+      if (old && old.length) return old.map((m) => ({ ...m, id: String(m.id), type: m.type || cat.type, _addon: cat.addon.manifest.name, _stale: 1 }));
+      throw e;
+    }
     if (plain) CatSnap.put(cat, out);
     return out;
   }

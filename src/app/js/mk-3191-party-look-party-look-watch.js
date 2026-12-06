@@ -81,6 +81,7 @@
     return r;
   };
   // the live stream player (3.19 streamers) sits above everything: the party cameras follow it there
-  setInterval(function () { var st = $1('#stLayer'); D.body.classList.toggle('mk-st-on', !!(st && !st.hidden && Party.code)); }, 700);
+  var pzOn = function () { var st = $1('#stLayer'), want = !!(st && !st.hidden && Party.code), cl = D.body.classList; if (cl.contains('mk-st-on') !== want) cl.toggle('mk-st-on', want); };
+  if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(pzOn, 700); else { MkHz.ev(pzOn); MkHz.poll(pzOn, 700, function () { return !!Party.code; }); } /* h321:pzTick only during a party */
   try { if (Party.code) Party.render(); } catch (e) { /* drawn on next open */ }
 })();

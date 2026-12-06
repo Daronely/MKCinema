@@ -233,7 +233,7 @@
       const meta = { id: `tg:${it.id}`, type: 'movie', name: it.t, poster: pic, background: pic, description: it.cap, _tg: true };
       const stream = { name: 'Telegram', title: `${it.file}\n${fmtBytes(it.size)}`, url, _local: true, _tg: it.id, _addon: 'Telegram', behaviorHints: { filename: it.file, videoSize: it.size } };
       ok(() => { stream._tel = Telemetry.parse(stream); stream._tel.source = null; });
-      this.cur = it; const p = Pos.get(it.id);
+      this.cur = it; ok(() => MkHz.wake()); /* h321:tgPlayWake */ const p = Pos.get(it.id);
       playStream({ meta, video: null, streams: [stream] }, stream, { startAt: p ? p.t : 0 });
       Usage2('play');
     },
@@ -249,7 +249,7 @@
       const t = ok(() => pNow(), v.currentTime), d = ok(() => pDur(), v.duration);
       if (isFinite(d) && d > 0) Pos.save(this.cur, t, d);
     },
-    init() { setInterval(() => this.tick(), 5000); },
+    init() { if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(() => this.tick(), 5000); else { MkHz.poll(() => this.tick(), 5000, () => !!(this.cur || this.blobU)); MkHz.ev(() => { if (this.cur || this.blobU) this.tick(); }); } /* h321:tgPlay only while a Telegram video is open */ },
   };
 
   /* ================= 5. Sign in ================= */
@@ -343,7 +343,8 @@
       const seen = () => { if (el._seen) return; el._seen = true; ok(() => T.client.invoke(new window.MkGram.Api.messages.ViewSponsoredMessage({ peer: T.peer(p), randomId: a.randomId })).catch(() => {})); };
       if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting && x.intersectionRatio > .9)) { seen(); io.disconnect(); } }, { threshold: [.9, 1] }); io.observe(el); } else seen();
       const go = $('[data-tgad="go"]', el);
-      if (go) go.onclick = () => { ok(() => T.client.invoke(new window.MkGram.Api.messages.ClickSponsoredMessage({ peer: T.peer(p), randomId: a.randomId })).catch(() => {})); if (IS_TV) toast(a.url, 'info', 6000); else window.open(a.url, '_blank', 'noopener'); };
+      if (go) go.onclick = () => { ok(() => T.client.invoke(new window.MkGram.Api.messages.ClickSponsoredMessage({ peer: T.peer(p), randomId: a.randomId })).catch(() => {})); const u0 = String(a.url || ''), tme = /^tg:\/\/resolve\?domain=([\w]{3,64})/i.exec(u0), u = (typeof MkHz !== 'undefined' && MkHz.off('tgLink')) ? u0 : /^https:\/\//i.test(u0) ? u0 : tme ? `https://t.me/${tme[1]}` : ''; /* h321:tgLink */
+        if (!u) toast('Open this in Telegram on your phone.', 'info', 5000); else if (IS_TV) toast(u, 'info', 6000); else window.open(u, '_blank', 'noopener'); };
       const why = $('[data-tgad="why"]', el);
       if (why) why.onclick = () => toast('Telegram shows this in public channels. Telegram Premium members don’t see these.', 'info', 5200);
     },
@@ -448,13 +449,13 @@
     },
     tab() {
       const show = on() && !!APP.id;
-      const t = $('#tabs .tab[data-view="tgv"]'); if (t) t.hidden = !show;
-      const m = $('#mtabs [data-view="tgv"]'); if (m) m.hidden = !show;
+      const t = $('#tabs .tab[data-view="tgv"]'); if (t && t.hidden !== !show) t.hidden = !show; /* h321:tgHidden */
+      const m = $('#mtabs [data-view="tgv"]'); if (m && m.hidden !== !show) m.hidden = !show;
       if (t && t._was !== t.hidden) { t._was = t.hidden; ok(() => window.MKRail && MKRail.build(true)); }
     },
     init() {
       if (!$('#view-tgv')) { const after = $('#view-yth') || $('#view-home'); if (!after) return; after.insertAdjacentHTML('afterend', '<section class="view" id="view-tgv" aria-label="Telegram"><div id="tgBody"></div></section>'); }
-      const lt = $('#tabs .tab[data-view="yth"]') || $('#tabs .tab[data-view="tv"]') || $('#tabs .tab[data-view="home"]');
+      const lt = /*mk-321-fb*/ $('#tabs .tab[data-view="music"]') || $('#tabs .tab[data-view="yth"]') || $('#tabs .tab[data-view="tv"]') || $('#tabs .tab[data-view="home"]');
       if (lt && !$('#tabs .tab[data-view="tgv"]')) {
         lt.insertAdjacentHTML('afterend', '<button class="tab" data-view="tgv" data-nav type="button" title="Telegram"><i data-lucide="send"></i><span class="lbl">Telegram</span></button>');
         $('#tabs .tab[data-view="tgv"]').addEventListener('click', () => go('tgv'));
@@ -503,7 +504,7 @@
       fillRail(sec, list.map((it, n) => TG.card(it, n).replace('class="yh-v tg-v"', 'class="yh-v tg-v tg-rc"')).join(''));
       TG.pics(sec);
     },
-    init() { setInterval(() => { if (typeof S !== 'undefined' && S.view === 'home') this.check(); }, 1500); },
+    init() { const f = () => { if (typeof S !== 'undefined' && S.view === 'home') this.check(); }; if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(f, 1500); else MkHz.home(f); /* h321:tgRow */ },
   };
 
   /* ================= 10. The switch: welcome question and Settings › Home ================= */
@@ -552,6 +553,7 @@
   (function () { var q0 = Sign.qr; Sign.qr = function () { var r = q0.apply(Sign, arguments); Sign.qrP = r; return r; }; })(); /* 3.20.1: the QR loop's promise, so leaving the page can close the connection after it */
   ok(() => Switch.init()); ok(() => Bridge.init()); ok(() => TG.init()); ok(() => Row.init()); ok(() => Play.init());
   // seats can differ: the tab follows the seat, and another seat's Telegram is never shown
-  setInterval(() => ok(() => { TG.tab(); if (T.seatAt && T.seatAt !== seat()) { T.drop(); Row.reset(); } }), 2000);
+  if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(() => ok(() => { TG.tab(); if (T.seatAt && T.seatAt !== seat()) { T.drop(); Row.reset(); } }), 2000);
+  else MkHz.ev(() => ok(() => { TG.tab(); if (T.seatAt && T.seatAt !== seat()) { T.drop(); Row.reset(); } })); /* h321:tgTick on events, not every 2 s */
   window.MkTelegram = { T, Media, Play, Picks, Sign, TG, Row, Ads, Pos, APP };
 })();

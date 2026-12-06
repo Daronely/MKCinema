@@ -21,6 +21,7 @@
   const observe = () => watch.observe(tabsEl, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
   function fit() {
     busy = false;
+    if (window.__mkPF && __mkPF.held(fit)) return; // mk-321-play-fast: once, when the player closes
     watch.disconnect();
     try {
       const on = live();

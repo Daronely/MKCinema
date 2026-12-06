@@ -1,10 +1,12 @@
 // MKCinema Twitch + Kick lists on Supabase Edge Functions (deploy with verify_jwt off). Relay protocol v1.
 // Twitch's and Kick's official APIs need an app token made with a client secret, which can never ship inside the app, so
 // the app asks here for public lists only: top live streams, which followed channels are live, a channel by name, and
-// Twitch sign-in by code (Device Code Grant Flow) so a person can bring their own follows. Video never passes through here:
+// Twitch sign-in by code (Device Code Grant Flow) so a person can bring their own follows. v2 (3.21): the sign-in's device code and
+// refresh token arrive in a POST body (JSON {dc} / {rt}), so they never sit in the address that request logs keep; the address
+// form (?dc= / ?rt=) is still read for apps from before 3.21. Video never passes through here:
 // it plays in each service's own embedded player. Nothing is stored or logged: no names, no IPs, no tokens.
 // Secrets: TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET (dev.twitch.tv app, Confidential), KICK_CLIENT_ID, KICK_CLIENT_SECRET.
-const VERSION = 1;
+const VERSION = 2; // 2: POST body for dc/rt (apps check ?ping=1 and fall back to the address form on v1)
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?mkcinema\.pages\.dev$/, /^https:\/\/([a-z0-9-]+\.)?mkcinema\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const RATE = { limit: 120, windowMs: 60_000 };
 const env = (k: string) => { try { return (Deno.env.get(k) || '').trim(); } catch { return ''; } };
@@ -68,12 +70,19 @@ export async function handle(req: Request): Promise<Response> {
   const okOrigin = ORIGINS.some((r) => r.test(origin));
   const cors: Record<string, string> = {
     'access-control-allow-origin': okOrigin ? origin : 'https://app.mkcinema.app',
-    'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'apikey, accept', 'access-control-max-age': '86400', vary: 'origin',
+    'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'apikey, accept, content-type', 'access-control-max-age': '86400', vary: 'origin',
   };
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  if (req.method !== 'GET') return json(405, { error: 'method not relayed' });
+  if (req.method !== 'GET' && req.method !== 'POST') return json(405, { error: 'method not relayed' });
   const q = new URL(req.url).searchParams;
+  // v2: the Twitch sign-in secrets come in a small JSON body; the address form stays for older apps
+  const secret: Record<string, string> = {};
+  if (req.method === 'POST') {
+    if (!/^(poll|refresh)$/.test(q.get('tw') || '')) return json(405, { error: 'method not relayed' });
+    try { const j = JSON.parse((await req.text()).slice(0, 2048)); for (const k of ['dc', 'rt']) if (j && typeof j[k] === 'string') secret[k] = j[k]; } catch { return json(400, { error: 'bad request' }); }
+  }
+  const sq = (k: string) => (k in secret ? secret[k] : q.get(k)) || '';
   if (q.get('ping')) return json(200, { ok: true, relay: 'streamers', v: VERSION, tw: !!(env('TWITCH_CLIENT_ID') && env('TWITCH_CLIENT_SECRET')), kk: !!(env('KICK_CLIENT_ID') && env('KICK_CLIENT_SECRET')) });
   const wait = limited(clientIp(req));
   if (wait) return json(429, { error: 'Too many requests. Wait a minute and try again.' });
@@ -99,8 +108,8 @@ export async function handle(req: Request): Promise<Response> {
       const id = env('TWITCH_CLIENT_ID'), sec = env('TWITCH_CLIENT_SECRET'); if (!id) throw new Error('setup');
       const body = new URLSearchParams({ client_id: id });
       if (t === 'device') body.set('scopes', 'user:read:follows');
-      if (t === 'poll') { body.set('scopes', 'user:read:follows'); body.set('device_code', String(q.get('dc') || '').slice(0, 200)); body.set('grant_type', 'urn:ietf:params:oauth:grant-type:device_code'); }
-      if (t === 'refresh') { body.set('grant_type', 'refresh_token'); body.set('refresh_token', String(q.get('rt') || '').slice(0, 300)); }
+      if (t === 'poll') { body.set('scopes', 'user:read:follows'); body.set('device_code', String(sq('dc')).slice(0, 200)); body.set('grant_type', 'urn:ietf:params:oauth:grant-type:device_code'); }
+      if (t === 'refresh') { body.set('grant_type', 'refresh_token'); body.set('refresh_token', String(sq('rt')).slice(0, 300)); }
       if (t !== 'device' && sec) body.set('client_secret', sec);
       const r = await fetch(t === 'device' ? 'https://id.twitch.tv/oauth2/device' : 'https://id.twitch.tv/oauth2/token', { method: 'POST', body, signal: AbortSignal.timeout(8000) });
       const j = await r.json().catch(() => ({}));
@@ -120,8 +129,9 @@ export async function handle(req: Request): Promise<Response> {
   } catch (e) {
     const m = String((e as Error).message || e);
     if (m === 'setup') return json(503, { error: 'not set up', setup: true });
-    console.error('relay', m.slice(0, 60));
-    return json(502, { error: 'service did not answer', code: /^(token|tw|kk) \d{3}$/.test(m) ? m : 'net' });
+    const code = /^(token|tw|kk) \d{3}$/.test(m) ? m : 'net';
+    console.error('relay', code); // only the short code: an error message can carry an address
+    return json(502, { error: 'service did not answer', code });
   }
 }
 if (typeof Deno !== 'undefined' && (Deno as any).serve) (Deno as any).serve(handle);

@@ -172,7 +172,7 @@
       const shl = setHeroList;
       setHeroList = function (list) {
         const r = shl.apply(this, arguments);
-        setTimeout(() => { try { (list || []).slice(0, 10).forEach((x) => { const l = logoOf(x); if (l && tget(l) === undefined) tmeasure(l); }); } catch (e) { /* optional */ } }, 400);
+        setTimeout(() => { const run = () => { try { (list || []).slice(0, 10).forEach((x) => { const l = logoOf(x); if (l && tget(l) === undefined) tmeasure(l); }); } catch (e) { /* optional */ } }; /*mk-321-fb*/ if (window.MkRow1 && !MkRow1.ok('logoAheadLate')) MkRow1.then(run); else run(); }, 400);
         return r;
       };
     }

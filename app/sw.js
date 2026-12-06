@@ -7,7 +7,7 @@
    CDN libraries with an exact version in the URL, and font files, are kept for good. Font stylesheets, interface
    languages and the app's own artwork and data files are served from the cache and refreshed in the background.
    Addons, streams, debrid, accounts and everything else always go straight to the network and are never stored. */
-const VERSION = 'mkc-3.21.1';
+const VERSION = 'mkc-3.21.3';
 const PINNED = /^https:\/\/(?:(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)\/\S*?(?:@|\/)\d+\.\d+\.\d+(?:\/|$)|fonts\.gstatic\.com\/)/;
 const REFRESHED = /^https:\/\/fonts\.googleapis\.com\//;
 const LOCAL = /\/(?:engine\/mkv-engine\.js|captions\/auto-captions\.js|addons\/directory\.json|i18n\/[a-z]{2}\.json|kids\/ages\.json|universes(?:-home)?\.json|browse-home\.json|browse\/[\w-]+\.json|networks\.json|(?:net|net\/ch|rate|anime|av|es|rn|em)\/[\w-]+\.(?:svg|webp|png)|manifest\.webmanifest|remote\.webmanifest|icon-[\w-]+\.png|apple-touch-icon\.png)$/;
@@ -70,7 +70,7 @@ function check(page, force) {
     const v = await latest(), meta = await readMeta(c, page);
     if (!v && !noVersion) return false; // offline: keep what we have
     if (v && meta && meta.v === v) return false;
-    const res = await fetch(pageUrl(page), { cache: 'no-cache' });
+    const res = await fetch(pageUrl(page), { cache: 'no-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }); /* h321:swCheckTime a stalled page fetch no longer holds every navigation */
     if (!res.ok) return false;
     const ver = await keep(c, page, res, v);
     if (meta && meta.v !== ver) {
@@ -119,8 +119,14 @@ self.addEventListener('install', (e) => {
     await self.skipWaiting();
   })());
 });
+/* 3.21 (h321:swKeep): an update removes only old app-shell caches (mkc-<version>). The app's own data caches stay: fonts a
+   viewer added (mkc-own-fonts, no other copy), the LAN library index (mkc-lan), saved channel lists (mkc-channels), instant
+   Home rows (mkc-catsnap-v1) and the others the page keeps. A worker cannot read localStorage, so the rollback is a cache:
+   the page creates the empty cache KEEP_OFF when localStorage mkc:swKeepOff=1 (or mkc:hardenOff=1), and with it present
+   every other cache is cleared as before. */
+const KEEP_OFF = 'mkc-swkeep-off';
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => { const wipe = keys.includes(KEEP_OFF); return Promise.all(keys.filter((k) => k !== VERSION && k !== KEEP_OFF && (wipe || /^mkc-\d+\.\d+\.\d+$/.test(k))).map((k) => caches.delete(k))); }).then(() => self.clients.claim()));
 });
 /* The app asks for a check when it learns of a new version (and before Refresh), so the reload gets the new page */
 self.addEventListener('message', (e) => {

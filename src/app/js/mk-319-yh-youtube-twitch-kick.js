@@ -65,7 +65,7 @@
     },
     init() {
       // set up before this release: never asked (the switches are in Settings › Home)
-      if (Store.get('toured', false) && !Store.get(this.KEY, false)) Store.set(this.KEY, true);
+      if (Store.get('toured', false) && !Store.get(this.KEY, false)) { /*mk-321-fb*/ if (window.MkToured0 === false && window.MkLz && !MkLz.off) this.later(1200); else Store.set(this.KEY, true); }
       if (typeof TOUR === 'undefined' || TOUR.some((s) => s.id === 'creators')) return;
       const at = TOUR.findIndex((s) => s.id === 'ready');
       TOUR.splice(at < 0 ? TOUR.length : at, 0, { id: 'creators', html: () => this.html(), after: () => this.bind($('#tourBody .yh-ask')) });
@@ -179,7 +179,7 @@
         t = $('#tabs .tab[data-view="crAdd"]'); t._was = null;
         t.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); this.open('menu'); }, true); icons();
       }
-      const h = this.any() || kids(); t.hidden = h;
+      const h = this.any() || kids(); if (t.hidden !== h) t.hidden = h; /* h321:findHidden */
       if (t._was !== h) { t._was = h; ok(() => window.MKRail && MKRail.build(true)); }
     },
     init() {
@@ -409,7 +409,7 @@
       closeTrailer = function (silent) { const was = W.i; const r = ct.apply(this, arguments); if (was && !silent) W.close(); return r; };
       // a mini-player leaves the page usable: no lock, the page keeps painting
       const sl = syncLayers;
-      syncLayers = function () { const r = sl.apply(this, arguments); if (W.mini && !$('#trailer').hidden && ![...MENU_LAYERS, 'player'].some((x) => x !== 'trailer' && $(`#${x}`) && !$(`#${x}`).hidden)) { clearTimeout(layerT); document.body.classList.remove('locked', 'layer-open'); } return r; };
+      syncLayers = function () { const r = sl.apply(this, arguments); if (W.mini && !$('#trailer').hidden && ![...MENU_LAYERS, 'player'].some((x) => x !== 'trailer' && $(`#${x}`) && !$(`#${x}`).hidden)) { clearTimeout(layerT); const bc = document.body.classList; if (bc.contains('locked')) bc.remove('locked'); if (bc.contains('layer-open')) bc.remove('layer-open'); /* h321:yhMini */ } return r; };
       // captions the person turned on stay on
       const cl = MkTrClean;
       MkTrClean = function (pl) { if (W.i && W.cc) return; return cl.apply(this, arguments); };
@@ -473,8 +473,8 @@
       }; });
     },
     tab() {
-      const t = $('#tabs .tab[data-view="yth"]'); if (t) t.hidden = !on();
-      const m = $('#mtabs [data-view="yth"]'); if (m) m.hidden = !on();
+      const t = $('#tabs .tab[data-view="yth"]'), hd = !on(); if (t && t.hidden !== hd) t.hidden = hd; /* h321:yhHidden written only when it changes */
+      const m = $('#mtabs [data-view="yth"]'); if (m && m.hidden !== hd) m.hidden = hd;
       if (t && t._was !== t.hidden) { t._was = t.hidden; ok(() => window.MKRail && MKRail.build(true)); }
     },
     init() {
@@ -532,7 +532,7 @@
       if (!(YT && on() && CFG.ytEach && (YT.list().length || Lists.list().length))) return;
       this.seen.add(f); ok(() => this.paint(rows));
     },
-    init() { setInterval(() => { if (typeof S !== 'undefined' && S.view === 'home') this.check(); }, 1200); },
+    init() { const f = () => { if (typeof S !== 'undefined' && S.view === 'home') this.check(); }; if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(f, 1200); else MkHz.home(f); /* h321:yhEach */ },
   };
 
   /* ================= 7. Settings › Home: YouTube, Twitch and Kick ================= */
@@ -588,6 +588,7 @@
   };
   if (window.MkFeeds) late(); else addEventListener('mkc:lazy', late);
   // seats can differ: the tab follows the seat
-  setInterval(() => { ok(() => YH.tab()); ok(() => Find.tab()); if (typeof S !== 'undefined' && S.view === 'home' && !document.hidden) ok(() => Find.row()); }, 2000);
+  if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(() => { ok(() => YH.tab()); ok(() => Find.tab()); if (typeof S !== 'undefined' && S.view === 'home' && !document.hidden) ok(() => Find.row()); }, 2000);
+  else { MkHz.ev(() => { ok(() => YH.tab()); ok(() => Find.tab()); }); MkHz.home(() => { if (!document.hidden) ok(() => Find.row()); }); } /* h321:yhTick on events, not every 2 s */
   window.MkYouTubeHub = { Ask, W, YH, Each, Pos, Sponsor, chapters, YD, Lists, Comments };
 })();

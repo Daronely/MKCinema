@@ -21,6 +21,12 @@
   const nativeMkv = (() => { try { return CHROMIUM || !!video.canPlayType('video/x-matroska'); } catch (e) { return CHROMIUM; } })();
   // sound Chromium and Firefox decode inside an MKV by themselves
   const NATIVE_AUDIO = new Set(['aac', 'opus', 'vorbis', 'flac', 'mp3']);
+  /* mk-321-play-fast: switches (localStorage, '1' = off): mkc:playFastOff (all), mkc:pfHeadOff (short first read, page-started
+     read, unchosen copies stop), mkc:pfYieldOff (seek / audio switch answered at once), mkc:pfDirectOff (direct address
+     after the resolver). The worker file carries the same cache key as this file, so the pair always matches. */
+  const PF = (() => { const g = (k) => { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }; const off = g('mkc:playFastOff'); return { off, head: !off && !g('mkc:pfHeadOff'), yld: !off && !g('mkc:pfYieldOff'), direct: !off && !g('mkc:pfDirectOff') }; })();
+  const PF_MSG = PF.off ? null : { head: PF.head, yld: PF.yld, direct: PF.direct };
+  const WORKER_URL = 'engine/mkv-engine.worker.js?v=3210';
   const PS2_OFF = (() => { try { return localStorage.getItem('mkc:ps2Off') === '1' || localStorage.getItem('mkc:playStartOff') === '1'; } catch (e) { return false; } })(); // mk-3121-ps2
   const RESCUE = new Set(['ac3', 'eac3', 'dts', 'truehd', 'mlp', 'flac', 'opus', 'vorbis', 'mp3', 'mp2', 'aac', 'alac', 'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le', 'pcm_s16be', 'pcm_s24be']);
   const AHEAD = TOUCH_UI ? 30 : 60, BEHIND = 15;
@@ -155,12 +161,13 @@
       let w;
       const bh = stream.behaviorHints || {};
       const open = (url) => {
-        try { w = new Worker(new URL('engine/mkv-engine.worker.js', location.href)); } catch (e) { return Promise.resolve(null); }
+        try { w = new Worker(new URL(WORKER_URL, location.href)); } catch (e) { return Promise.resolve(null); }
         return new Promise((res) => {
           const t = setTimeout(() => res({ fail: 'the host took too long to answer' }), 7000);
           w.onmessage = (e) => { const m = e.data || {}; if (m.op === 'info') { clearTimeout(t); res(m.info); } if (m.op === 'fail') { clearTimeout(t); res({ fail: m.reason, container: m.container }); } };
           w.onerror = () => { clearTimeout(t); res({ fail: 'the engine could not start' }); };
-          w.postMessage({ op: 'open', url, headers: (bh.proxyHeaders && bh.proxyHeaders.request) || {}, blob: (url === stream.url && stream._blob) || null, lazy: !PS2_OFF && !(startAt > 0.5) });
+          const hd = (bh.proxyHeaders && bh.proxyHeaders.request) || {}, bl = (url === stream.url && stream._blob) || null;
+          w.postMessage({ op: 'open', url, headers: hd, blob: bl, lazy: !PS2_OFF && !(startAt > 0.5), fast: PF_MSG, pre: !bl && E.pre(w, url, hd) });
         });
       };
       const isBlocked = (f) => /Failed to fetch|NetworkError|Load failed|network/i.test(f || '');
@@ -195,7 +202,7 @@
       const r = this.route(info, force);
       if (!r.go) {
         w.terminate(); this.reason.set(stream, r.native ? 'not needed: the browser plays this file by itself' : r.why);
-        if (r.native) this.peeked.set(stream, info); // its track list stays known for the audio menu
+        if (r.native) { this.peeked.set(stream, info); if (info.final && PF.direct) stream._fin = info.final; } // its track list stays known for the audio menu; mk-321-play-fast: the direct address
         if (r.hard) stream._engHard = r.why;
         return false;
       }
@@ -628,24 +635,47 @@
     if (!PS2_OFF && E.opening && E.opening.s === s) return E.opening.p.then((i) => (i && !i.fail ? i : null)); // mk-3121-ps2
     if (!s._peekP) {
       s._peekP = new Promise((res) => {
-        let w; try { w = new Worker(new URL('engine/mkv-engine.worker.js', location.href)); } catch (e) { res(null); return; }
+        let w; try { w = new Worker(new URL(WORKER_URL, location.href)); } catch (e) { res(null); return; }
         const done = (v) => {
-          clearTimeout(t); if (v) E.peeked.set(s, v);
+          clearTimeout(t); if (v) { E.peeked.set(s, v); s._hdr = 1; if (v.final && PF.direct && !s._fin) s._fin = v.final; }
+          if (E.peekW.get(s) === w) E.peekW.delete(s); if (s._unparked && w.__preAbort) { try { w.__preAbort(); } catch (e) { /* done */ } } // mk-321-play-fast
           // mk-3121-ps2: the worker that read this copy waits 20 s for the film to start from it (the start takes it over)
           if (v && !PS2_OFF) { const k = { w, info: v, url: s.url }; k.t = setTimeout(() => { if (E.held.get(s) === k) E.held.delete(s); try { w.terminate(); } catch (e) { /* gone */ } }, 20000); const o = E.held.get(s); if (o) { clearTimeout(o.t); try { o.w.terminate(); } catch (e) { /* gone */ } } E.held.set(s, k); }
           else { try { w.terminate(); } catch (e) { /* gone */ } }
           res(v);
         };
         const t = setTimeout(() => done(null), 9000);
-        w.onmessage = (ev) => { const m = ev.data || {}; if (m.op === 'info') done(m.info); if (m.op === 'fail') { s._peekWhy = String(m.reason || ''); done(null); } }; // mk-3121-ps2: why it failed
+        s._peekT0 = Date.now(); s._hdr = 0; s._unparked = false; if (!PF.off) E.peekW.set(s, w);
+        w.onmessage = (ev) => { const m = ev.data || {}; if (m.op === 'hdr') { s._hdr = 1; return; } if (m.op === 'info') done(m.info); if (m.op === 'fail') { s._peekWhy = String(m.reason || ''); done(null); } }; // mk-3121-ps2: why it failed
         w.onerror = () => done(null);
-        w.postMessage({ op: 'open', url: s.url, headers: {}, lazy: !PS2_OFF });
+        w.postMessage({ op: 'open', url: s.url, headers: {}, lazy: !PS2_OFF, fast: PF_MSG, pre: E.pre(w, s.url, {}) });
       });
     }
     return s._peekP;
   };
   /* mk-3121-ps2: hands the start a worker that has read this copy (or is reading it), or null */
   E.held = new Map();
+  /* mk-321-play-fast: the first read of a copy starts here at once (a new worker takes ~0.1 s on a computer and 0.6-0.8 s on
+     a phone to start); its answer is handed to the worker, which carries on reading it */
+  const XFER = (() => { try { const rs = new ReadableStream(), mc = new MessageChannel(); mc.port1.postMessage(rs, [rs]); mc.port1.close(); mc.port2.close(); return true; } catch (e) { return false; } })();
+  E.pre = (w, url, headers) => {
+    if (!PF.head || !XFER || !/^https?:/i.test(url || '')) return false;
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+    w.__preAbort = () => ctl.abort();
+    try { const term = w.terminate; w.terminate = function () { try { ctl.abort(); } catch (e) { /* done */ } return term.apply(this, arguments); }; } catch (e) { /* plain */ }
+    fetch(url, { headers: { ...(headers || {}), Range: 'bytes=0-524287' }, signal: ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then((r) => { clearTimeout(t); const m = { op: 'pre', status: r.status, redirected: r.redirected, url: r.url, cr: r.headers.get('content-range') || '' }; try { if (r.body && r.status === 206) { m.body = r.body; w.postMessage(m, [r.body]); } else { try { if (r.body) r.body.cancel(); } catch (x) { /* closed */ } w.postMessage(m); } } catch (e) { try { if (r.body) r.body.cancel(); } catch (x) { /* gone */ } try { w.postMessage({ op: 'pre', err: 'the page could not hand over the read' }); } catch (x) { /* gone */ } } })
+      .catch((e) => { clearTimeout(t); try { w.postMessage({ op: 'pre', err: (e && e.message) || 'Failed to fetch' }); } catch (x) { /* gone */ } });
+    return true;
+  };
+  /* copies the sourcing check read but did not choose stop downloading at once */
+  E.peekW = new Map();
+  E.unpark = (keep) => {
+    if (!PF.head) return;
+    for (const [s, k] of E.held) if (s !== keep) { try { k.w.postMessage({ op: 'unpark' }); if (k.w.__preAbort) k.w.__preAbort(); } catch (e) { /* gone */ } }
+    for (const [s, w] of E.peekW) if (s !== keep) { s._unparked = true; try { w.postMessage({ op: 'unpark' }); } catch (e) { /* gone */ } }
+  };
+  E.pf = PF;
   E.adopt = (s) => {
     if (s._blob || (s.behaviorHints || {}).proxyHeaders) return null;
     const k = E.held.get(s);
@@ -769,3 +799,4 @@
     }
   }
 })();
+// mk-321-play-fast

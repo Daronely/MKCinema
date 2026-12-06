@@ -28,6 +28,8 @@
   }
  }
  const place=MoreLike.place;
- MoreLike.place=function(){const r=place.apply(this,arguments);try{setup()}catch(e){}return r};
+  // 3.21 fast screens: the arrow and the colour read wait for the next frame (no forced style pass of a half-built page). Off: mkc:mlRafOff=1
+ const mlOff=(function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:mlRafOff")==="1"}catch(e){return false}})();let mlR=0;
+ MoreLike.place=function(){const r=place.apply(this,arguments);if(mlOff){try{setup()}catch(e){}}else if(!mlR)mlR=requestAnimationFrame(()=>{mlR=0;try{setup()}catch(e){}});return r};
  document.addEventListener("scroll",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("streams")&&!t._mkss){t._mkss=1;bg()}},{capture:true,passive:true});
 }catch(e){try{console.warn("More like this arrow skipped:",e.message)}catch{}}})();

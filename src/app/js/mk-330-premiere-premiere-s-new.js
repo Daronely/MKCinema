@@ -231,7 +231,7 @@ const Premiere = {
       if (slot) slot.insertAdjacentHTML('afterend', '<div class="pv-cast" id="pvHeroCast"></div>');
       r = document.getElementById('pvHeroRates');
     }
-    try { document.querySelectorAll('#heroBg img').forEach((im) => this.Focus.fit(im)); if (!this.Focus.wide()) (S.hero || []).slice(0, 8).forEach((x) => { const u = x && (x.background || x.bg); if (u) this.Focus.get(u); }); } catch (e) { /* framing is optional */ }
+    try { document.querySelectorAll('#heroBg img').forEach((im) => this.Focus.fit(im)); if (!this.Focus.wide()) { const ah = () => (S.hero || []).slice(0, 8).forEach((x) => { const u = x && (x.background || x.bg); if (u) this.Focus.get(u); }); /*mk-321-fb*/ if (window.MkRow1 && !MkRow1.ok('focusAheadLate')) { if (!this.fq1) { this.fq1 = 1; MkRow1.then(() => { this.fq1 = 0; ah(); }); } } else ah(); } } catch (e) { /* framing is optional */ }
     this.pillSync(m);
     const tech = document.getElementById('pvHeroTech'), cast = document.getElementById('pvHeroCast');
     [r, tech, cast].forEach((b) => { if (b) b.dataset.id = m.id; });
@@ -404,7 +404,8 @@ const Premiere = {
       // TV Home moved by a mouse, touchpad or air remote (not the arrow keys): the banner words fade out so they never sit behind the rows
       this.de.classList.toggle('pv-free', this.tv() && S.view === 'home' && scrollY > 40 && !this.de.classList.contains('pv-rows'));
     };
-    addEventListener('scroll', sc, { passive: true }); sc();
+    // 3.21 fast screens: once per frame (it read scrollY on every scroll event while the page was dirty). Off: mkc:pvRafOff=1
+    { const pvOff = (function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:pvRafOff")==="1"}catch(e){return false}})(); let pvR = 0; addEventListener('scroll', pvOff ? sc : () => { if (!pvR) pvR = requestAnimationFrame(() => { pvR = 0; sc(); }); }, { passive: true }); } sc();
     // a picture that arrives or changes later (fuller details, better art) is framed when it loads
     document.addEventListener('load', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && this.on() && t.matches('#heroBg img, #detailPanel .d-hero > img.bg')) try { this.Focus.fit(t); } catch (er) { /* optional */ } }, true);
     addEventListener('resize', () => { this.view(); try { document.querySelectorAll('#heroBg img, #detailPanel .d-hero > img.bg').forEach((im) => this.Focus.fit(im)); } catch (e) { /* optional */ } }, { passive: true });

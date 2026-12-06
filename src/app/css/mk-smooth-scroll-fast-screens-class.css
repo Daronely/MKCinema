@@ -1,0 +1,4 @@
+
+/* 3.21 fast screens: the class sits on the page being scrolled, and only cards need it (pointer-events is inherited) */
+@media (hover:hover){html:not(.tv) .mk-scrolling .card,html.mk-scl-old.mk-scrolling:not(.tv) .card,html.mk-scl-old.mk-scrolling:not(.tv) .card *{pointer-events:none!important}}
+html:not(.tv):not([data-look="anime"]) .card-inner{transition:transform .3s cubic-bezier(.2,.8,.2,1)}

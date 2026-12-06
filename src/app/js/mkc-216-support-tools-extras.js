@@ -423,7 +423,7 @@ Marks.init();
 const AppleTrailer = {
   mem: new Map(),
   norm: (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ''),
-  cache() { try { return JSON.parse(localStorage.getItem('mkc:apl2') || '{}'); } catch (e) { return {}; } },
+  cache() { try { const v = JSON.parse(localStorage.getItem('mkc:apl2') || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; /* h321:apl2 */ } catch (e) { return {}; } },
   async find(meta) {
     // a title with no Latin letters or digits cleans to nothing, and nothing matches every film: no Apple match then
     if (!meta || meta.type !== 'movie' || !meta.name || !this.norm(meta.name)) return null;
@@ -1142,7 +1142,7 @@ const MkvSubs = {
     if (s && (s.kind === 'url' || s.kind === 'file') && AssR.enabled()) {
       const pick = P.subPick = (P.subPick || 0) + 1;
       try {
-        if (s.text == null) { const r = await fetch(s.url); if (!r.ok) throw new Error(`HTTP ${r.status}`); s.text = await r.text(); }
+        if (s.text == null) { const r = await subGet(s.url) /*h321:subTime*/; if (!r.ok) throw new Error(`HTTP ${r.status}`); s.text = await r.text(); }
       } catch (e) { return sel0.apply(this, arguments); }
       if (pick !== P.subPick) return;
       if (AssR.isAss(s.text)) {
@@ -1238,8 +1238,17 @@ const UiSound = {
     return this.ctx;
   },
   // f: start pitch, f2: end pitch, ms: length, v: loudness (all quiet)
+  // 3.21 fast screens: the first key press or tap no longer builds the sound engine inside that press (about 250 ms on a
+  // Fire TV class box): it is built a moment later and later presses only wake it. The very first tick is quiet.
+  // Off: mkc:uiSndDeferOff=1
+  deferOff: (function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:uiSndDeferOff")==="1"}catch(e){return false}})(),
+  soon() {
+    if (this.ctx || this.deferOff) return this.ensure();
+    if (!this._q) { const go = () => { this._q = 0; this.ensure(); }; this._q = window.requestIdleCallback ? requestIdleCallback(go, { timeout: 600 }) : setTimeout(go, 60); }
+    return null;
+  },
   tone(f, f2, ms, v) {
-    const c = this.ensure(); if (!c || c.state !== 'running') return;
+    const c = this.soon(); if (!c || c.state !== 'running') return;
     const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + ms / 1000);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
@@ -1257,7 +1266,7 @@ const UiSound = {
     if (kind === 'back') { this.tone(anime ? 1180 : 990, anime ? 780 : 660, 70, 0.04); }
   },
   init() {
-    const unlock = () => { this.input = performance.now(); if (CFG.uiSounds !== false) this.ensure(); };
+    const unlock = () => { this.input = performance.now(); if (CFG.uiSounds !== false) this.soon(); };
     addEventListener('pointerdown', unlock, { capture: true, passive: true }); addEventListener('keydown', unlock, { capture: true });
     const nf = Nav.focus.bind(Nav); Nav.focus = function (el) { const a = document.activeElement; const r = nf.apply(this, arguments); if (el && el !== a) UiSound.play('move'); return r; };
     const ol = openLayer; openLayer = function (id) { if (id !== 'player') UiSound.play('enter'); return ol.apply(this, arguments); };

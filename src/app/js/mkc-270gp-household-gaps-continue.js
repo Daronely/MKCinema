@@ -313,6 +313,7 @@
         if (kind === 'app' && CFG.autoUpdate !== false && v && v.android) {
           const url = v.apk || 'https://mkcinema.app/download/MKCinema.apk';
           if (safe(() => MKAndroid.updateAuto(url))) { safe(() => localStorage.setItem('mkc:autoUpd', String(v.android))); return; }
+          if (IS_TV && !Updater.noPerm) { Updater.noPerm = true; safe(() => Usage.add('feat', 'upd_tv_noperm')); } // 3.21.6
         }
         return bar(kind, v);
       };

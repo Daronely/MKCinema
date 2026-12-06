@@ -11,6 +11,7 @@
   const settle = () => { try { Nav.settle(); } catch (e) { /* no remote */ } };
   const focus = (id) => { if (IS_TV) setTimeout(() => { const b = document.getElementById(id); if (b && b.isConnected) try { Nav.focus(b, true); } catch (e) { /* no remote */ } }, 60); };
   const browser = () => {
+    if (IS_TV && Updater.tvDlNeed !== undefined && !(() => { try { return localStorage.getItem('mkc:tvUpdOff') === '1'; } catch (e) { return false; } })()) return Updater.tvDl(); // 3.21.6
     try { window.open(apk(), '_blank', 'noopener'); } catch (e) { location.href = apk(); }
     toast('The download opens in your browser. Tap it when it is done and install over this one. Your settings stay.', 'info', 9000);
   };
@@ -20,7 +21,7 @@
     const el = this.mount(`<div><b>The update did not finish</b><small>${why ? `Reason: ${esc(why)}.` : 'Check your connection, then try again.'} You can also install it from the browser.</small></div><div class="inrow"><button class="btn btn-prime btn-sm" type="button" data-nav id="updGo">Try again</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="updWeb">Install from the browser</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="updLater">Later</button></div>`);
     el.classList.remove('upd-dl');
     document.getElementById('updLater').onclick = () => { el.remove(); settle(); };
-    document.getElementById('updWeb').onclick = () => { el.remove(); settle(); browser(); };
+    document.getElementById('updWeb').onclick = () => { el.remove(); settle(); browser(); }; if (IS_TV) { const w = document.getElementById('updWeb'); if (w) w.remove(); const sm = el.querySelector('small'); if (sm) sm.textContent = 'Open Downloader on your TV and enter 6400996 (or tv.mkcinema.app), then install over this one.'; }
     document.getElementById('updGo').onclick = () => { el.remove(); settle(); try { Updates.run('app'); } catch (e) { browser(); } };
     focus('updGo');
     try { if (typeof MKLog !== 'undefined' && why) MKLog.add('update', `update bar: ${why}`); } catch (e) { /* no log */ }
@@ -45,7 +46,7 @@
         this.stop(); bar.classList.remove('upd-dl'); bar.classList.add('upd-slow');
         const sub = document.getElementById('updSub'); if (sub) sub.textContent = 'This is taking longer than it should. Install it from the browser instead.';
         const row = bar.querySelector('.inrow');
-        if (row && !document.getElementById('updWeb')) { const b = document.createElement('button'); b.className = 'btn btn-prime btn-sm'; b.type = 'button'; b.id = 'updWeb'; b.setAttribute('data-nav', ''); b.textContent = 'Install from the browser'; b.onclick = () => { bar.remove(); settle(); browser(); }; row.prepend(b); focus('updWeb'); }
+        if (row && !document.getElementById('updWeb')) { const b = document.createElement('button'); b.className = 'btn btn-prime btn-sm'; b.type = 'button'; b.id = 'updWeb'; b.setAttribute('data-nav', ''); b.textContent = 'Install from the browser'; b.onclick = () => { bar.remove(); settle(); browser(); }; if (IS_TV) { if (sub) sub.textContent = 'Open Downloader on your TV and enter 6400996 (or tv.mkcinema.app), then install over this one.'; } else { row.prepend(b); focus('updWeb'); } }
       }, manual ? 75e3 : 120e3);
     }
     return r;

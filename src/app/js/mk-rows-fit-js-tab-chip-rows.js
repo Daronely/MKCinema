@@ -126,6 +126,7 @@
   let refitAll = false;
   function scan() {
     scanRaf = 0;
+    if (window.__mkPF && __mkPF.held(scan)) return; // mk-321-play-fast: once, when the player closes
     for (const [row] of rows) if (!row.isConnected) rows.delete(row);
     ROWS.forEach(sel => document.querySelectorAll(sel).forEach(attach));   // new rows fit as they attach
     if (refitAll) { refitAll = false; for (const [row] of rows) fit(row); }

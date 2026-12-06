@@ -59,6 +59,7 @@
   let q = 0;
   const scan = () => {
     q = 0;
+    if (window.__mkPF && __mkPF.held(scan)) return; // mk-321-play-fast: once, when the player closes
     if (de.classList.contains('tv')) return;
     TARGETS.forEach((t) => document.querySelectorAll(t.sel).forEach((c) => { if (t.ok(c)) adopt(c, t); }));
     document.querySelectorAll('.mk-pick-btn').forEach((b) => { const n = b.nextElementSibling; if (!n || n._mkPick !== b) b.remove(); });

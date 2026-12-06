@@ -46,7 +46,7 @@ setInterval(()=>{const p=d.getElementById('player');if(p&&!p.hidden&&laid){const
 function cueLift(){try{const p=d.getElementById('player'),i=d.getElementById('rxInfo');if(!p||p.hidden||!i)return;const r=i.getBoundingClientRect();if(!r.height)return;const v=Math.max(0,Math.round(innerHeight-r.top-innerHeight*.035));if(v!==+p.dataset.rxLift){p.dataset.rxLift=v;p.style.setProperty('--rx-lift',v+'px')}}catch{}}
 addEventListener('resize',()=>setTimeout(cueLift,120));
 function hook(){const p=d.getElementById('player'),h=d.getElementById('hud');if(!p)return;
- new MutationObserver(()=>{if(!p.hidden){lay();cueLift()}}).observe(p,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(!p.hidden){lay();if(window.__mkPF&&__mkPF.press)requestAnimationFrame(cueLift);else cueLift()}}).observe(p,{attributes:true,attributeFilter:['hidden']});
  if(!p.hidden)lay()}
 // picture-in-picture: close open menus and panels so the small window shows only the film
 if(window.MKPip&&typeof MKPip.mode==='function'&&!MKPip._rx){const m=MKPip.mode;MKPip.mode=function(t){if(t)try{for(const x of d.querySelectorAll('#player .menu:not([hidden])'))x.hidden=true;typeof closeDrawers==='function'&&closeDrawers()}catch{}return m.apply(this,arguments)};MKPip._rx=1}

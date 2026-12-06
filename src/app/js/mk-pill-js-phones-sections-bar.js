@@ -109,6 +109,7 @@
   // Miko: a small round button in the middle of the bar (the gap opens only while Miko is there)
   let mikoSeen = null;
   function miko() {
+    if (window.__mkPF && __mkPF.held(miko)) return; // mk-321-play-fast: once, when the player closes
     const f = document.getElementById('mikoFab');
     const on = !!(f && !f.classList.contains('away') && getComputedStyle(f).display !== 'none');
     // Miko steps away while the menu or a full-screen page is up: keep its place so Search and Menu don't shift
@@ -124,9 +125,11 @@
   const pill = document.createElement('i');
   pill.className = 'mkp-ind'; pill.setAttribute('aria-hidden', 'true');
   let last = null, raf = 0;
+  const indLater = () => ind(false);
   function ind(animate) {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
+      if (window.__mkPF && __mkPF.held(indLater)) return; // mk-321-play-fast: once, when the player closes
       const on = de.classList.contains('mk-pill');
       const cur = on && [...tabsEl.querySelectorAll('.tab.on')].find(t => t.getClientRects().length && getComputedStyle(t).display !== 'none');
       if (!cur) { if (de.classList.contains('mkp-ind-on')) de.classList.remove('mkp-ind-on'); last = null; return; }
@@ -171,7 +174,10 @@
   function watchMenu(m) { if (m.__mkpW) return; m.__mkpW = 1; new MutationObserver(sync).observe(m, { attributes: true, attributeFilter: ['class', 'hidden'], childList: true }); }
   const m0 = document.getElementById('ezbMenu'); if (m0) watchMenu(m0);
   if (mq.addEventListener) mq.addEventListener('change', apply);
-  new MutationObserver(apply).observe(de, { attributes: true, attributeFilter: ['class'] });
+  // 3.21 fast screens: once per frame: apply() reads Miko's computed style, which forced a full style pass on every <html> class
+  // change (twice per scroll burst on computers). Off: mkc:pillRafOff=1
+  { const pillOff = (function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:pillRafOff")==="1"}catch(e){return false}})(); let pillR = 0;
+    new MutationObserver(pillOff ? apply : () => { if (!pillR) pillR = requestAnimationFrame(() => { pillR = 0; apply(); }); }).observe(de, { attributes: true, attributeFilter: ['class'] }); }
   addEventListener('resize', apply);
   apply();
 })();

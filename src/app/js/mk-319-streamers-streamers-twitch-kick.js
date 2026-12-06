@@ -55,6 +55,20 @@
       this.mem[qs] = { t: Date.now(), p: p }; p.catch(function () { delete self.mem[qs]; });
       return p;
     },
+    /* h321:twBody3 Twitch sign-in tokens go in a POST body, so they never appear in the address the server records. An older
+       relay that reads only the address is asked once (?ping=1, no token in it) and then gets the old form. mkc:twBodyOff=1 = old form */
+    legacy: null,
+    secret: function (qs, data) {
+      var self = this, old = function () { return self.get(qs + Object.keys(data).map(function (k) { return '&' + k + '=' + encodeURIComponent(data[k]); }).join(''), true); };
+      if (Api.legacy === true || (typeof MkHz !== 'undefined' && MkHz.off('twBody'))) return old();
+      var r = this.relay(); if (!r.url) return Promise.reject(new Error('offline'));
+      return fetchT(r.url + '/functions/v1/streamers-relay?' + qs, { method: 'POST', headers: { apikey: r.key, 'content-type': 'application/json' }, body: JSON.stringify(data), credentials: 'omit', referrerPolicy: 'no-referrer' }, 10000)
+        .then(function (res) { return res.json().then(function (j) { if (res.status === 503 && j && j.setup) throw new Error('setup'); if (!res.ok) { var e = new Error(String((j && j.error) || res.status)); e.status = res.status; throw e; } Api.legacy = false; return j; }); })
+        .catch(function (e) {
+          if (Api.legacy === false || String(e && e.message) === 'setup') throw e;
+          return self.get('ping=1', true).then(function (p) { if (p && Number(p.v) >= 2) { Api.legacy = false; throw e; } Api.legacy = true; return old(); }, function () { throw e; });
+        });
+    },
     items: function (qs) { return this.get(qs).then(function (j) { return arr(j && j.items).filter(function (i) { return i && i.id; }); }); },
     clean: function (list) { var adult = CFG.stMature === true; return list.filter(function (i) { return adult || (!i.mature && !i.bet); }); },
     top: function (s) { var l = lang(); return this.items((s === 'tw' ? 'tw' : 'kk') + '=top' + (l ? '&lang=' + l : '')).then(this.clean.bind(this)); },
@@ -102,7 +116,7 @@
     token: function () {
       var a = this.get(); if (!a || !a.at) return Promise.reject(new Error('signed out'));
       if (Date.now() < (a.exp || 0) - 60e3) return Promise.resolve(a);
-      return Api.get('tw=refresh&rt=' + encodeURIComponent(a.rt || ''), true).then(function (j) { if (!j.at) throw new Error('signed out'); a.at = j.at; a.rt = j.rt || a.rt; a.exp = j.exp; TwAuth.put(a); return a; });
+      return /* h321:twBody */ Api.secret('tw=refresh', { rt: a.rt || '' }).then(function (j) { if (!j.at) throw new Error('signed out'); a.at = j.at; a.rt = j.rt || a.rt; a.exp = j.exp; TwAuth.put(a); return a; });
     },
     helix: function (path) {
       var self = this;
@@ -125,7 +139,7 @@
           var every = Math.max(5, Number(d.every) || 5) * 1000;
           var poll = function () {
             if (!box.isConnected || Date.now() > d.until) { self.stop(); rej(new Error('stopped')); return; }
-            Api.get('tw=poll&dc=' + encodeURIComponent(d.dc), true).then(function (j) {
+            /* h321:twBody2 */ Api.secret('tw=poll', { dc: d.dc }).then(function (j) {
               if (j && j.at) {
                 self.stop(); var a = { at: j.at, rt: j.rt, exp: j.exp }; self.put(a);
                 self.helix('/users').then(function (u) { var me = arr(u && u.data)[0] || {}; a.login = me.login || ''; a.uid = me.id || ''; self.put(a); res(a); }).catch(rej);
@@ -261,8 +275,14 @@
     },
     init: function () {
       var t = 0, later = function () { clearTimeout(t); t = setTimeout(function () { Tab.sync(); }, 40); };
-      new MutationObserver(later).observe(D.body, { childList: true, subtree: true });
-      setInterval(function () { if (Tab.act && !Tab.view()) Tab.leave(); }, 800);
+      if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) { new MutationObserver(later).observe(D.body, { childList: true, subtree: true }); setInterval(function () { if (Tab.act && !Tab.view()) Tab.leave(); }, 800); return; }
+      /* h321:stTab the Live TV tab bar is watched only while Live TV is open with Twitch or Kick on (it was the whole page, always) */
+      var mo = new MutationObserver(later), at = null;
+      MkHz.ev(function () {
+        var tv = ok(function () { return S.view === 'tv'; }, false), v = on() && tv ? $1('#view-tv') : null;
+        if (v !== at) { mo.disconnect(); at = v; if (v) mo.observe(v, { childList: true, subtree: true }); later(); }
+        if (Tab.act && !tv) Tab.leave();
+      });
     },
   };
 
@@ -288,7 +308,7 @@
       if (this.seen) this.seen.add(f);
       ok(function () { Home.paint(rows); });
     },
-    init: function () { setInterval(function () { if (ok(function () { return S.view === 'home'; }, false)) Home.check(); }, 1000); },
+    init: function () { var f = function () { if (ok(function () { return S.view === 'home'; }, false)) Home.check(); }; if (typeof MkHz === 'undefined' || MkHz.off('featIdle')) setInterval(f, 1000); else MkHz.home(f); /* h321:stHome */ },
   };
 
   /* ================= the player: the service's own player, our list beside it (never over it) ================= */
@@ -414,10 +434,26 @@
     // host: say which stream is on (or that none is) to the whole party
     tell: function () {
       if (!SP.on() || !SP.host() || !SP.count() || Party.peers.size === 0) return; var c = Player.cur;
-      ok(function () { Party.send(c ? { t: 'stream', s: c.s, id: String(c.id), n: String(c.n || c.id).slice(0, 60), cat: String(c.cat || '').slice(0, 60) } : { t: 'stream', off: 1 }); });
+      ok(function () { Party.send(c ? { t: 'stream', s: c.s, id: String(c.id), n: String(c.n || c.id).slice(0, 60), cat: String(c.cat || '').slice(0, 60), mature: !!c.mature, bet: !!c.bet /* h321:partyTell */ } : { t: 'stream', off: 1 }); });
     },
     told: false,
     note: function () { if (SP.on() && SP.code() && !SP.host() && !SP.told) { SP.told = true; ok(function () { toast(h('Only the host changes the stream for everyone'), 'info', 3600); }); } },
+    /* h321:partyGuard the screen that receives decides: its own Twitch/Kick switches and its adult/gambling filter, checked
+       against the service's own list, whatever the host sends (mkc:partyGuardOff=1 = trust the host) */
+    okIds: {},
+    checked: function (m) { var t = SP.okIds[m.s + ':' + m.id]; return !!t && Date.now() - t < 600e3 && !m.mature && !m.bet; },
+    check: function (m, from) {
+      var no = function (w) { ok(function () { Party.sysLine(w); }); };
+      var adult = 'The host is watching a live stream for adults. It stays off on this screen.', unk = 'The host’s live stream could not be checked here, so it stays off on this screen.';
+      if (m.mature || m.bet) { no(adult); return; }
+      var k = m.s + ':' + m.id; if (SP.checking === k) return; SP.checking = k;
+      Api.items(m.s + '=live&u=' + encodeURIComponent(m.id)).then(function (l) {
+        var i = l.filter(function (x) { return x && String(x.id).toLowerCase() === String(m.id).toLowerCase(); })[0];
+        if (!i) { no(unk); return; }
+        if (i.mature || i.bet) { no(adult); return; }
+        SP.okIds[k] = Date.now(); if (Party.code && from === Party.hostId) SP.take2(m, from);
+      }, function () { no(unk); }).then(function () { SP.checking = ''; });
+    },
     // member: follow the host's stream
     take2: function (m, from) {
       if (from !== Party.hostId) return;
@@ -425,6 +461,10 @@
       if (kids()) { if (!m.off && !SP.kidTold) { SP.kidTold = true; ok(function () { Party.sysLine('The host is watching a live stream. Kids seats don\u2019t show live streams.'); }); } return; }
       if (m.off) { if (Player.isOpen()) Party.sysLine('The host closed the live stream'); return; }
       if (!SV[m.s] || !(m.s === 'tw' ? /^[a-z0-9_]{1,25}$/ : /^[a-z0-9_-]{1,25}$/).test(String(m.id || ''))) return;
+      if (!(typeof MkHz !== 'undefined' && MkHz.off('partyGuard'))) { /* h321:partyGuard2 */
+        if (!on(m.s)) { if (!SP.offTold) { SP.offTold = true; ok(function () { Party.sysLine('The host is watching a live stream on ' + SV[m.s].n + ', which is off on this screen.'); }); } return; }
+        if (CFG.stMature !== true && !SP.checked(m)) { SP.check(m, from); return; }
+      }
       if (Player.isOpen() && Player.cur && Player.cur.s === m.s && Player.cur.id === m.id) return;
       var i = { s: m.s, id: m.id, n: String(m.n || m.id).slice(0, 60), cat: String(m.cat || '').slice(0, 60), live: true };
       // a film playing here stops first: the party moved to a live stream

@@ -125,7 +125,7 @@
       var on = q('#tabs .tab.on'), v = on ? 'view:' + on.dataset.view : '';
       qa('.mks-i[data-k^="view:"]', this.nav).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-k') === v); });
     },
-    sync: function () { this.build(false); },
+    sync: function () { if (window.__mkPF && __mkPF.held(this._pfSync || (this._pfSync = this.sync.bind(this)))) return; this.build(false); }, // mk-321-play-fast
     focus: function (b) { try { if (window.Nav && Nav.focus) Nav.focus(b, true); else b.focus(); } catch (e) { b.focus(); } },
     active: function () { return q('.mks-list .mks-i.on', this.nav) || q('.mks-list .mks-i[data-k^="view:"]', this.nav) || q('.mks-i', this.nav); },
     open: function () {

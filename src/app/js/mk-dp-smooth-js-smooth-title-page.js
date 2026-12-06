@@ -30,7 +30,10 @@ document.addEventListener('focusin',e=>{const c=e.target&&e.target.closest&&e.ta
 document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const c=e.target&&e.target.closest&&e.target.closest(CARD);if(c)arm(c,160)},{passive:true});
 document.addEventListener('pointerdown',e=>{const c=e.target&&e.target.closest&&e.target.closest(CARD);if(c&&c!==wc){clearTimeout(wt);wc=c;warm(c)}},{passive:true,capture:true});
 /* staged opening */
-const CAP=700;let st=null,seq=0,inT=0,mo=null,revAt=0,revId=null;/* 2.95.17 steady open */const hold=on=>document.body.classList.toggle('mk-dphold',!!on);
+/* 3.21 fast screens *//* the page waits at most 350 ms for its pictures on TVs and phones (was 700) and never adds 160 ms after it is
+   built; the fade-in still plays. Computers keep the old wait. Off: mkc:dpCapOff=1 */
+const dpShort=!(function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:dpCapOff")==="1"}catch(e){return false}})()&&((typeof IS_TV!=='undefined'&&IS_TV)||(typeof TOUCH_UI!=='undefined'&&TOUCH_UI)||(function(){try{return localStorage.getItem('mkc:dpCapAll')==='1'}catch(e){return false}})());
+const CAP=dpShort?350:700,CAPMIN=dpShort?40:160;let st=null,seq=0,inT=0,mo=null,revAt=0,revId=null;/* 2.95.17 steady open */const hold=on=>document.body.classList.toggle('mk-dphold',!!on);
 const reveal=()=>{clearTimeout(det._mkHoldT);det._mkHoldT=setTimeout(()=>hold(false),det.hidden?0:340);if(!st)return;clearTimeout(st.cap);st=null;
   const lg=det.querySelector('#detailPanel .logo3d.pop');
   try{renderDetail.popAt=now()}catch(e){}revAt=now();try{revId=D.meta&&D.meta.id}catch(e){revId=null}if(lg)lg.style.setProperty('--t0','0s');
@@ -48,7 +51,7 @@ const reveal=()=>{clearTimeout(det._mkHoldT);det._mkHoldT=setTimeout(()=>hold(fa
   mo=null;
   clearTimeout(inT);inT=setTimeout(()=>{det.classList.remove('dp-under');det.classList.add('dp-done');const g=Math.max(1.3,(now()-revAt)/1000).toFixed(3)+'s';det.querySelectorAll('#detailPanel .logo3d').forEach(x=>x.style.setProperty('--t0',g));det.querySelectorAll('#detailPanel .dp-c').forEach(x=>x.style.removeProperty('animation-delay'));det.querySelectorAll('#detailPanel .dp-a').forEach(x=>x.classList.remove('dp-a','dp-c'));det.classList.remove('dp-in','dp-rm');if(mo){mo.disconnect();mo=null}},1100)};
 const ready=tok=>{if(!st||st.tok!==tok)return;
-  const left=Math.max(160,CAP-(now()-st.t0));
+  const left=Math.max(CAPMIN,CAP-(now()-st.t0));
   const imgs=[...det.querySelectorAll('#detailPanel .d-hero>img.bg,#detailPanel .d-hero .hero-logo')].filter(i=>!i.hidden&&i.getAttribute('src'));
   const dec=Promise.all(imgs.map(i=>(i.complete&&i.naturalWidth?(i.decode?i.decode():Promise.resolve()):new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true})}).then(()=>i.decode&&i.decode())).catch(()=>{})));
   Promise.race([dec,new Promise(r=>setTimeout(r,left))]).then(()=>{if(st&&st.tok===tok)requestAnimationFrame(reveal)})};

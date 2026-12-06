@@ -634,9 +634,23 @@ async function openDetail(seed, { videoId } = {}) {
   const el = openLayer('detail'); el.scrollTop = 0;
   const token = ++D.token;
   Object.assign(D, { meta: seed, season: null, video: null, streams: [], filter: 'all', status: null });
-  renderDetail.popId = null; renderDetail(true);
+  renderDetail.popId = null;
+  // 3.21 fast screens: details already fetched (opened before, or fetched while the poster was focused): draw the page once,
+  // complete, instead of a loading page that was replaced in the same moment and never shown. The answer is waited for
+  // only a few microtasks (no frame is painted meanwhile); a slower answer gets the loading page as before.
+  // Off: mkc:loadSkipOff=1
+  let mp = null;
+  if (openDetail.skipOn === undefined) openDetail.skipOn = !(function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:loadSkipOff")==="1"}catch(e){return false}})();
+  if (!openDetail.skipOn) renderDetail(true);
+  try { mp = Promise.resolve(engine.fetchMeta(seed.type, seed.id)); } catch (e) { mp = Promise.reject(e); }
+  if (openDetail.skipOn) {
+    let got = false; mp.then(() => { got = true; }, () => { got = true; });
+    for (let i = 0; i < 64 && !got; i++) await null;
+    if (token !== D.token) return;
+    if (!got) renderDetail(true);
+  }
   let meta = seed;
-  try { meta = (await engine.fetchMeta(seed.type, seed.id)) || seed; } catch (e) { toast(`Showing basic details only (${e.message})`, 'err'); }
+  try { meta = (await mp) || seed; } catch (e) { toast(`Showing basic details only (${e.message})`, 'err'); }
   if (token !== D.token) return;
   meta = remember({ ...seed, ...meta }); D.meta = meta;
   if (meta.type === 'series' && meta.videos && meta.videos.length) {
@@ -1354,7 +1368,7 @@ function loadUrl(stream, startAt) {
     hls.on(Hls.Events.LEVEL_SWITCHED, () => { if (!$('#optMenu').hidden) renderOptMenu(); });
     hls.loadSource(src); hls.attachMedia(video);
   } else {
-    video.src = src;
+    video.src = (window.__mkPF && __mkPF.direct && !stream._local && stream._fin && src === stream.url && /^https:/i.test(stream._fin)) ? stream._fin : src; // mk-321-play-fast
   }
 }
 video.addEventListener('error', () => { if (P.stream && !P.hls && P.stream.url) MkHeal.native(P.stream, (video.error && ({ 1: 'aborted', 2: 'network error', 3: 'decode error', 4: 'format not supported or blocked' })[video.error.code]) || 'unknown error'); });
@@ -1868,7 +1882,7 @@ async function selectSub(i, { auto = false } = {}) {
   try {
     if (window.MkNative && MkNative.active) {
       let text = s.text;
-      if (s.kind !== 'mpv' && text == null) { const res = await fetch(s.url); if (!res.ok) throw new Error(`HTTP ${res.status}`); text = await subFromRes(res, s.lang); }
+      if (s.kind !== 'mpv' && text == null) { const res = await subGet(s.url) /*h321:subTime*/; if (!res.ok) throw new Error(`HTTP ${res.status}`); text = await subFromRes(res, s.lang); }
       if (pick !== P.subPick) return;
       await MkNative.subOn(s, text); MkNative.subStyle();
     }
@@ -1877,7 +1891,7 @@ async function selectSub(i, { auto = false } = {}) {
     else if (s.kind === 'native') { const t = s.track && Array.from(video.textTracks).includes(s.track) ? s.track : video.textTracks[s.idx]; if (!t) throw new Error('the track is gone'); t.mode = 'showing'; styleCues(); }
     else {
       let text = s.text;
-      if (text == null) { const res = await fetch(s.url); if (!res.ok) throw new Error(`HTTP ${res.status}`); text = await subFromRes(res, s.lang); }
+      if (text == null) { const res = await subGet(s.url) /*h321:subTime*/; if (!res.ok) throw new Error(`HTTP ${res.status}`); text = await subFromRes(res, s.lang); }
       // another subtitle (or another source) was picked while this one downloaded: two tracks would both stay on screen
       if (pick !== P.subPick || P.stream !== st0) return;
       clearSubTracks();
@@ -2292,7 +2306,14 @@ const palRemote = debounce((t, token, local) => {
     .then((metas) => metas.slice(0, 16).forEach((m, i) => { remember(m); const prev = found.get(m.id); const base = 12 - i * .6; if (!prev || prev.base < base) found.set(m.id, { m: { ...(prev ? prev.m : {}), ...m }, base }); }))
     .catch(() => {}).finally(() => { pending--; flush(); }));
 }, 140);
-$('#palInput').addEventListener('input', (e) => renderPalette(e.target.value));
+// 3.21 fast screens: the typed letter shows at once; the results are drawn once after the next paint (keys typed meanwhile
+// share one draw). Enter, Up, Down and Tab draw a pending result first, so they act on fresh results. Off: mkc:palLazyOff=1
+{
+  const palLazyOff = (function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:palLazyOff")==="1"}catch(e){return false}})();
+  const palFlush = () => { PAL._rq = 0; if (!PAL._due) return; PAL._due = 0; renderPalette($('#palInput').value); };
+  $('#palInput').addEventListener('input', (e) => { if (palLazyOff) { renderPalette(e.target.value); return; } PAL._due = 1; if (!PAL._rq) PAL._rq = requestAnimationFrame(() => setTimeout(palFlush, 0)); });
+  if (!palLazyOff) addEventListener('keydown', (e) => { if (PAL._due && e.target && e.target.id === 'palInput' && !e.isComposing && (/^(Enter|ArrowDown|ArrowUp|Tab)$/.test(e.key) || e.keyCode === 13)) palFlush(); }, true);
+}
 $('#palInput').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); PAL.sel = clamp(PAL.sel + (e.key === 'ArrowDown' ? 1 : -1), 0, PAL.items.length - 1); palRender(); }
   if (e.key === 'Enter') { e.preventDefault(); const it = PAL.items[PAL.sel]; if (it && (it.kind === 'status' || it.kind === 'chips') && PAL.q && looksLikeAsk(PAL.q)) { closePalette(); showAsk(PAL.q); } else palRun(PAL.sel); }
@@ -2326,6 +2347,7 @@ const Nav = {
   },
   // each candidate is measured once per key press (rects), not once to filter and again to score
   rects: new Map(),
+  cvOn: !(function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:navCvOff")==="1"}catch(e){return false}})(),
   items(root) {
     const out = [], rects = this.rects; rects.clear();
     const railR = new Map(), vh = innerHeight;
@@ -2334,7 +2356,16 @@ const Nav = {
       const pr = el.parentElement;
       if (pr && pr.classList.contains('rail')) {
         let rr = railR.get(pr);
-        if (rr === undefined) { const b = pr.getBoundingClientRect(); rr = b.bottom > -vh * 1.5 && b.top < vh * 2.5; railR.set(pr, rr); }
+        // 3.21 fast screens: a row the browser is skipping (content-visibility, far off screen) is left out without measuring it,
+        // which would force its whole layout inside the key press. Only when its row box (sized without laying out its
+        // inside) is off screen: a row added a moment ago can still count as skipped while it is on screen.
+        // Old WebViews without checkVisibility measure as before. Off: mkc:navCvOff=1
+        if (rr === undefined) {
+          let skip = false;
+          if (Nav.cvOn && pr.checkVisibility && !pr.checkVisibility({ contentVisibilityAuto: true })) { const sec = pr.closest('section'); if (sec) { const q = sec.getBoundingClientRect(); skip = q.bottom <= 0 || q.top >= vh; } }
+          if (skip) rr = false; else { const b = pr.getBoundingClientRect(); rr = b.bottom > -vh * 1.5 && b.top < vh * 2.5; }
+          railR.set(pr, rr);
+        }
         if (!rr) continue;
       }
       const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || el.closest('[hidden]')) continue;
@@ -2352,9 +2383,12 @@ const Nav = {
     return el && !el.closest('[hidden]') ? el : null;
   },
   mem: new WeakMap(), auto: null, settleT: 0,
+  // 3.21 fast screens: focus first, then the class (guarded), so focus() does not force a style pass. Off: mkc:navOrderOff=1
+  orderOn: !(function(){try{return localStorage.getItem("mkc:fastScreensOff")==="1"||localStorage.getItem("mkc:navOrderOff")==="1"}catch(e){return false}})(),
   focus(el, fast) {
-    for (const x of [...document.getElementsByClassName('nav-focus')]) x.classList.remove('nav-focus');
-    el.classList.add('nav-focus'); el.focus({ preventScroll: true });
+    if (!Nav.orderOn) { for (const x of [...document.getElementsByClassName('nav-focus')]) x.classList.remove('nav-focus');
+      el.classList.add('nav-focus'); el.focus({ preventScroll: true }); }
+    else { el.focus({ preventScroll: true }); for (const x of [...document.getElementsByClassName('nav-focus')]) if (x !== el) x.classList.remove('nav-focus'); if (!el.classList.contains('nav-focus')) el.classList.add('nav-focus'); }
     if (IS_TV && document.getElementById('toasts').children.length) setTimeout(tvToastClear, 260); /* 3.5.9 */
     this.mem.set(this.root(), el); const rail = el.closest('.rail'); if (rail) { rail._navLast = el; if (rail._inf) Endless.near(rail, el); }
     if (!IS_TV) { if (this.kb) this.kbShow(el, rail, fast ? 'auto' : 'smooth'); else el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; }

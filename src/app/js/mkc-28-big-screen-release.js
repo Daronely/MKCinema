@@ -1022,7 +1022,7 @@ const Split = {
     if (s && s.kind === 'hls') { try { t.hls.subtitleDisplay = true; t.hls.subtitleTrack = s.idx; } catch (e) { /* none */ } }
     else if (s) {
       try {
-        let text = s.text; if (text == null) { const r = await fetch(s.url); if (!r.ok) throw new Error(`HTTP ${r.status}`); text = await r.text(); }
+        let text = s.text; if (text == null) { const r = await subGet(s.url) /*h321:subTime*/; if (!r.ok) throw new Error(`HTTP ${r.status}`); text = await r.text(); }
         const vtt = StremioEngine.toVtt(text, s.fileName || s.url || ''), cues = [];
         const T = /((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})[^\n]*\n([\s\S]*?)(?=\n\n|\n*$)/g;
         const sec = (v) => { const p = v.replace(',', '.').split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; };
@@ -1125,7 +1125,7 @@ const Tools = {
     if (i < 0) { toast('Second subtitles off', 'info', 1600, 'sub2'); return; }
     const s = P.subs[i];
     try {
-      let text = s.text; if (text == null) { const r = await fetch(s.url); if (!r.ok) throw new Error(`HTTP ${r.status}`); text = await r.text(); }
+      let text = s.text; if (text == null) { const r = await subGet(s.url) /*h321:subTime*/; if (!r.ok) throw new Error(`HTTP ${r.status}`); text = await r.text(); }
       const vtt = StremioEngine.toVtt(text, s.fileName || s.url || ''), cues = [];
       const T = /((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})[^\n]*\n([\s\S]*?)(?=\n\n|\n*$)/g;
       const sec = (v) => { const p = v.replace(',', '.').split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; };
@@ -2686,7 +2686,7 @@ const Networks = {
   },
   chPlace() {
     const net = $('#netRow'); if (!net || !net.isConnected) return;
-    if (!this.CH) { this.chLoad().then(() => { if (S.view === 'home') this.place(); }).catch(() => { /* the row stays away until the list loads */ }); return; }
+    if (!this.CH) { const ld = () => this.chLoad().then(() => { if (S.view === 'home') this.place(); }).catch(() => { /* the row stays away until the list loads */ }); /*mk-321-fb*/ if (window.MkRow1 && !MkRow1.ok('netRowLate')) { if (!this.chW1) { this.chW1 = 1; MkRow1.then(() => { this.chW1 = 0; ld(); }); } } else ld(); return; }
     if (!this.CH.length) return;
     const sec = $('#chRow') || this.chRow(); if (net.nextElementSibling !== sec) net.after(sec);
   },

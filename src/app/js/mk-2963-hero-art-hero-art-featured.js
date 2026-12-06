@@ -85,6 +85,7 @@ const HeroArt = {
   },
   // checks every banner title, three at a time, in banner order, so the ones that fail leave before they come round
   sweep() {
+    /*mk-321-fb*/ if (window.MkRow1 && !MkRow1.ok('heroSweepLate')) { if (!this.rq1) { this.rq1 = 1; MkRow1.then(() => { this.rq1 = 0; if (S.hero && S.hero.length) this.sweep(); }); } return; }
     const gen = this.gen, q = S.hero.filter((m) => this.state(m) === undefined); let i = 0;
     const run = () => {
       const m = q[i++]; if (!m) return;

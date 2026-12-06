@@ -129,7 +129,7 @@
     later.push(function () {
       cover();
       // the next picture is fetched while this one shows (not with Data Saver on)
-      setTimeout(function () {
+      var nx1 = function () {
         try {
           var c = navigator.connection; if (c && c.saveData) return;
           if (!S.hero || S.hero.length < 2) return;
@@ -138,7 +138,8 @@
           if (lo && !smalls[lo]) { var sm = new Image(); sm.decoding = 'async'; try { sm.referrerPolicy = 'no-referrer'; } catch (e) { /* old */ } sm.src = lo; smalls[lo] = sm; smallN.push(lo); if (smallN.length > 6) delete smalls[smallN.shift()]; }
           pre(u);
         } catch (e) { /* optional */ }
-      }, 1500);
+      };
+      /*mk-321-fb*/ if (window.MkRow1 && !MkRow1.ok('nextPicLate')) MkRow1.then(function () { setTimeout(nx1, 300); }); else setTimeout(nx1, 1500);
     });
     // moving on by itself waits until the next picture is in (at most 6 s more); a swipe or a click never waits
     if (typeof nextHero === 'function') {

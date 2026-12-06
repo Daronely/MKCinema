@@ -65,13 +65,106 @@ self.fetch = function (u, o) {
 };
 
 /* ---------------- Network: Range reads straight from the host (MKCinema never proxies video) ---------------- */
+/* mk-321-play-fast (the page sends the switches with 'open'; an older page sends none = everything as before):
+   head:   the file's start is read only until the MKV header (up to the first Cluster) or the MP4 index is in, not a fixed
+           512 KB; the rest of that read is kept for the engine's first segment (no second request), and a page-started
+           read (op 'pre') is taken over so the read does not wait for this worker to start.
+   yld:    the read loops and the sound converter give the message queue a turn every ~40 ms of work, so a seek, an audio
+           switch or a stop is answered at once instead of after the whole buffer target.
+   direct: after a resolver's redirect, later reads go straight to the file (a refused direct read goes back to the
+           resolver's address). */
+const PF = { on: false, head: false, yld: false, direct: false };
+const Yield = { t: 0, async go() { if (!PF.yld) return; const n = performance.now(); if (n - this.t < 40) return; await new Promise((r) => setTimeout(r, 0)); this.t = performance.now(); } };
+const Pre = { p: null, res: null, early: null };
+function headDone(u) {
+  const n = u.length; if (n < 16) return false;
+  if (u[0] === 0x1A && u[1] === 0x45 && u[2] === 0xDF && u[3] === 0xA3) {
+    try {
+      const eb = readId(u, 0, n), es = eb && readSize(u, eb[1], n); if (!es) return false;
+      let p = eb[1] + es[1] + es[0];
+      while (p < n) { const i = readId(u, p, n), z = i && readSize(u, p + i[1], n); if (!z) return false; if (i[0] === ID.Segment) { p = p + i[1] + z[1]; break; } p += i[1] + z[1] + z[0]; }
+      while (p < n) {
+        const i = readId(u, p, n), z = i && readSize(u, p + i[1], n); if (!z) return false;
+        if (i[0] === ID.Cluster || z[0] === UNKNOWN) return true;
+        const end = p + i[1] + z[1] + z[0]; if (end > n) return false;
+        p = end;
+      }
+    } catch (e) { return false; }
+    return false;
+  }
+  // MP4: done once the index (moov) is complete, or when the media data comes first (the index is read from the end)
+  const t4 = readStr(u, 4, 4);
+  if (t4 === 'ftyp' || t4 === 'moov' || t4 === 'mdat' || t4 === 'wide' || t4 === 'free') {
+    let p = 0, g = 0;
+    while (p + 16 <= n && g++ < 64) {
+      let size = readUint(u, p, 4); const type = readStr(u, p + 4, 4);
+      if (size === 1) size = readUint(u, p + 8, 8); else if (size === 0) return true;
+      if (size < 8 || !/^[\x20-\x7e]{4}$/.test(type)) return false;
+      if (type === 'moov') return p + size <= n;
+      if (type === 'mdat') return true;
+      p += size;
+    }
+    return false;
+  }
+  return false; // TS and anything else: the whole 512 KB as before
+}
 const Net = {
-  url: '', headers: {}, size: 0,
+  url: '', orig: '', headers: {}, size: 0, park: null, noPark: false,
+  async nf(range, signal) {
+    const o = () => ({ headers: { ...this.headers, Range: range }, signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const direct = this.url !== this.orig && !!this.orig;
+    let r;
+    try { r = await fetch(this.url, o()); } catch (e) { if (!direct || (signal && signal.aborted)) throw e; this.url = this.orig; return fetch(this.url, o()); }
+    if (direct && (r.status === 401 || r.status === 403 || r.status === 404 || r.status === 410 || r.status >= 500)) { try { if (r.body) r.body.cancel(); } catch (e) { /* closed */ } this.url = this.orig; return fetch(this.url, o()); }
+    if (PF.direct && !direct && r.redirected && r.status === 206 && /^https:/i.test(r.url || '')) this.url = r.url;
+    return r;
+  },
+  dropPark() { const k = this.park; this.park = null; if (k) { clearTimeout(k.t); try { if (k.reader) k.reader.cancel(); } catch (e) { /* closed */ } } },
+  async head0() {
+    const ctl = new AbortController(); let t = setTimeout(() => ctl.abort(), 5000);
+    let r;
+    if (Pre.p) {
+      const pp = Pre.p; Pre.p = null;
+      const m = await Promise.race([pp, new Promise((res) => setTimeout(() => res({ err: 'the host took too long to answer' }), 5000))]);
+      if (m.err) { clearTimeout(t); throw new Error(m.err); }
+      r = { status: m.status, redirected: !!m.redirected, url: m.url || '', headers: { get: (k) => (/content-range/i.test(k) ? m.cr || null : null) }, body: m.body || null };
+      if (PF.direct && r.redirected && r.status === 206 && /^https:/i.test(r.url)) this.url = r.url;
+      if (r.status !== 206 && r.body) { try { r.body.cancel(); } catch (e) { /* closed */ } }
+      if (r.status === 206 && !r.body) { clearTimeout(t); throw new Error('the host sent no data'); }
+    } else try { r = await this.nf('bytes=0-524287', ctl.signal); } catch (e) { clearTimeout(t); throw e; }
+    if (r.status === 206) post({ op: 'hdr' }); // the host answered: a copy that never answers can be passed over sooner
+    if (r.status !== 206) {
+      clearTimeout(t); ctl.abort();
+      if (r.status === 200) return { buf: new Uint8Array(0), total: 0, noRange: true }; /* mk-2863-big: never download a whole film into memory */
+      throw new Error(`the host answered ${r.status}`);
+    }
+    let rdr = null; clearTimeout(t); t = setTimeout(() => { ctl.abort(); try { if (rdr) rdr.cancel(); } catch (e) { /* closed */ } }, 15000);
+    const cr = r.headers.get('content-range') || '', mm = cr.match(/\/(\d+)\s*$/);
+    const reader = rdr = r.body.getReader(); let buf = new Uint8Array(65536), len = 0, ended = false, head = false;
+    try {
+      while (len < 524288) {
+        const x = await reader.read(); if (x.done) { ended = true; break; }
+        const v = x.value; if (len + v.length > buf.length) { const nb = new Uint8Array(Math.max(buf.length * 2, len + v.length)); nb.set(buf.subarray(0, len)); buf = nb; }
+        buf.set(v, len); len += v.length;
+        if (headDone(buf.subarray(0, len))) { head = true; break; }
+      }
+    } catch (e) { clearTimeout(t); throw e; }
+    clearTimeout(t);
+    const out = buf.slice(0, Math.min(len, 524288)); buf = null;
+    const mkv = out[0] === 0x1A && out[1] === 0x45;
+    const keep = head && mkv && !ended && len < 524288 && !this.noPark;
+    if (!keep && !ended) { try { reader.cancel(); } catch (e) { /* closed */ } }
+    if (head && mkv && !this.noPark) {
+      // kept for the engine's first segment (with the read still open); dropped after 2 s when no start takes it
+      this.dropPark(); const k = { reader: keep ? reader : null, buf: out }; k.t = setTimeout(() => { if (this.park === k) this.dropPark(); }, 2000); this.park = k;
+    }
+    return { buf: out, total: mm ? Number(mm[1]) : 0 };
+  },
   async range(a, b, signal, ms = 15000) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
     const kill = () => ctl.abort(); if (signal) signal.addEventListener('abort', kill, { once: true });
     try {
-      const r = await fetch(this.url, { headers: { ...this.headers, Range: `bytes=${a}-${b}` }, signal: ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const r = await this.nf(`bytes=${a}-${b}`, ctl.signal);
       if (r.status !== 206) {
         if (r.status === 200 && a === 0) { ctl.abort(); /* mk-2863-big: never download a whole film into memory */ return { buf: new Uint8Array(0), total: 0, noRange: true }; }
         throw new Error(r.status === 200 ? 'the host ignores byte ranges' : `the host answered ${r.status}`);
@@ -319,8 +412,9 @@ function audioMime(t) {
   }
 }
 async function probe(url, headers, lazy) { /* mk-3121-ps2: lazy = the seek index loads in the background */
-  Net.url = url; Net.headers = headers || {};
-  const first = await Net.range(0, 524287, null, 5000);
+  Net.url = url; Net.orig = url; Net.headers = headers || {}; Net.dropPark();
+  const first = PF.head ? await Net.head0() : await Net.range(0, 524287, null, 5000);
+  if (!PF.head) post({ op: 'hdr' });
   if (first.noRange) throw new Error('the host does not allow byte-range reads');
   Net.size = first.total || 0;
   const u = first.buf, n = u.length;
@@ -575,7 +669,7 @@ async function runMp4(t, gen) {
   const want = () => { const t = St.v ? St.lastVideoT : St.lastAudioT; return t == null || t < St.until; };
   const open = async (at) => {
     try { if (reader) reader.cancel(); } catch (e) { /* ignore */ }
-    const r = await fetch(Net.url, { headers: { ...Net.headers, Range: `bytes=${at}-` }, signal: St.ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const r = await Net.nf(`bytes=${at}-`, St.ctl.signal);
     if (r.status !== 206) throw new Error(r.status === 200 ? 'the host stopped allowing byte ranges' : `the host answered ${r.status}`);
     reader = r.body.getReader(); buf = new Uint8Array(0); base = at;
   };
@@ -589,9 +683,10 @@ async function runMp4(t, gen) {
     while (base + buf.length < off + size) {
       while (!want() && gen === St.gen) await new Promise((res) => { St.wake = res; setTimeout(res, 1000); });
       if (gen !== St.gen) return null;
+      await Yield.go(); if (gen !== St.gen) return null;
       const { value, done } = await reader.read();
       if (gen !== St.gen) return null;
-      if (done) { /* mk-3105-short */ if (shortOk(base + buf.length, 0)) { const r = await fetch(Net.url, { headers: { ...Net.headers, Range: `bytes=${base + buf.length}-` }, signal: St.ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.status !== 206) throw new Error('the file ended early'); reader = r.body.getReader(); continue; } throw new Error('the file ended early'); }
+      if (done) { /* mk-3105-short */ if (shortOk(base + buf.length, 0)) { const r = await Net.nf(`bytes=${base + buf.length}-`, St.ctl.signal); if (r.status !== 206) throw new Error('the file ended early'); reader = r.body.getReader(); continue; } throw new Error('the file ended early'); }
       const nb = new Uint8Array(buf.length + value.length); nb.set(buf); nb.set(value, buf.length); buf = nb;
     }
     return buf.slice(off - base, off - base + size);
@@ -850,12 +945,13 @@ async function runTs(t, gen) {
   while (gen === St.gen) {
     let reader = null;
     try {
-      const r = await fetch(Net.url, { headers: { ...Net.headers, Range: `bytes=${base + buf.length}-` }, signal: St.ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const r = await Net.nf(`bytes=${base + buf.length}-`, St.ctl.signal);
       if (r.status !== 206) throw new Error(r.status === 200 ? 'the host stopped allowing byte ranges' : `the host answered ${r.status}`);
       reader = r.body.getReader();
       for (;;) {
         while (!want() && gen === St.gen) await new Promise((res) => { St.wake = res; setTimeout(res, 1000); });
         if (gen !== St.gen) return;
+        await Yield.go(); if (gen !== St.gen) return;
         const { value, done } = await reader.read();
         if (gen !== St.gen) return;
         if (done) { /* mk-3105-short */ if (shortOk(base + buf.length, 1)) break; dm.flush(); await finish(gen); return; }
@@ -1045,6 +1141,7 @@ class Rescue {
   end() { const batch = this.pending || []; this.pending = []; const tok = this.tok, gen = St.gen; this.q = this.q.then(() => this.run(batch, tok, gen, true)); return this.q; }
   async run(batch, tok, gen, fin) {
     if (tok !== this.tok || gen !== St.gen) return;
+    await Yield.go(); if (tok !== this.tok || gen !== St.gen) return; // mk-321-play-fast: a seek waits for one batch, not the whole queue
     const la = this.la;
     if (this.flushNext) {
       // after a seek: fresh decoder state, so no sound from the old spot leaks in
@@ -1099,6 +1196,7 @@ class Listen extends Rescue {
   }
   async run(batch, tok, gen, fin) {
     if (tok !== this.tok || gen !== St.gen) return;
+    await Yield.go(); if (tok !== this.tok || gen !== St.gen) return; // mk-321-play-fast: a seek waits for one batch, not the whole queue
     const la = this.la;
     if (this.flushNext) {
       this.flushNext = false;
@@ -1190,18 +1288,25 @@ function onAudio(data, pts) {
 async function run(pos, gen) {
   let buf = new Uint8Array(0), base = pos, p = 0, clusterTc = 0, clusterEnd = -1, retries = 0;
   const want = () => { const t = St.v ? St.lastVideoT : St.lastAudioT; return t == null || t < St.until; };
+  // mk-321-play-fast: the check's read of the file's start goes on from here (no second request, no second wait)
+  let parked = null, seed = null;
+  { const k = Net.park; Net.park = null; if (k) { clearTimeout(k.t); if (pos >= 0 && pos < k.buf.length) { parked = k.reader; seed = k.buf.slice(pos); } else { try { if (k.reader) k.reader.cancel(); } catch (e) { /* closed */ } } } }
   while (gen === St.gen) {
     let reader = null;
     try {
       const ctl = St.ctl;
-      const r = await fetch(Net.url, { headers: { ...Net.headers, Range: `bytes=${base + buf.length}-` }, signal: ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (r.status !== 206 && r.status !== 200) throw new Error(`the host answered ${r.status}`);
-      if (r.status === 200 && base + buf.length > 0) throw new Error('the host stopped allowing byte ranges');
-      reader = r.body.getReader();
+      if (parked) { reader = parked; parked = null; const rd = reader; ctl.signal.addEventListener('abort', () => { try { rd.cancel(); } catch (e) { /* closed */ } }, { once: true }); }
+      else if (!seed) {
+        const r = await Net.nf(`bytes=${base + buf.length}-`, ctl.signal);
+        if (r.status !== 206 && r.status !== 200) throw new Error(`the host answered ${r.status}`);
+        if (r.status === 200 && base + buf.length > 0) throw new Error('the host stopped allowing byte ranges');
+        reader = r.body.getReader();
+      }
       for (;;) {
         while (!want() && gen === St.gen) await new Promise((res) => { St.wake = res; setTimeout(res, 1000); });
         if (gen !== St.gen) return;
-        const { value, done } = await reader.read();
+        let value, done;
+        if (seed) { value = seed; seed = null; done = false; } else if (!reader) break; else { await Yield.go(); if (gen !== St.gen) return; ({ value, done } = await reader.read()); }
         if (gen !== St.gen) return;
         if (done) { /* mk-3105-short */ if (shortOk(base + buf.length, 1)) break; await finish(gen); return; }
         retries = 0;
@@ -1265,9 +1370,12 @@ async function start(t, gen) {
 self.onmessage = async (e) => {
   const m = e.data || {};
   try {
+    if (m.op === 'pre') { if (Pre.res) { const f = Pre.res; Pre.res = null; f(m); } else Pre.early = m; return; } // mk-321-play-fast
     if (m.op === 'open') {
+      { const f = m.fast && typeof m.fast === 'object' ? m.fast : null; PF.on = !!f; PF.head = !!(f && f.head); PF.yld = !!(f && f.yld); PF.direct = !!(f && f.direct); }
+      if (m.pre && PF.head && !m.blob) Pre.p = new Promise((res) => { if (Pre.early) { res(Pre.early); Pre.early = null; } else Pre.res = res; });
       if (m.blob) LocalFiles.set(String(m.url), m.blob);
-      try { const info = await probe(m.url, m.headers, !!m.lazy); post({ op: 'info', info }); }
+      try { const info = await probe(m.url, m.headers, !!m.lazy); if (PF.direct && Net.orig && Net.url !== Net.orig) info.final = Net.url; post({ op: 'info', info }); }
       catch (err) { post({ op: 'fail', reason: err.message || String(err), container: err.container || '' }); }
     } else if (m.op === 'start' || m.op === 'seek' || m.op === 'audio') {
       St.gen = m.gen; if (St.ctl) St.ctl.abort();
@@ -1296,6 +1404,7 @@ self.onmessage = async (e) => {
       St.until = m.until || (m.t + 30);
       await start(m.t || 0, m.gen);
     } else if (m.op === 'subs') { St.subs = new Set(m.nums || []); }
+    else if (m.op === 'unpark') { Net.noPark = true; Net.dropPark(); } // mk-321-play-fast: another copy was chosen
     else if (m.op === 'until') { St.until = m.t; if (St.wake) St.wake(); }
     else if (m.op === 'close') { St.gen++; if (St.ctl) St.ctl.abort(); self.close(); }
   } catch (err) { post({ op: 'error', reason: err.message || String(err) }); }

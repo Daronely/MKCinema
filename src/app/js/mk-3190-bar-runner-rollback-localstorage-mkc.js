@@ -13,18 +13,19 @@ function el(n){const r=RUN[n];const s=d.createElement('span');s.className='mk-ru
  s.style.cssText=`--rn:${r[0]};--rms:${r[3]}ms;--rw:calc(var(--rh) * ${(r[1]/r[2]).toFixed(4)})`;
  const i=new Image();i.decoding='async';i.alt='';i.draggable=false;i.src=`rn/${n}-run.webp`;i.onerror=()=>{s.remove()};s.appendChild(i);return s}
 function put(k,n){if(!k)return;const o=k.querySelector(':scope>.mk-run');if(o&&o.dataset.n===n)return;if(o)o.remove();if(n)k.appendChild(el(n))}
-function apply(){const n=cfg();if(n)R.dataset.mkrun=n;else delete R.dataset.mkrun;put(d.getElementById('sKnob'),n);last=-1;try{edge()}catch(e){}d.querySelectorAll('#optMenu .pt-seek .knob').forEach(k=>put(k,n))}
+function apply(){const n=cfg();if(n){R.dataset.mkrun=n;hook()}else if('mkrun' in R.dataset)delete R.dataset.mkrun;/*h321:runApply*/put(d.getElementById('sKnob'),n);last=-1;try{edge()}catch(e){}d.querySelectorAll('#optMenu .pt-seek .knob').forEach(k=>put(k,n))}
 /* running only while the film really plays */
 const v=d.getElementById('video'),pl=d.getElementById('player');
-function go(){if(!pl)return;const on=!!(v&&!v.paused&&!v.ended&&v.readyState>=3);pl.classList.toggle('mk-run-go',on)}
-if(v)['play','playing','pause','waiting','ended','emptied','seeking','seeked','canplay'].forEach(e=>v.addEventListener(e,go));
+function go(){if(!pl)return;const on=!!(R.dataset.mkrun&&v&&!v.paused&&!v.ended&&v.readyState>=3);if(pl.classList.contains('mk-run-go')!==on)pl.classList.toggle('mk-run-go',on)/*h321:runGo*/}
+var hooked=false;/*h321:runHook the film's events and the bar's size are watched only once a runner is picked*/
 /* at the very start of a film the runner would hang off the left end of the bar (over the title badges): it slides
    onto the bar instead. Only writes while the playhead is within one runner length of the start. */
 let W=0,last=-1;const sk=d.getElementById('seek');
-try{if(sk&&window.ResizeObserver)new ResizeObserver(()=>{W=sk.clientWidth;last=-1;edge()}).observe(sk)}catch(e){}
+function hook(){if(hooked)return;hooked=true;if(v)['play','playing','pause','waiting','ended','emptied','seeking','seeked','canplay'].forEach(e=>v.addEventListener(e,go));try{if(sk&&window.ResizeObserver)new ResizeObserver(()=>{W=sk.clientWidth;last=-1;edge()}).observe(sk)}catch(e){}}
+if((function(){try{return typeof MkHz==='undefined'||MkHz.off('featIdle')}catch(e){return true}})())hook();/*h321:runHook2*/
 function edge(){const r=d.querySelector('#sKnob>.mk-run');if(!r||!W)return;const p=(window.MkSeekPaint&&MkSeekPaint.c>0)?MkSeekPaint.c:0;
  const x=Math.max(0,Math.round(r.offsetWidth*.72-p*W));if(x===last)return;last=x;r.style.transform=x?`translateX(${x}px)`:''}
-try{const M=window.MkSeekPaint;if(M&&M.cur){const c=M.cur;M.cur=function(){const r=c.apply(this,arguments);if(last!==0||this.c*W<200)edge();return r}}}catch(e){}
+try{const M=window.MkSeekPaint;if(M&&M.cur){const c=M.cur;M.cur=function(){const r=c.apply(this,arguments);if(hooked&&(last!==0||this.c*W<200))edge();return r}/*h321:runPaint*/}}catch(e){}
 /* the Runner row in Player Settings > Themes, right after Position marker */
 function mark(){d.querySelectorAll('.mkr-sec [data-mkrun]').forEach(x=>{const on=x.dataset.mkrun===cfg();x.classList.toggle('on',on);x.setAttribute('aria-checked',String(on))})}
 function row(p){if(!p||p.querySelector('.mkr-sec'))return;const secs=p.querySelectorAll('.pt-sec');if(secs.length<3)return;

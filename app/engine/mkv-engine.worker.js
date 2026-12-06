@@ -37,6 +37,11 @@ function readSize(u, p, end) {
   return [all ? UNKNOWN : v, n];
 }
 function readUint(u, p, n) { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + u[p + i]; return v; }
+/* a lacing VINT (RFC 9559) is not an element size: the all-ones pattern is a real value (1-octet 0xFF = 127), not "unknown" */
+function readVint(u, p, end) {
+  const s = readSize(u, p, end); if (!s) return null; const n = s[1];
+  return [s[0] === UNKNOWN ? 2 ** (7 * n) - 1 : s[0], n];
+}
 function readFloat(u, p, n) { const d = new DataView(u.buffer, u.byteOffset + p, n); return n === 4 ? d.getFloat32(0) : n === 8 ? d.getFloat64(0) : 0; }
 function readStr(u, p, n) { let s = ''; for (let i = 0; i < n; i++) { if (!u[p + i]) break; s += String.fromCharCode(u[p + i]); } return s; }
 function readUtf8(u, p, n) { try { return new TextDecoder().decode(u.subarray(p, p + n)).replace(/\0+$/, ''); } catch (e) { return readStr(u, p, n); } }
@@ -1253,7 +1258,7 @@ async function findCluster(at0) {
   return null;
 }
 function parseBlock(u, p, end, clusterTc, key) {
-  const tn = readSize(u, p, end); const num = tn[0]; let q = p + tn[1];
+  const tn = readVint(u, p, end); const num = tn[0]; let q = p + tn[1];
   const rel = (u[q] << 8 | u[q + 1]) << 16 >> 16; const flags = u[q + 2]; q += 3;
   const isV = St.v && num === St.v.num, isA = St.a && num === St.a.num;
   if (!isV && !isA) {
@@ -1268,8 +1273,8 @@ function parseBlock(u, p, end, clusterTc, key) {
   const count = u[q++] + 1; const sizes = [];
   if (lacing === 1) { for (let i = 0; i < count - 1; i++) { let s = 0, b; do { b = u[q++]; s += b; } while (b === 255); sizes.push(s); } }
   else if (lacing === 3) {
-    let s = readSize(u, q, end); q += s[1]; sizes.push(s[0]); let prev = s[0];
-    for (let i = 1; i < count - 1; i++) { const r = readSize(u, q, end); const bias = (2 ** (7 * r[1] - 1)) - 1; prev += r[0] - bias; q += r[1]; sizes.push(prev); }
+    let s = readVint(u, q, end); q += s[1]; sizes.push(s[0]); let prev = s[0];
+    for (let i = 1; i < count - 1; i++) { const r = readVint(u, q, end); const bias = (2 ** (7 * r[1] - 1)) - 1; prev += r[0] - bias; q += r[1]; sizes.push(prev); }
   } else { const each = Math.floor((end - q) / count); for (let i = 0; i < count - 1; i++) sizes.push(each); }
   sizes.push(end - q - sizes.reduce((a, b) => a + b, 0));
   let tt = pts;

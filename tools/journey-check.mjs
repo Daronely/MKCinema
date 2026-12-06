@@ -334,6 +334,8 @@ class Run {
     await this.ctx.addInitScript(probe);
     // JC_PAGE=<folder>/index.html: on the live address, serve this page instead of the live one (tests a patched
     // build with everything the live address unlocks, such as Google sign-in and Where to watch)
+    // JC_DIR=<folder>: on the live address, every file that exists in this folder (lz/, yh.js, ...) comes from it
+    if (LIVE && process.env.JC_DIR) { const DIR = path.resolve(process.env.JC_DIR); await this.ctx.route((u) => u.origin === new URL(APP).origin, (route) => { let pth = decodeURIComponent(new URL(route.request().url()).pathname); if (pth.endsWith('/')) pth += 'index.html'; const f = path.join(DIR, pth); if (!f.startsWith(DIR) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fallback(); return route.fulfill({ status: 200, headers: { 'content-type': (TYPES[path.extname(f)] || 'application/octet-stream') + (path.extname(f) === '.html' ? '; charset=utf-8' : ''), 'cache-control': 'no-store' }, body: fs.readFileSync(f) }); }); }
     if (LIVE && PAGE) await this.ctx.route((u) => u.origin === new URL(APP).origin && (u.pathname === '/' || u.pathname === '/index.html'), (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(PAGE) }));
     // the checker is not a person: its visits never go into the app's anonymous usage and problem counts
     // (JC_USAGE=1 prints the problem counts the app would have sent, to compare with what the checker saw)
@@ -556,7 +558,7 @@ class Run {
 /* ---------- the journeys ---------- */
 const POSTER = '#view-home .rail > .card[data-id^="tt"], #homeRows .rail > .card[data-id^="tt"]';
 async function homeTo(r) { // back to a clean Home
-  await r.ev(() => { try { for (let i = 0; i < 6 && typeof back === 'function' && (__jc.panels().length || document.documentElement.classList.contains('ezb-menu-open')); i++) back(); if (window.S && S.view !== 'home') go('home'); scrollTo(0, 0); } catch (e) { /* keep */ } });
+  await r.ev(() => { try { for (let i = 0; i < 6 && typeof back === 'function' && (__jc.panels().length || document.documentElement.classList.contains('ezb-menu-open')); i++) back(); if (window.S && S.view !== 'home') go('home'); scrollTo(0, 0); if (window.MKRail && MKRail.nav && MKRail.nav.classList.contains('open')) back(); } catch (e) { /* keep */ } });
   await r.p.waitForTimeout(1500);
 }
 async function openSeed(r, id, type) { // puts a card for a known title at the top of Home, so every run opens the same thing

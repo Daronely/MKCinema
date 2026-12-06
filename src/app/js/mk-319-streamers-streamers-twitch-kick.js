@@ -121,7 +121,7 @@
     helix: function (path) {
       var self = this;
       return Promise.all([this.token(), Api.get('tw=cfg')]).then(function (r) {
-        return fetch('https://api.twitch.tv/helix' + path, { headers: { authorization: 'Bearer ' + r[0].at, 'client-id': r[1].id }, credentials: 'omit', referrerPolicy: 'no-referrer' })
+        return fetchT('https://api.twitch.tv/helix' + path, { headers: { authorization: 'Bearer ' + r[0].at, 'client-id': r[1].id }, credentials: 'omit', referrerPolicy: 'no-referrer' }, 10000)
           .then(function (res) { if (res.status === 401) { self.put(null); throw new Error('signed out'); } return res.json(); });
       });
     },
@@ -200,8 +200,9 @@
       }
       if (this.act) { $all('[data-lhv],[data-spxopen]', sw).forEach(function (b) { b.classList.remove('on'); b.setAttribute('aria-selected', 'false'); }); has.classList.add('on'); has.setAttribute('aria-selected', 'true'); if (!this.view()) this.leave(); }
     },
-    enter: function () {
-      if (!this.view()) { ok(function () { go('tv'); }); setTimeout(function () { Tab.enter(); }, 120); return; }
+    enter: function (n) {
+      // go('tv') may never take (no Live TV rows yet): stop after about six seconds instead of retrying for the session
+      if (!this.view()) { if ((n || 0) >= 50) return; ok(function () { go('tv'); }); setTimeout(function () { Tab.enter((n || 0) + 1); }, 120); return; }
       this.act = true; D.documentElement.classList.add('st-tab'); this.sync(); this.draw();
     },
     leave: function () {

@@ -188,10 +188,11 @@
           const need = Math.min(0, Math.round(top - 8 - (fr.bottom - was))); document.documentElement.style.setProperty('--fd-fab', `${need}px`);
         } }
       el.classList.toggle('fd-in-saver', !!inSaver);
+      document.documentElement.classList.toggle('fd-saver-tick', !!inSaver && !el.hidden); // old TV engines drop body:has() rules
     },
     tick() {
       const on = this.want(), html = document.documentElement;
-      if (!on) { if (this.el && !this.el.hidden) { this.el.hidden = true; clearInterval(this.fadeT); this.sig = ''; } html.classList.contains('fd-on') && html.classList.remove('fd-on'); return; }
+      if (!on) { if (this.el && !this.el.hidden) { this.el.hidden = true; clearInterval(this.fadeT); this.sig = ''; } html.classList.contains('fd-on') && html.classList.remove('fd-on'); html.classList.remove('fd-saver-tick'); return; }
       if (!this.el) this.build();
       const was = this.el.hidden; this.el.hidden = false; html.classList.toggle('fd-on', !document.body.classList.contains('saver-on'));
       this.place(); this.paint();

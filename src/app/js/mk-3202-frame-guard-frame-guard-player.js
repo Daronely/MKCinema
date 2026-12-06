@@ -7,7 +7,7 @@
   try {
     var ls = window.localStorage;
     if (ls.getItem('mkc:guardOff') === '1') return;
-    var SB = 'allow-scripts allow-same-origin allow-presentation', ytOff = ls.getItem('mkc:ytSbOff') === '1';
+    var SB = 'allow-scripts allow-same-origin allow-presentation', ytOff = ls.getItem('mkc:ytSbOff') === '1', sbOff = ls.getItem('mkc:sbOff') === '1';
     var PLAYERS = /(^|\.)(youtube\.com|youtube-nocookie\.com|twitch\.tv|kick\.com)$/i, YT = /(^|\.)youtube(-nocookie)?\.com$/i;
     var other = function (u) {
       try { var x = new URL(String(u), location.href); return /^https?:$/.test(x.protocol) && x.origin !== location.origin ? x : null; } catch (e) { return null; }
@@ -17,7 +17,10 @@
     var dress = function (f, u) {
       if (!f || f.hasAttribute('sandbox')) return;
       var x = other(u);
-      if (!x || !player(x) || (ytOff && (YT.test(x.hostname) || /^\/yt\//.test(x.pathname)))) return;
+      if (!x || !player(x)) return;
+      // the old-way switches also hold when a frame is re-sourced later: YouTube (mkc:ytSbOff), Twitch and Kick (mkc:sbOff)
+      var isYt = YT.test(x.hostname) || /^\/yt\//.test(x.pathname);
+      if (isYt ? ytOff : sbOff) return;
       sa.call(f, 'sandbox', SB);
     };
     var IP = window.HTMLIFrameElement && HTMLIFrameElement.prototype, d = IP && Object.getOwnPropertyDescriptor(IP, 'src');

@@ -1775,10 +1775,8 @@ const AvTracks = {
       // mkc-2721-av: nothing in this page could read the file's tracks. The Android app's own player reads every track
       // itself, so there it takes over at the same moment and shows the file's languages.
       if (r.note && this.native()) return `<button type="button" class="on av-fixed" tabindex="-1"><i data-lucide="audio-lines"></i>This copy’s audio</button><button type="button" data-avnative><i data-lucide="languages"></i>Choose the language</button><p class="av-note">This host doesn’t let the MKCinema player read the file’s languages, so MKCinema’s Android player opens at this moment and lists every language in the file.</p>`;
-      // nothing could read the file's tracks: say what plays, and where another language can be picked
-      let xp = null;
-      try { xp = r.note && P.stream && handoffUrl(P.stream) ? (extPlayer() || playersHere().find((p) => !p.m3u)) : null; } catch (e) { xp = null; }
-      return `<button type="button" class="on av-fixed" tabindex="-1"><i data-lucide="audio-lines"></i>This copy’s audio</button>${xp ? `<p class="av-note">Other languages in this file can’t be switched in this browser.</p><button type="button" data-avxp="${esc(xp.id)}"><i data-lucide="external-link"></i>${esc(`Open in ${playerName(xp)}`)}</button>` : ''}`;
+      // nothing could read the file's tracks: say what plays (never send anyone to another player: owner's rule)
+      return '<button type="button" class="on av-fixed" tabindex="-1"><i data-lucide="audio-lines"></i>This copy’s audio</button>';
     }
     if (r.how === 'one') return r.rows.map((t) => `<button type="button" class="on av-fixed" tabindex="-1"><i data-lucide="audio-lines"></i>${esc(t.label)}</button>`).join('');
     return r.rows.map((t) => `<button type="button" class="${t.on ? 'on' : ''}${t.bad ? ' av-bad' : ''}" data-avaudio="${t.i}" data-avhow="${r.how}" aria-pressed="${t.on}"><i data-lucide="${t.on ? 'check' : 'audio-lines'}"></i>${esc(t.label)}</button>`).join('');
@@ -1796,8 +1794,6 @@ const AvTracks = {
   },
   bind(m) {
     $$('[data-avaudio]', m).forEach((b) => b.addEventListener('click', () => this.pick(b.dataset.avhow, Number(b.dataset.avaudio))));
-    const xp = $('[data-avxp]', m);
-    if (xp) xp.onclick = () => { const p = PLAYERS.find((x) => x.id === xp.dataset.avxp), ctx = P.ctx, st = P.stream; if (!p) return; m.hidden = true; closePlayer(); Handoff.launch(p, ctx, st); };
     const snd = $('[data-avsound]', m); if (snd) snd.onclick = () => { m.hidden = true; PxMenu.open('audio'); };
     const nat = $('[data-avnative]', m);
     if (nat) nat.onclick = () => { const s = P.stream, ctx = P.ctx; if (!s || !ctx) return; const at = pNow(); s._avNative = true; s._mkAudUser = true; m.hidden = true; P.force = true; playStream(ctx, s, { startAt: at }); };
@@ -2036,7 +2032,7 @@ function renderOptMenu() {
     <h5>Zoom</h5><div class="seg-row">${[1, 1.1, 1.25, 1.5].map((z) => `<button type="button" class="${P.zoom === z ? 'on' : ''}" data-zoom="${z}">${Math.round(z * 100)}%</button>`).join('')}</div>
     ${TOUCH_UI && !IS_TV ? '<button type="button" data-lock><i data-lucide="lock"></i>Lock controls</button>' : ''}
     <button type="button" data-amb><i data-lucide="sun"></i>Ambilight ${P.amb ? 'on' : 'off'}</button>
-    ${handoffUrl(P.stream) ? `<h5>Open in another app</h5>${playersHere().map((p) => `<button type="button" data-xp="${esc(p.id)}"><i data-lucide="${p.m3u ? 'list-video' : 'external-link'}"></i>${esc(p.m3u ? '.m3u playlist' : p.name)}</button>`).join('')}<button type="button" data-xcopy><i data-lucide="copy"></i>Copy stream link</button>` : ''}`;
+    ${handoffUrl(P.stream) ? '<button type="button" data-xcopy><i data-lucide="copy"></i>Copy stream link</button>' : ''}`;
   $$('[data-speed]', m).forEach((b) => b.addEventListener('click', () => { video.playbackRate = Number(b.dataset.speed); renderOptMenu(); }));
   $$('[data-level]', m).forEach((b) => b.addEventListener('click', () => { P.hls.currentLevel = Number(b.dataset.level); renderOptMenu(); }));
   $$('[data-audio]', m).forEach((b) => b.addEventListener('click', () => { const i = Number(b.dataset.audio); if (P.hls && P.hls.audioTracks.length > 1) P.hls.audioTrack = i; else Array.from(video.audioTracks).forEach((t, k) => { t.enabled = k === i; }); renderOptMenu(); }));
@@ -2044,7 +2040,6 @@ function renderOptMenu() {
   $$('[data-zoom]', m).forEach((b) => b.addEventListener('click', () => { P.zoom = Number(b.dataset.zoom); applyPicture(); renderOptMenu(); }));
   const lk = $('[data-lock]', m); if (lk) lk.onclick = () => { m.hidden = true; setLock(true); };
   const amb = $('[data-amb]', m); if (amb) amb.onclick = () => { $('#pAmb').click(); renderOptMenu(); };
-  $$('[data-xp]', m).forEach((b) => b.addEventListener('click', () => { const p = PLAYERS.find((x) => x.id === b.dataset.xp), ctx = P.ctx, st = P.stream; m.hidden = true; closePlayer(); Handoff.launch(p, ctx, st); }));
   const xc = $('[data-xcopy]', m); if (xc) xc.onclick = () => copyText(handoffUrl(P.stream));
   icons();
 }
@@ -2342,7 +2337,7 @@ const Nav = {
     if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open')) { const fa = document.getElementsByClassName('focus-ask')[0], sa = document.getElementsByClassName('sup-ask')[0], ask = fa && sa ? (fa.compareDocumentPosition(sa) & 4 ? fa : sa) : fa || sa; if (ask) return ask; }
     if (!$('#player').hidden && !$('#xray').hidden && $('#xray').contains(document.activeElement)) return $('#xray');
     if (!$('#player').hidden) { const d = $('.drawer.open', $('#player')); return d || (!$('#subMenu').hidden ? $('#subMenu') : !$('#optMenu').hidden ? $('#optMenu') : !$('#dspPop').hidden ? $('#dspPop') : (!$('#pMsg').hidden ? $('#pMsg') : $('#hud'))); }
-    for (const id of [/* 3.6.3 tv trailer remote */ 'trailer', 'tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
+    for (const id of [/* recovery code over Settings */ 'rcLayer', /* 3.6.3 tv trailer remote */ 'trailer', 'tour', 'stremioImport', 'palette', 'settings', 'tastePick', 'addons', /* 3.5.2 nosrc remote */ 'noSrc', 'epSheet', 'detail', 'askLayer']) if (!($(`#${id}`) || { hidden: 1 }).hidden) return $(`#${id}`);
     return $('#app');
   },
   // each candidate is measured once per key press (rects), not once to filter and again to score
@@ -2515,6 +2510,7 @@ function back() {
   // 2.91.5: the Menu first (TV remotes hand Back to the page, not the Escape key the menu listens for)
   if (document.documentElement.classList.contains('ezb-menu-open')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return; }
   for (const id of ['castLayer', 'partyLayer']) if (!$(`#${id}`).hidden) { closeLayer(id); return; }
+  if (!$('#rcLayer').hidden) { closeLayer('rcLayer'); return; } // the recovery-code dialog sits over Settings: Back closes it, not the app
   if (IS_TV && Nav.root().matches('.focus-ask, .sup-ask')) { Nav.root().remove(); tvBackHook(); Nav.settle(); return; }
   if (IS_TV && $('#player').hidden && !document.body.classList.contains('layer-open') && typeof Remote !== 'undefined' && Remote.hintEl) { Remote.unhint(); return; }
   if (!$('#player').hidden) {

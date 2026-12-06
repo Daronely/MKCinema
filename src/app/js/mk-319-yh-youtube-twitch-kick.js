@@ -397,7 +397,7 @@
       const y = this.yt(); if (this.i && y && y.getDuration) ok(() => Pos.save(this.i, y.getCurrentTime() || 0, y.getDuration() || 0));
       clearInterval(this.tick); this.tick = 0; this.i = null;
       const b = this.box(); if (b) { b.classList.remove('yh-on'); $$('.yh-side,.yh-skip', b).forEach((x) => x.remove()); }
-      $$('#yhSpeed,#yhCc,#yhMini').forEach((x) => x.remove()); $$('#trSeek .yh-mk').forEach((x) => x.remove());
+      $$('#yhSpeed,#yhCc,#yhMini,#ypParty').forEach((x) => x.remove()); $$('#trSeek .yh-mk').forEach((x) => x.remove());
       if (this.mini) { this.mini = false; $('#trailer').classList.remove('yh-mini'); document.documentElement.classList.remove('yh-mini-on'); }
       if (!silent && YH.page && S.view === 'yth') YH.render();
     },

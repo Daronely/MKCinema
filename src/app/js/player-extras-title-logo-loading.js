@@ -62,7 +62,9 @@ const DSP = {
     if (!this.clean()) return false;
     try {
       const AC = window.AudioContext || window.webkitAudioContext; const ctx = this.ctx = this.ctx || new AC();
-      const src = ctx.createMediaElementSource(video);
+      // createMediaElementSource works once per <video>: keep the one already made, so a failed attach can be tried again
+      const src = this.src = this.src || ctx.createMediaElementSource(video);
+      try { src.disconnect(); } catch (e) { /* a graph half-built by a failed attempt must not play twice */ }
       const n = this.n = {
         hp: ctx.createBiquadFilter(), eq: ctx.createBiquadFilter(), comp: ctx.createDynamicsCompressor(), makeup: ctx.createGain(),
         dry: ctx.createGain(), wet: ctx.createGain(), split: ctx.createChannelSplitter(2), merge: ctx.createChannelMerger(2), haas: ctx.createDelay(0.05),

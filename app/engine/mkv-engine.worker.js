@@ -37,6 +37,11 @@ function readSize(u, p, end) {
   return [all ? UNKNOWN : v, n];
 }
 function readUint(u, p, n) { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + u[p + i]; return v; }
+/* a lacing VINT (RFC 9559) is not an element size: the all-ones pattern is a real value (1-octet 0xFF = 127), not "unknown" */
+function readVint(u, p, end) {
+  const s = readSize(u, p, end); if (!s) return null; const n = s[1];
+  return [s[0] === UNKNOWN ? 2 ** (7 * n) - 1 : s[0], n];
+}
 function readFloat(u, p, n) { const d = new DataView(u.buffer, u.byteOffset + p, n); return n === 4 ? d.getFloat32(0) : n === 8 ? d.getFloat64(0) : 0; }
 function readStr(u, p, n) { let s = ''; for (let i = 0; i < n; i++) { if (!u[p + i]) break; s += String.fromCharCode(u[p + i]); } return s; }
 function readUtf8(u, p, n) { try { return new TextDecoder().decode(u.subarray(p, p + n)).replace(/\0+$/, ''); } catch (e) { return readStr(u, p, n); } }
@@ -159,6 +164,16 @@ const Net = {
       this.dropPark(); const k = { reader: keep ? reader : null, buf: out }; k.t = setTimeout(() => { if (this.park === k) this.dropPark(); }, 2000); this.park = k;
     }
     return { buf: out, total: mm ? Number(mm[1]) : 0 };
+  },
+  /* the file's full size when the first answer did not say it: Content-Range is hidden from pages unless the host exposes
+     it, and some hosts send "bytes 0-x/*". A "bytes=0-" request's Content-Length is the whole file; only its headers are read. */
+  async total(ms = 5000) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await this.nf('bytes=0-', ctl.signal);
+      const m = (r.headers.get('content-range') || '').match(/\/(\d+)\s*$/), n = Number(r.headers.get('content-length')) || 0;
+      return m ? Number(m[1]) : r.status === 206 || r.status === 200 ? n : 0;
+    } catch (e) { return 0; } finally { clearTimeout(t); ctl.abort(); }
   },
   async range(a, b, signal, ms = 15000) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
@@ -359,7 +374,8 @@ function parseTracks(u, p, end) {
         default:
       }
     }
-    if (t.bcp && !t.lang) t.lang = t.bcp.split('-')[0];
+    // RFC 9559: a missing Language element means English (the spec default); LanguageBCP47, when present, replaces Language
+    if (t.bcp) t.lang = t.bcp.split('-')[0];
     list.push(t);
   }
   return list;
@@ -416,7 +432,7 @@ async function probe(url, headers, lazy) { /* mk-3121-ps2: lazy = the seek index
   const first = PF.head ? await Net.head0() : await Net.range(0, 524287, null, 5000);
   if (!PF.head) post({ op: 'hdr' });
   if (first.noRange) throw new Error('the host does not allow byte-range reads');
-  Net.size = first.total || 0;
+  Net.size = first.total || await Net.total(); // an unknown size would mean no seeking and no duration
   const u = first.buf, n = u.length;
   if (n < 64) throw new Error('the file is empty');
   if (readStr(u, 4, 4) === 'ftyp' || readStr(u, 4, 4) === 'moov' || readStr(u, 4, 4) === 'mdat' || readStr(u, 4, 4) === 'wide') { await probeMp4(first); return describeFile(); }
@@ -722,7 +738,7 @@ function tsSync(u) {
 function pesPts(u, p) { return ((u[p] >> 1) & 7) * 1073741824 + ((u[p + 1] << 7 | u[p + 2] >> 1) * 32768) + ((u[p + 3] << 7) | (u[p + 4] >> 1)); }
 /* splits packets into PES units; onPes(pid, pts, dts, payload) */
 class TsDemux {
-  constructor(onPes, want) { this.onPes = onPes; this.want = want; this.acc = new Map(); }
+  constructor(onPes, want) { this.onPes = onPes; this.want = want; this.acc = new Map(); this.sec = new Map(); }
   push(u, start) {
     const pk = Ts.pk, o = pk === 192 ? 4 : 0;
     let p = start;
@@ -732,7 +748,7 @@ class TsDemux {
       if (!(afc & 1)) continue;
       let d = q + 4; if (afc & 2) d += 1 + u[q + 4]; if (d >= q + 188) continue;
       const seg = u.subarray(d, q + 188);
-      if (pid === 0 || (Ts.pmtPid && pid === Ts.pmtPid)) { if (pusi) this.psi(pid, seg); continue; }
+      if (pid === 0 || (Ts.pmtPid && pid === Ts.pmtPid)) { this.table(pid, seg, pusi); continue; }
       if (!this.want(pid)) continue;
       let a = this.acc.get(pid);
       if (pusi) { if (a) this.emit(pid, a); a = { parts: [], n: 0 }; this.acc.set(pid, a); }
@@ -748,6 +764,16 @@ class TsDemux {
     const flags = u[7] >> 6, hl = u[8]; let pts = null, dts = null;
     if (flags & 2) pts = pesPts(u, 9); if (flags === 3) dts = pesPts(u, 14);
     this.onPes(pid, pts, dts == null ? pts : dts, u.subarray(9 + hl));
+  }
+  /* a PAT/PMT section can run on into the next packets of its PID: gather it whole before reading it (a PMT with many
+     audio tracks or long descriptors is longer than one packet) */
+  table(pid, seg, pusi) {
+    let b = this.sec.get(pid);
+    if (pusi) { b = [seg.slice()]; this.sec.set(pid, b); } else if (b) b.push(seg.slice()); else return;
+    const u = b.length === 1 ? b[0] : cat(b), p = 1 + u[0];
+    if (u.length < p + 3) return;
+    const need = p + 3 + (((u[p + 1] & 15) << 8) | u[p + 2]);
+    if (u.length >= need || b.length > 8) { this.sec.delete(pid); this.psi(pid, u); }
   }
   psi(pid, s) {
     let p = 1 + s[0]; const tid = s[p], len = ((s[p + 1] & 15) << 8) | s[p + 2], end = Math.min(s.length, p + 3 + len - 4);
@@ -1253,7 +1279,7 @@ async function findCluster(at0) {
   return null;
 }
 function parseBlock(u, p, end, clusterTc, key) {
-  const tn = readSize(u, p, end); const num = tn[0]; let q = p + tn[1];
+  const tn = readVint(u, p, end); const num = tn[0]; let q = p + tn[1];
   const rel = (u[q] << 8 | u[q + 1]) << 16 >> 16; const flags = u[q + 2]; q += 3;
   const isV = St.v && num === St.v.num, isA = St.a && num === St.a.num;
   if (!isV && !isA) {
@@ -1268,8 +1294,8 @@ function parseBlock(u, p, end, clusterTc, key) {
   const count = u[q++] + 1; const sizes = [];
   if (lacing === 1) { for (let i = 0; i < count - 1; i++) { let s = 0, b; do { b = u[q++]; s += b; } while (b === 255); sizes.push(s); } }
   else if (lacing === 3) {
-    let s = readSize(u, q, end); q += s[1]; sizes.push(s[0]); let prev = s[0];
-    for (let i = 1; i < count - 1; i++) { const r = readSize(u, q, end); const bias = (2 ** (7 * r[1] - 1)) - 1; prev += r[0] - bias; q += r[1]; sizes.push(prev); }
+    let s = readVint(u, q, end); q += s[1]; sizes.push(s[0]); let prev = s[0];
+    for (let i = 1; i < count - 1; i++) { const r = readVint(u, q, end); const bias = (2 ** (7 * r[1] - 1)) - 1; prev += r[0] - bias; q += r[1]; sizes.push(prev); }
   } else { const each = Math.floor((end - q) / count); for (let i = 0; i < count - 1; i++) sizes.push(each); }
   sizes.push(end - q - sizes.reduce((a, b) => a + b, 0));
   let tt = pts;

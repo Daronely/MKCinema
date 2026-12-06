@@ -197,7 +197,7 @@ const TvCast = {
     $$('[data-ext], [data-m3u]', el).forEach((b) => b.addEventListener('click', () => X8.close('tvcLayer')));
     icons(); X8.open('tvcLayer');
   },
-  init() {
+  initButton() {
     if (IS_TV) return;
     const b = document.createElement('button'); b.className = 'ibtn'; b.id = 'pTvCast'; b.type = 'button'; b.title = 'Send to TV'; b.setAttribute('aria-label', 'Send to TV');
     b.innerHTML = '<i data-lucide="cast"></i>'; b.onclick = () => this.start();
@@ -208,7 +208,7 @@ const TvCast = {
     closePlayer = async function () { if (TvCast.resumeCtx) TvCast.bar(false); TvCast.resumeCtx = null; return close.apply(this, arguments); };
   },
 };
-TvCast.init();
+TvCast.initButton();
 
 /* ---------------- Channels: your own TV playlists ----------------
    M3U / M3U8 playlists (a link or a file), Xtream logins (server, user name, password) and XMLTV guides, shown in Live TV

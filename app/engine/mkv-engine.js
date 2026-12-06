@@ -218,6 +218,7 @@
       this.w = w; this.stream = stream; this.info = info; this.active = true; this.eos = false;
       this.soft = !!r.soft; this.sw = null;
       this.aIdx = r.ai; this.aMode = r.mode; this.gen = 1; this.aGen = 1; this.reqT = startAt || 0; this.reqAt = performance.now();
+      this.hold = false; // a film that ended a remote (AirPlay) stream left it true; it would slow every later film down
       this.label = this.describe(info, r.ai, r.mode);
       this.reason.set(stream, '');
       this.q = { v: [], a: [] }; this.busy = { v: false, a: false }; this.sb = { v: null, a: null }; this.cap = 0;

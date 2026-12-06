@@ -439,9 +439,8 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 
 ### 2026-12-06 04:40 · all · Summary
 - Status: fixed+verified (session)
-- Bugs fixed: 8 (engine: software-HEVC start-up leak, AirPlay hold carry-over, untagged MKV language, EBML lacing VINT; players: mkc:sbOff rollback, leftover party button, Twitch Helix timeout, Live streams retry cap) — wait, that is 8 including the UI/audio ones: 3 + 4 + 2 = 9 fixes in 4 commits.
 - Bugs fixed: 9 across 4 commits (20fd2ac1 engine x3, 65fcd33c players x4, 2a5fa243 TvCast + DSP, f8853882 lacing). Verified on the built page: guard switches and TvCast (Playwright probes), lacing (worker harness).
-- Suspected, logged not fixed: 4 (TS PMT truncation, 206 without Content-Range, outside-player audio-menu handoff [invariant conflict], Back under the ask dialog, DubSigns index) = 5.
+- Suspected, logged not fixed: 5 (TS PMT truncation, 206 without Content-Range, outside-player audio-menu handoff [invariant conflict], Back under the ask dialog, DubSigns index).
 - Reverted: none.
 - Checks: web-src build+check OK, check-links OK, minify + csp-hash OK, es-check on the minified copy 0 not-ES2019, stub grep 0, smoke-web on source and minified OK, layout-check 12 pass / 0 fail (baseline), blocklist --check OK, node --check on engine + server OK. Not run: journey-check (no ffmpeg/catalog access), open-check (5-minute command limit), go vet (no Go toolchain), Android tests (no emulator). Nothing pushed, nothing merged, no signing or version files touched.
 - Branch: fix/bug-hunt (from origin/main ce0c64c5).

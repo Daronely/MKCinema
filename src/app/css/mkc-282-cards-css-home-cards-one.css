@@ -4,7 +4,7 @@
 .hwc-rail{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;scroll-snap-type:x proximity}
 .hwc-rail::-webkit-scrollbar{display:none}
 .hwc-slot{flex:0 0 auto;scroll-snap-align:start;animation:hwcIn .32s ease both}
-.hwc{position:relative;display:flex;align-items:center;gap:12px;width:min(372px,86vw);min-height:84px;padding:10px 12px 10px 10px;border-radius:var(--r-l,16px);background:rgba(var(--kffffff-c,255,255,255),.035);border:1px solid var(--line,rgba(255,255,255,.09))}
+.hwc{position:relative;display:flex;align-items:center;gap:12px;width:min(372px,86vw);min-height:84px;padding:10px 12px 10px 10px;border-radius:var(--r-l,16px);background:rgba(var(--kffffff-c,255,255,255),.035);border:1px solid var(--line,rgba(var(--kffffff-c,255,255,255),.09))}
 .hwc-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:start;cursor:pointer;font:inherit}
 .hwc-art{position:relative;flex:0 0 auto;width:112px;height:63px;border-radius:var(--r-m,10px);overflow:hidden;background:rgba(var(--kffffff-c,255,255,255),.06);display:grid;place-items:center;color:var(--gold)}
 .hwc-art img{width:100%;height:100%;object-fit:cover}

@@ -1,6 +1,6 @@
 /* 2.96.6 addon page message */
-.mk-apg-q{margin:0 0 18px;padding:12px 14px;border-left:3px solid var(--gold,#c9a45c);border-radius:10px;background:rgba(255,255,255,.04);text-align:left;display:grid;gap:4px;font-size:calc(13.5px * var(--ts,1));line-height:1.45;color:var(--text,#eee);overflow-wrap:anywhere}
-.mk-apg-q b{font-weight:600;color:var(--mute,#9a9aa0);font-size:.92em}
+.mk-apg-q{margin:0 0 18px;padding:12px 14px;border-left:3px solid var(--gold,#c9a45c);border-radius:10px;background:rgba(var(--kffffff-c,255,255,255),.04);text-align:left;display:grid;gap:4px;font-size:calc(13.5px * var(--ts,1));line-height:1.45;color:var(--text,var(--keeeeee,#eee));overflow-wrap:anywhere}
+.mk-apg-q b{font-weight:600;color:var(--mute,var(--k9a9aa0,#9a9aa0));font-size:.92em}
 .mk-pnote{flex-wrap:wrap;align-items:center;gap:8px}
 .mk-pnote>span{flex:1 1 220px}
 /* 2.96.6 phone held sideways: the loading title stays two lines and never sits under the play buttons */

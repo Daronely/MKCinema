@@ -8,6 +8,11 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.21.0', date: '2026-12-05', items: [
+    ['new', 'Card shapes', 'Rows can show posters, landscape pictures, wide pictures or cards with the title under them. Pick one for every row or for each row in Layout Studio.'],
+    ['new', 'Two plain looks', 'OLED Black is pure black with plain white type, and Matinee is a clean light look for bright rooms. Pick one in Settings › Appearance.'],
+    ['better', 'Lighter YouTube and Twitch', 'Sponsor, intro and outro skipping is on for YouTube videos, Twitch sound and channels switch without reloading, and TVs keep just one stream player open.'],
+  ] },
   { v: '3.20.1', date: '2026-12-05', items: [
     ['new', 'Split Screen with live streams and YouTube', 'Split Screen now takes Twitch, Kick and YouTube next to films and shows, and it works in a watch party too: everyone sees the same screens.'],
   ] },

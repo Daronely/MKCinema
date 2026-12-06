@@ -5,7 +5,7 @@
    ===================================================================== */
 /* One look, by design: Noir. Matte black, platinum type, graphite hairlines, nothing moving behind the page. */
 const LOOKS = {
-  noir: { label: 'Marquee', blurb: 'Matte black, platinum type and fine hairlines. The original.', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7', meta: '#000000' },
+  noir: { label: 'Marquee', blurb: 'Matte black, platinum type and fine hairlines. The original.', l0: '#000000', lb: '#111113', li: '#f2f2f3', la: '#d9d4c7', meta: '#000000' },oled:{label:"OLED Black",blurb:"Pure black and plain white. No tint and no gold, made for OLED screens.",l0:"#000000",lb:"#0a0a0a",li:"#f2f2f2",la:"#ffffff",meta:"#000000"},matinee:{label:"Matinee",blurb:"Clean white pages and black type, for bright rooms and daytime watching.",l0:"#f8f8f9",lb:"#ffffff",li:"#141416",la:"#2a2a2e",meta:"#f8f8f9",light:!0},
   midnight: { label: 'Late Show', blurb: 'Ink blue blacks and ice silver type, like a cinema before the lights go down.', l0: '#05070c', lb: '#0f1625', li: '#f0f2f5', la: '#bccde4', meta: '#05070c' },
   velvet: { label: 'Front Row', blurb: 'Deep oxblood and soft ivory, with rose gold for the small highlights.', l0: '#0a0506', lb: '#221014', li: '#f4f1f2', la: '#e3c8bd', meta: '#0a0506' },
   sepia: { label: 'Nitrate', blurb: 'Warm umber blacks, cream type and amber highlights, like old film stock.', l0: '#0a0805', lb: '#211912', li: '#f5f2f0', la: '#e8d7b8', meta: '#0a0805' }

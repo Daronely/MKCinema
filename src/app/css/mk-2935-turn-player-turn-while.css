@@ -1,7 +1,7 @@
 /* 2.93.5 player turn: while a phone turns sideways for a film, the player stays black until the new shape is drawn, then fades in */
 html.mk-turn #player>*{opacity:0!important;transition:none!important}
 html.mk-turn-in #player>*{transition:opacity .26s ease!important}
-#mkTurnCover{position:fixed;inset:0;z-index:2147483646;background:#000;pointer-events:none;opacity:1;transition:opacity .28s ease}
+#mkTurnCover{position:fixed;inset:0;z-index:2147483646;background:var(--k000000,#000);pointer-events:none;opacity:1;transition:opacity .28s ease}
 #mkTurnCover.out{opacity:0}
 /* Audio & subtitles on a phone held sideways: sits between the top buttons and the bottom bar, lists scroll
    inside, the Sound settings / Second subtitles / Subtitle settings row always shows */

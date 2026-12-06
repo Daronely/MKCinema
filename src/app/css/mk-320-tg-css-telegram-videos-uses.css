@@ -9,7 +9,7 @@ html.tv .yh-tile .yh-logo-telegram{height:36px}html.tv .tg-mark b{font-size:25px
 #tgBody{max-width:1600px}
 .tg-who{color:var(--mute);font:500 var(--fs-body) var(--f-body)}
 .tg-th img{position:absolute;inset:0}
-.tg-dur{position:absolute;right:8px;bottom:8px;z-index:1;padding:2px 7px;border-radius:6px;background:rgba(10,10,11,.82);color:var(--ink);font:600 12px var(--f-body);font-style:normal}
+.tg-dur{position:absolute;right:8px;bottom:8px;z-index:1;padding:2px 7px;border-radius:6px;background:rgba(var(--k0a0a0b-c,10,10,11),.82);color:var(--ink);font:600 12px var(--f-body);font-style:normal}
 /* sign in */
 .tg-sign{max-width:560px;display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin:8px 0}
 .tg-sign>.tg-mark{height:34px}
@@ -23,9 +23,9 @@ html.tv .yh-tile .yh-logo-telegram{height:36px}html.tv .tg-mark b{font-size:25px
 .tg-f .inp{width:100%;max-width:360px;font-size:18px;letter-spacing:.02em}
 .tg-f small{color:var(--dim)}
 .tg-qrbox{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
-.tg-qr{width:220px;height:220px;padding:10px;border-radius:var(--r-l);background:#fff;display:grid;place-items:center;flex:none}
+.tg-qr{width:220px;height:220px;padding:10px;border-radius:var(--r-l);background:var(--kffffff,#fff);display:grid;place-items:center;flex:none}
 .tg-qr svg{width:100%;height:100%;display:block}
-.tg-qr .yh-load{color:#333}
+.tg-qr .yh-load{color:var(--k333333,#333)}
 .tg-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;color:var(--ink);font:500 var(--fs-body)/1.4 var(--f-body);max-width:280px}
 .tg-steps li::marker{color:var(--dim)}
 /* choose chats */

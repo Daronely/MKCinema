@@ -15,9 +15,9 @@ table.eg{border-collapse:separate;border-spacing:3px;font-variant-numeric:tabula
 table.eg th{font:600 calc(11px * var(--ts,1)) var(--f-mono,monospace);color:var(--mute);padding:2px 4px;text-align:center;white-space:nowrap;position:sticky;top:0;background:var(--n141417,#141417);z-index:1}
 table.eg tbody th{position:sticky;left:0;z-index:1}
 table.eg td.eg-avg,table.eg th.eg-avg{color:var(--ink);font:600 calc(12px * var(--ts,1)) var(--f-mono,monospace);padding-left:10px;text-align:left}
-.eg-c{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:30px;padding:0 4px;border:0;border-radius:6px;font:600 calc(12px * var(--ts,1)) var(--f-mono,monospace);color:#fff;cursor:pointer;position:relative;transition:transform .15s ease}
-button.eg-c:hover,button.eg-c.nav-focus,button.eg-c:focus-visible{transform:scale(1.08);outline:2px solid #fff;outline-offset:1px;z-index:2}
-.eg-c.g5{background:#d8c29a;color:#141210}.eg-c.g4{background:#4f9d6c}.eg-c.g3{background:#3d7c56}.eg-c.g2{background:#3b5a47}.eg-c.g1{background:#8a6a35}.eg-c.g0{background:#8e3b3b}.eg-c.g-na{background:rgba(var(--kffffff-c,255,255,255),.08);color:var(--mute)}
+.eg-c{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:30px;padding:0 4px;border:0;border-radius:6px;font:600 calc(12px * var(--ts,1)) var(--f-mono,monospace);color:var(--kffffff,#fff);cursor:pointer;position:relative;transition:transform .15s ease}
+button.eg-c:hover,button.eg-c.nav-focus,button.eg-c:focus-visible{transform:scale(1.08);outline:2px solid var(--kffffff,#fff);outline-offset:1px;z-index:2}
+.eg-c.g5{background:#d8c29a;color:var(--k141210,#141210)}.eg-c.g4{background:#4f9d6c}.eg-c.g3{background:#3d7c56}.eg-c.g2{background:#3b5a47}.eg-c.g1{background:#8a6a35}.eg-c.g0{background:#8e3b3b}.eg-c.g-na{background:rgba(var(--kffffff-c,255,255,255),.08);color:var(--mute)}
 .eg-c.seen::after{content:'';position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.85}
 .eg-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
 .eg-key .eg-c{min-width:34px;height:22px;cursor:default;font-size:calc(11px * var(--ts,1))}

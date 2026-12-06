@@ -1034,7 +1034,7 @@ async function openTrailer(id) {
   if (engine.offline) { trMsg(`<p>This preview blocks embedded video.</p>${link}`); return; }
   if (!/^https?:$/.test(location.protocol)) {
     // Pages opened as a file get YouTube error 153; the companion server's /yt page gives the embed a real origin
-    if (await proxyOnline()) { $('#trSlot').innerHTML = `<iframe src="${esc(`${String(S.proxy).replace(/\/+$/, '')}/yt/${encodeURIComponent(id)}`)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Trailer"></iframe>`; $('#trBar').hidden = true; return; }
+    if (await proxyOnline()) { $('#trSlot').innerHTML = `<iframe src="${esc(`${String(S.proxy).replace(/\/+$/, '')}/yt/${encodeURIComponent(id)}`)}"${(()=>{try{return localStorage.getItem('mkc:guardOff')==='1'||localStorage.getItem('mkc:ytSbOff')==='1'}catch(e){return false}})()?'':' sandbox="allow-scripts allow-same-origin allow-presentation"'} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Trailer"></iframe>`; $('#trBar').hidden = true; return; }
     trMsg(`<p>Trailers need MKCinema opened from a web address. Start mkcinema-server.js and open http://127.0.0.1:7000.</p>${link}`); return;
   }
   try {

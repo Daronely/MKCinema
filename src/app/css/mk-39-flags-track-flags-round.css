@@ -1,7 +1,7 @@
 
 /* 3.9 track flags: a round flag the size of the row's icon, a quiet ring so dark flags stay visible on dark menus */
-#subMenu .mkf,#optMenu .mkf{flex:none;width:calc(18px * var(--ts,1));height:calc(18px * var(--ts,1));border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.16);object-fit:cover;vertical-align:middle;pointer-events:none}
-#subMenu svg.mkf-g,#optMenu svg.mkf-g{box-shadow:none;color:var(--mute,#9a9aa3);opacity:.85}
+#subMenu .mkf,#optMenu .mkf{flex:none;width:calc(18px * var(--ts,1));height:calc(18px * var(--ts,1));border-radius:50%;box-shadow:0 0 0 1px rgba(var(--kffffff-c,255,255,255),.16);object-fit:cover;vertical-align:middle;pointer-events:none}
+#subMenu svg.mkf-g,#optMenu svg.mkf-g{box-shadow:none;color:var(--mute,var(--k9a9aa3,#9a9aa3));opacity:.85}
 #subMenu .mkf-t,#optMenu .mkf-t{min-width:0}
 #subMenu .mkf-row .av-n{margin-left:auto}
 /* narrow phones: the flag takes the place of the row's small type icon, so the words keep the width they had */

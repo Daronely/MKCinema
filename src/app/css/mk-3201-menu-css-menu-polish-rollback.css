@@ -1,0 +1,36 @@
+
+/* 3.20.1 menu polish (rollback: localStorage mkc:menuFixOff=1, which also adds html.mk-menufix-off). */
+/* Arabic and other right-to-left languages: the side menu's group headings sat on the right while the rows sat on the left. */
+html:not(.mk-menufix-off) #mkSide .mks-h{text-align:left;unicode-bidi:normal}
+/* TV: the row-position dots sat over the side menu rail and over the open menu. They now sit just right of the rail and
+   hide while the menu is open. */
+html.mks-tv:not(.mk-menufix-off) #pvStrip{left:calc(var(--mks-w,84px) + 5px)}
+html.mks-tv.mk-mks-open:not(.mk-menufix-off) #pvStrip{visibility:hidden}
+/* Computer, icons-only side menu on shorter windows: rows were taller than in the full menu, so the last items (Watch from
+   a link, More) fell behind the Settings/Account footer. Rows are tighter below 900 px and a fade shows there is more. */
+@media (max-height:900px){
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide{padding-top:12px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-top{gap:6px;margin-bottom:8px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-i{min-height:34px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-search{min-height:36px;margin-bottom:8px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-h{margin:6px 8px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-me{min-height:42px}
+}
+@media (max-height:800px){
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-i{min-height:31px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-i svg,html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-i>i{width:19px;height:19px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-search{min-height:34px}
+html.mks-pc.mks-mini:not(.mk-menufix-off) #mkSide .mks-h{margin:5px 8px}
+}
+html.mks-pc:not(.mk-menufix-off) #mkSide .mks-list.mk-more-below{-webkit-mask-image:linear-gradient(180deg,var(--k000000,#000) calc(100% - 34px),transparent);mask-image:linear-gradient(180deg,var(--k000000,#000) calc(100% - 34px),transparent)}
+/* TV Settings > Home: the YouTube/Twitch/Kick and Telegram switch tiles squeezed their text into a narrow middle column.
+   In the settings pane they now stack like the welcome question: logo and switch on top, the line under them. */
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile{grid-template-columns:1fr auto;gap:8px 16px;min-height:0;padding:14px 20px}
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile .yh-logo{grid-column:1;grid-row:1}
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile small{grid-column:1/-1;grid-row:2;font-size:calc(16px * var(--ts,1));line-height:1.4}
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile .switch{grid-column:2;grid-row:1}
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile .yh-logo{height:28px}
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile .yh-logo-twitch{height:32px}
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile .yh-logo-kick{height:24px}
+html.tv:not(.mk-menufix-off) #setBody .yh-set .yh-tile .yh-logo-telegram{height:30px}
+html.tv:not(.mk-menufix-off) #setBody .yh-set{width:100%;box-sizing:border-box}

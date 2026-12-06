@@ -1,0 +1,7 @@
+
+/* 3.20.2 start-mix-polish. Rollback: localStorage mkc:smpFixOff=1 (the script then removes this style). */
+#dkPhone.mk-smp-top{z-index:95}
+html.mk-fresh #view-home section.row:not([data-rk="watchlist"]):not(#cwRow) .card[data-mkfo]:not(.t10c){display:none}
+.mk-qgrp{display:contents}
+@media (min-width:761px){.lib-bar .mk-qgrp{display:flex;flex-wrap:nowrap;gap:10px;align-items:center}.lib-bar .mk-qgrp>*{margin:0}}
+@media (max-width:440px){html:not(.tv) .sec-title>.sg-chip{padding-left:10px;padding-right:10px}}

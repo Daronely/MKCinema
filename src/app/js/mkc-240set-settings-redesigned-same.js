@@ -135,7 +135,7 @@ const SetX = {
   init() {
     SET_BLURB.start = 'Players, addons and your first sources';
     renderSettingsNav = function () {
-      SetX.idx = null;
+      SetX.idx = null; /* 3.21.4-settings-find */{ const n0 = $('#setNav'); if (n0) n0.classList.remove('finding'); }
       const groups = SetX.groups(), find = !IS_TV;
       $('#setNav').innerHTML = `<h2 id="setTitle">Settings</h2>${find ? '<label class="sn-search"><i data-lucide="search"></i><input id="setFind" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search settings"></label><div class="sn-results" id="setFindRes" hidden></div>' : ''}${groups.map(([g, list]) => `<div class="sn-group" style="${SetX.hue(g)}">${g ? `<div class="sn-h">${esc(typeof SetX !== "undefined" ? SetX.label(g) : g)}</div>` : ''}<div class="sn-list">${list.map((sec) => `<button type="button" data-nav data-sec="${sec.id}" class="${sec.id === setSection ? 'on' : ''}" aria-current="${sec.id === setSection ? 'page' : 'false'}"><span class="sn-ic"><i data-lucide="${sec.icon}"></i></span><span class="sn-t"><b>${esc(sec.label)}</b><small>${esc(SET_BLURB[sec.id] || '')}</small></span><i data-lucide="chevron-right" class="sn-go"></i></button>`).join('')}</div></div>`).join('')}<div class="sn-foot"><span class="sn-dot"></span><span>MKCinema ${esc(APP_VERSION)}</span><span class="sn-sep">·</span><span>Free forever</span></div>`;
       icons();

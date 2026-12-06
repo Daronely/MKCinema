@@ -56,8 +56,8 @@ void main() {
       this.dec = new Worker(new URL('engine/hevc-decoder.worker.js', location.href));
       this.dec.onmessage = (e) => this.msg(e.data || {});
       this.dec.onerror = () => this.E.fail('the HEVC decoder stopped');
-      this.canvas();
-      this.raf = requestAnimationFrame(() => this.loop());
+      // a browser that refuses WebGL 2 (or a shader that will not build) must not leave its worker, canvas and GL context behind
+      try { this.canvas(); this.raf = requestAnimationFrame(() => this.loop()); } catch (e) { this.destroy(); throw e; }
     }
     /* the engine worker's end of the channel goes to it; this end to the decoder */
     connect(port, gen, t) {

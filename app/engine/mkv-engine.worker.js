@@ -324,7 +324,7 @@ function parseTracks(u, p, end) {
   const list = [];
   for (const e of children(u, p, end)) {
     if (e.id !== ID.TrackEntry) continue;
-    const t = { num: 0, type: 0, codec: '', priv: null, lang: 'eng', name: '', def: true, forced: false, enabled: true, dur: 0, w: 0, h: 0, rate: 8000, ch: 1, bits: 0, strip: null, enc: false, dv: 0, delay: 0 };
+    const t = { num: 0, type: 0, codec: '', priv: null, lang: '', name: '', def: true, forced: false, enabled: true, dur: 0, w: 0, h: 0, rate: 8000, ch: 1, bits: 0, strip: null, enc: false, dv: 0, delay: 0 };
     for (const c of children(u, e.start, e.start + e.size)) {
       const s = c.start, n = c.size;
       switch (c.id) {

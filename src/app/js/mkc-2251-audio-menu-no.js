@@ -24,15 +24,12 @@
     if (st && st.tracks && st.tracks.length === 1) known = [st.tracks[0].label];
     const row = (label, on) => `<button type="button" class="al-row${on ? ' on' : ''}" data-alinfo tabindex="-1"><i data-lucide="audio-lines"></i>${esc(label)}${on ? ' · playing' : ''}</button>`;
     if (known.length <= 1 && !multi) return `${head}${row(known[0] || 'This copy’s audio', true)}`;
-    let xp = null;
-    try { xp = handoffUrl(s) ? (extPlayer() || playersHere().find((p) => !p.m3u)) : null; } catch (e) { xp = null; }
     const list = known.length ? known.map((l) => row(l, false)).join('') : row('Several languages (MULTi)', false);
-    return `${head}${list}<p class="al-note">The file’s default track plays here. Browsers can’t switch tracks inside a file${xp ? `, so open it in ${esc(playerName(xp))} to pick another` : ''}.</p>${xp ? `<button type="button" data-alxp="${esc(xp.id)}"><i data-lucide="external-link"></i>Switch language in ${esc(playerName(xp))}</button>` : ''}`;
+    return `${head}${list}<p class="al-note">The file’s default track plays here. Browsers can’t switch tracks inside a file.</p>`; // never another player (owner's rule)
   };
   const base = renderOptMenu;
   renderOptMenu = function () {
     base(); const m = $('#optMenu'); if (!m) return;
     $$('[data-alinfo]', m).forEach((b) => { b.onclick = (e) => e.preventDefault(); });
-    const x = $('[data-alxp]', m); if (x) x.onclick = () => { const t = $(`[data-xp="${x.dataset.alxp}"]`, m); if (t) t.click(); };
   };
 })();

@@ -304,3 +304,144 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 - Verified by: `node --check app/engine/mkv-engine.worker.js`; minified smoke OK; es-check 0. Not played through a real untagged MKV here.
 - Risk/rollback: files that explicitly tag English still report 'eng'; only untagged tracks now report unknown.
 - New UI text: none
+
+### 2026-12-06 04:20 · module 3 official players/guard · mkc:sbOff rollback stopped working as soon as a Twitch/Kick frame was re-sourced
+- Status: fixed+verified
+- Symptom: with `localStorage['mkc:sbOff']='1'` the first Twitch/Kick frame loads unsandboxed, but the next channel switch, the 6 s swap fallback or a split-screen reload sandboxes it anyway, so the documented old way silently comes back; device: all.
+- Root cause: `mk-3202-frame-guard-frame-guard-player.js` `dress()` only checked `mkc:ytSbOff`, and only for YouTube hosts, so every later `src` assignment re-dressed a Twitch/Kick frame.
+- Fix: `dress()` reads `mkc:sbOff` once and returns for non-YouTube player frames; YouTube keeps `mkc:ytSbOff`.
+- Files: src/app/js/mk-3202-frame-guard-frame-guard-player.js, app/index.html
+- Commit: 65fcd33c
+- Verified by: Playwright probe on the minified build (property and setAttribute paths): default `{tw:true,yt:true,kk:true}`, `mkc:sbOff=1` `{tw:false,yt:true,kk:false}`, `mkc:ytSbOff=1` `{tw:true,yt:false,kk:true}`; web-src build+check, minify+csp-hash, es-check 0, smoke-web minified + source OK.
+- Risk/rollback: the guard still sandboxes by default; only the two documented switches change it.
+- New UI text: none
+
+### 2026-12-06 04:20 · module 3 official players/guard · dead Watch party button left in the trailer bar after a YouTube video
+- Status: fixed, not verified on device
+- Symptom: after closing any YouTube video, every later trailer (films included) shows a Watch party button that does nothing; device: desktop/phone.
+- Root cause: `mk-3191-yt-party-youtube-watch-party.js` `bar()` adds `#ypParty` once and never removes it; `mk-319-yh-youtube-twitch-kick.js` `close()` removed only `#yhSpeed,#yhCc,#yhMini`.
+- Fix: `close()` also removes `#ypParty`; `bar()` re-adds it for the next video because it still tests `W.i`.
+- Files: src/app/js/mk-319-yh-youtube-twitch-kick.js, app/index.html
+- Commit: 65fcd33c
+- Verified by: web-src build+check, minify+csp-hash, es-check 0, smoke-web on the minified and source builds OK. Real YouTube playback not available in this VM.
+- Risk/rollback: none; a party running while the video closes loses only the bar button.
+- New UI text: none
+
+### 2026-12-06 04:20 · module 3 official players/guard · Twitch sign-in could hang forever
+- Status: fixed, not verified on device
+- Symptom: the box stays on "Connecting to Twitch…" and nothing ever resolves when `api.twitch.tv` stalls; device: all.
+- Root cause: `mk-319-streamers-streamers-twitch-kick.js` `TwAuth.helix()` called bare `fetch` with no timeout, while every other call in the module goes through `fetchT`/`Api.get`.
+- Fix: the Helix call uses the shared `fetchT(url, opts, 10000)`.
+- Files: src/app/js/mk-319-streamers-streamers-twitch-kick.js, app/index.html
+- Commit: 65fcd33c
+- Verified by: web-src build+check, es-check 0, minified smoke OK. Needs a real Twitch account to see end to end.
+- Risk/rollback: a slow answer over 10 s now fails instead of hanging; same error path as `Api.secret`.
+- New UI text: none
+
+### 2026-12-06 04:20 · module 3 official players/guard · Live streams tab re-armed its go('tv') timer without a limit
+- Status: fixed, not verified on device
+- Symptom: if `go('tv')` never lands, the tab keeps calling it every 120 ms for the whole session, and Back can be bounced back to Live TV.
+- Root cause: `mk-319-streamers-streamers-twitch-kick.js` `Tab.enter()` scheduled itself unconditionally.
+- Fix: `enter()` counts its attempts and stops after 50 (about six seconds).
+- Files: src/app/js/mk-319-streamers-streamers-twitch-kick.js, app/index.html
+- Commit: 65fcd33c
+- Verified by: web-src build+check, es-check 0, minified smoke OK.
+- Risk/rollback: a Live TV view that takes longer than six seconds to exist no longer gets the tab automatically.
+- New UI text: none
+
+### 2026-12-06 04:27 · module 4 UI/routing · Cast SDK set-up never ran: two `init` keys in the TvCast object
+- Status: fixed+verified
+- Symptom: in Chrome the cast button works but the cast bar comes up empty and its buttons do nothing, and each attempt stacks another `#pTvCast` button and another `closePlayer` wrapper; device: desktop/Chrome.
+- Root cause: `src/app/js/mkc-28-big-screen-release.js` `TvCast` had `init()` twice (SDK set-up at 108, button at 200); the later key wins, so `TvCast.init` was the button function and `load()` never created `remote`/`ctl`.
+- Fix: the button function is `initButton()`, called once at load; `init()` is again the SDK set-up that `load()` uses.
+- Files: src/app/js/mkc-28-big-screen-release.js, app/index.html
+- Commit: 2a5fa243
+- Verified by: page probe on the minified build: `Object.keys(TvCast)` has `init` and `initButton`, `String(TvCast.init)` contains `CastContext.getInstance`, exactly 1 `#pTvCast`; web-src build+check, minify+csp-hash, es-check 0, smoke-web OK. A real Chromecast was not available here.
+- Risk/rollback: casting still needs the SDK to load; nothing else reads `TvCast.init`.
+- New UI text: none
+
+### 2026-12-06 04:27 · module 2 audio · a failed audio-graph attach poisoned the <video> for the session
+- Status: fixed, not verified on device
+- Symptom: if building the WebAudio graph throws once (a lazy builder failing), Volume boost / Listen on phone can never attach again in that session, and the film can play silent until reload.
+- Root cause: `player-extras-title-logo-loading.js` `DSP.attach()` called `createMediaElementSource(video)` afresh each attempt and only set `attached` at the end, so a retry hit `InvalidStateError` (the browser allows one source per element).
+- Fix: the created source is kept on `this.src` and reused, so a retry rebuilds the graph around the same source.
+- Files: src/app/js/player-extras-title-logo-loading.js, app/index.html
+- Commit: 2a5fa243
+- Verified by: web-src build+check, minify+csp-hash, es-check 0, smoke-web OK. The failure needs a forced throw, not reproduced here.
+- Risk/rollback: a rebuilt graph adds nodes to the same source; the normal path is unchanged.
+- New UI text: none
+
+### 2026-12-06 04:34 · module 1 playback/engine · EBML lacing values read as element sizes, so an all-ones VINT broke the block
+- Status: fixed+verified
+- Symptom: a SimpleBlock whose first lace size or signed difference is coded as the all-ones VINT (a legal 127 / +64 in one octet) plays as zero-length frames, and a track number of 127 is dropped entirely; device: all.
+- Root cause: `app/engine/mkv-engine.worker.js` `parseBlock` read the track number and the EBML lace sizes with `readSize`, which maps the all-ones pattern to `UNKNOWN` (-1) because it is an element-size reader.
+- Fix: new `readVint()` next to `readSize()` maps the all-ones pattern to its real value; `parseBlock` uses it for the track number and both lace reads.
+- Files: app/engine/mkv-engine.worker.js
+- Commit: f8853882
+- Verified by: harness that loads the real worker in a Node vm and calls `parseBlock`: before `[0,0,383]` / `[100,101,291]`, after `[127,127,127]` / `[100,164,228]`; `node --check`, minified smoke OK, es-check 0.
+- Risk/rollback: ordinary (non-all-ones) values read exactly as before; unknown-size elements still use `readSize`.
+- New UI text: none
+
+### 2026-12-06 04:36 · module 1 playback/engine · suspected: a PMT that spans more than one TS packet is truncated
+- Status: suspected, not fixed
+- Symptom: audio tracks missing from the picker, or no audio, on MPEG-TS files with many streams or long descriptors.
+- Root cause: `app/engine/mkv-engine.worker.js` `TsDemux.psi()` is only called for the payload-unit-start packet and clamps `end` to that packet, so PSI continuation packets are dropped.
+- Fix: none (needs a >184-byte PMT to reproduce; not available here).
+- Files: app/engine/mkv-engine.worker.js (unchanged)
+- Commit: -
+- Verified by: code reading only.
+- Risk/rollback: n/a
+- New UI text: none
+
+### 2026-12-06 04:36 · module 1 playback/engine · suspected: a 206 with no Content-Range gives no duration and no seek position
+- Status: suspected, not fixed
+- Symptom: on hosts that omit the total size, the seek bar jumps back to the start on TS files and `File.duration` stays 0.
+- Root cause: `Net.size` only learns the total from `content-range`; `tsSeekPos` and cue-less `seekPos` fall back to `{pos: Ts.off, t: 0}`.
+- Fix: none (needs such a host to test against).
+- Files: app/engine/mkv-engine.worker.js (unchanged)
+- Commit: -
+- Verified by: code reading only.
+- Risk/rollback: n/a
+- New UI text: none
+
+### 2026-12-06 04:36 · module 2 audio/subtitles · code and brief disagree: the audio menu still offers to open an outside player app
+- Status: suspected, not fixed (needs an owner decision; changing it is an invariant-2/3 change, not a bug fix)
+- Symptom: when a file has languages this browser cannot switch, `mkc-2251-audio-menu-no.js` and `AvTracks.html()` in `application-views-detail-player-studio.js` render "open it in <player name>" / "Switch language in <player name>" buttons.
+- Root cause: legacy `Handoff.launch` flow still wired to `data-alxp` / `data-avxp`; `mk-2891` and `audio-language-chrome-edge-android.js` both say the app must never send anyone to another app.
+- Fix: none applied — removing it changes product behaviour and translated strings, so it is logged per 4.4 instead.
+- Files: src/app/js/mkc-2251-audio-menu-no.js, src/app/js/application-views-detail-player-studio.js (unchanged)
+- Commit: -
+- Verified by: code reading only.
+- Risk/rollback: n/a
+- New UI text: none
+
+### 2026-12-06 04:36 · module 4 UI/routing · suspected: Back hides the title page under an open ask dialog
+- Status: suspected, not fixed
+- Symptom: with the pick/ask sheet open over a title page, Back closes the title page and leaves the dialog over Home; the next Back closes the dialog.
+- Root cause: `application-views-detail-player-studio.js` back handling closes `#detail` before `#askLayer`.
+- Fix: none (no repro; may be deliberate).
+- Files: src/app/js/application-views-detail-player-studio.js (unchanged)
+- Commit: -
+- Verified by: code reading only.
+- Risk/rollback: n/a
+- New UI text: none
+
+### 2026-12-06 04:36 · module 2 audio · suspected: DubSigns indexes the file's track list with a debrid stream index
+- Status: suspected, not fixed
+- Symptom: Signs & Songs can assume the wrong track is playing on a multi-audio TorBox file whose stream list counts the video stream, so subtitles switch when they should not.
+- Root cause: `mkc-2380-dubsigns-signs-songs-with.js` `DubSigns.audio()` uses `s._audio` (debrid stream index) against `f.tracks.filter(t => t.type === 2)`; `mkc-2601al` documents that index as counting every stream.
+- Fix: none (needs a real multi-audio TorBox file).
+- Files: src/app/js/mkc-2380-dubsigns-signs-songs-with.js (unchanged)
+- Commit: -
+- Verified by: code reading only.
+- Risk/rollback: n/a
+- New UI text: none
+
+### 2026-12-06 04:40 · all · Summary
+- Status: fixed+verified (session)
+- Bugs fixed: 8 (engine: software-HEVC start-up leak, AirPlay hold carry-over, untagged MKV language, EBML lacing VINT; players: mkc:sbOff rollback, leftover party button, Twitch Helix timeout, Live streams retry cap) — wait, that is 8 including the UI/audio ones: 3 + 4 + 2 = 9 fixes in 4 commits.
+- Bugs fixed: 9 across 4 commits (20fd2ac1 engine x3, 65fcd33c players x4, 2a5fa243 TvCast + DSP, f8853882 lacing). Verified on the built page: guard switches and TvCast (Playwright probes), lacing (worker harness).
+- Suspected, logged not fixed: 4 (TS PMT truncation, 206 without Content-Range, outside-player audio-menu handoff [invariant conflict], Back under the ask dialog, DubSigns index) = 5.
+- Reverted: none.
+- Checks: web-src build+check OK, check-links OK, minify + csp-hash OK, es-check on the minified copy 0 not-ES2019, stub grep 0, smoke-web on source and minified OK, layout-check 12 pass / 0 fail (baseline), blocklist --check OK, node --check on engine + server OK. Not run: journey-check (no ffmpeg/catalog access), open-check (5-minute command limit), go vet (no Go toolchain), Android tests (no emulator). Nothing pushed, nothing merged, no signing or version files touched.
+- Branch: fix/bug-hunt (from origin/main ce0c64c5).

@@ -444,3 +444,57 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 - Reverted: none.
 - Checks: web-src build+check OK, check-links OK, minify + csp-hash OK, es-check on the minified copy 0 not-ES2019, stub grep 0, smoke-web on source and minified OK, layout-check 12 pass / 0 fail (baseline), blocklist --check OK, node --check on engine + server OK. Not run: journey-check (no ffmpeg/catalog access), open-check (5-minute command limit), go vet (no Go toolchain), Android tests (no emulator). Nothing pushed, nothing merged, no signing or version files touched.
 - Branch: fix/bug-hunt (from origin/main ce0c64c5).
+
+### 2026-12-06 05:45 · review · Claude review of the freebuff-bug-hunt branch
+- Status: reviewed
+- Verified: 7 of Freebuff's 9 fixes are correct as committed (TvCast, AirPlay hold, soft-HEVC cleanup, sbOff switch, #ypParty, Twitch timeout + Live tab cap, EBML lacing VINTs).
+- Corrected: "MKV tracks with no Language element reported as English" was wrong: RFC 9559 5.1.4.1.19 gives Language the default `eng`, so a missing element means English (older mkvmerge omitted it for English tracks). The default is `eng` again; the valid half stays: LanguageBCP47, when present, now replaces Language.
+- Completed: the one-source DSP retry now disconnects the half-built graph first, so a retry after a late failure cannot play the sound twice.
+- Commit: fcdb93a6
+- Verified by: web-src check, minify + csp-hash, es-check on the minified copy 0, smoke source + minified, layout 12/12, journey-check phone + desktop + TV 0 problems.
+
+### 2026-12-06 05:45 · module 2 audio · audio menus offered to open another player app (owner approved removal)
+- Status: fixed+verified
+- Symptom: the Sound tab said "open it in <app> to pick another" with a "Switch language in <app>" button, and the Audio & subtitles list offered "Open in <app>" when tracks could not be read.
+- Fix: removed the data-alxp / data-avxp buttons and their handlers, and the "Open in another app" section of Player settings (Copy stream link stays). The older hide-after-render patches (mk-3124-player-no-xp and friends) are now no-ops.
+- Files: src/app/js/mkc-2251-audio-menu-no.js, src/app/js/application-views-detail-player-studio.js, app/index.html
+- Commit: fcdb93a6
+- Verified by: grep of the minified build: no data-alxp/data-avxp markup left; checks above.
+- New UI text: none (strings removed only)
+
+### 2026-12-06 05:45 · module 4 UI/routing · B1 Android TV Back left the app with No sources or the recovery code open
+- Status: fixed, code-verified (Java not compiled here; CI builds it)
+- Root cause: MainActivity TV_BACK_JS hands Back to the page only for a fixed id list without noSrc and rcLayer; back() had no rcLayer branch.
+- Fix: noSrc and rcLayer added to the list; back() closes rcLayer first; Nav.root() lists rcLayer.
+- Files: android/src/com/mkcinema/app/MainActivity.java, src/app/js/application-views-detail-player-studio.js, app/index.html
+- Commit: 5f51cb96
+- Verified by: Playwright probe on the minified build with the TV user agent, evaluating the exact Java string: noSrc and rcLayer now return true and the layer closes (fresh-profile first Back closes the first-run language picker, the rig artifact).
+
+### 2026-12-06 05:45 · module 1 engine · B4 no size, no seeking when Content-Range is not readable
+- Status: fixed+verified (harness)
+- Root cause: Net.size came only from Content-Range, which a page cannot read on a cross-origin host that does not expose it, nor on "bytes 0-x/*".
+- Fix: Net.total() asks "bytes=0-", reads Content-Range or Content-Length from the headers and aborts the body; probe() uses it only when the first answer gave no size.
+- Files: app/engine/mkv-engine.worker.js
+- Commit: 5f51cb96
+- Verified by: Node vm harness on the real worker: hidden range -> Content-Length, range -> total, nothing -> 0, 500 -> 0.
+- Risk: one extra request (headers only, 5 s cap) on hosts that hide the size; none elsewhere.
+
+### 2026-12-06 05:45 · module 1 engine · B2 MPEG-TS PMT longer than one packet was cut off
+- Status: fixed+verified (harness)
+- Fix: TsDemux.table() gathers a PAT/PMT section across its continuation packets before psi() reads it.
+- Files: app/engine/mkv-engine.worker.js
+- Commit: 5f51cb96
+- Verified by: ffmpeg TS with 42 streams: before 16 streams found, after 42.
+
+### 2026-12-06 05:45 · module 4 UI · B9 body:has() rule dropped on old TV engines
+- Status: fixed, not seen on a device
+- Fix: the feeds ticker sets html.fd-saver-tick while it shows inside the screensaver; the CSS keys on that class.
+- Files: src/app/js/mk-351-feeds-your-feeds-ambient.js, src/app/css/mk-351-feeds-css-news-ticker.css, app/index.html
+- Commit: 5f51cb96
+
+### 2026-12-06 05:45 · triage · items checked and left unchanged
+- B5 DubSigns: not a bug. s._audio is set to the track's `i` (its place in the audio-only list), not the TorBox `src` stream index, so aud[s._audio] is right.
+- B6 Windows guard: not a bug. guard.held is keyed by the origin of the announced address, so the held address is always on the same site; opening it (the real move) is correct.
+- B7 SubFit.lift: deliberate since 2.96.3 "steady subtitles" (lifting made subtitles jump); left as is.
+- B8 frame guard /yt/: no symptom; left as is. B10 duplicate block ids: nothing reads them and release scripts anchor on block ids; left as is.
+- Freebuff's picks-sheet stacking change and its other fixes listed as "already fixed" (stale-generation start, ahead(), Rescue.dispose, AudioLang.probe, Peak listener, idle-cost changes) were never pushed and are not in this branch.

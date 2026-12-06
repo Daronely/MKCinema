@@ -1,0 +1,262 @@
+# HANDOFF.md: bug hunt brief for coding agents
+
+Read this whole file before touching code. It describes the real design, the rules you must not break, the commands
+that actually exist, and how to log your work. If this file and your own assumptions disagree, this file wins. If this
+file and the code disagree, the code wins: note the mismatch in the log.
+
+Scope: **find and fix bugs.** No new features, no redesigns, no refactors beyond what a fix needs.
+
+---
+
+## 1. Architecture (what actually exists)
+
+MKCinema is a Stremio-addon-based cinema player. One web app runs everywhere; native shells wrap it.
+
+| Part | Path | What it is |
+| --- | --- | --- |
+| Web app (ships) | `app/index.html` (~7 MB) | One page of ~340 classic inline `<script>`/`<style>` blocks that share globals and run in order. This is the file that ships. |
+| Web app (readable) | `src/app/index.html`, `src/app/js/*.js`, `src/app/css/*.css` | Byte-exact mirror of `app/index.html`, one file per block. `tools/web-src.mjs` keeps the two identical; CI fails if they differ. |
+| Playback engine | `app/engine/` (read `app/engine/README.md`) | `mkv-engine.js` (page) + `mkv-engine.worker.js` (worker): reads MKV/WebM, MP4/MOV, MPEG-TS/M2TS over HTTP Range from the source host, copies video into fragmented MP4 (never re-encodes video), copies audio or converts it to AAC with libav.js WASM (`engine/audio/`), feeds Media Source Extensions. PGS picture subtitles drawn on a canvas. Software HEVC on computers: `hevc-decoder.worker.js` (WASM) + `soft-hevc.js` (WebGL 2, HDR10/HLG tone-mapped to SDR). |
+| Subtitles | `app/vendor/jassub/` + subtitle blocks in `src/app/js/` | ASS/SSA via JASSUB (libass WASM, canvas); text subs as tracks/overlay; PGS via the engine. Auto-sync and translation blocks exist. |
+| HDR | engine README + `mk-286i-hdr-films-windows.js` | No custom HDR pipeline: HDR10/HLG passes through to the browser/native decoder. Dolby Vision 5/8 only where the platform decodes it; profile 5 refused elsewhere; other DV profiles play their HDR10/SDR base layer. Software HEVC tone-maps to SDR. |
+| Picture/sound extras | `mkc-enh-picture-sound-enhancement.js`, `app/vendor/anime4k`, `app/vendor/fsr` | WebGL upscaling shaders; WebAudio equalizer (`Enh`, `Enh.EQ`) via `createMediaElementSource`. |
+| Audio language | `audio-language-chrome-edge-android.js` (`AudioLang`), `mk-2891-audio-right-your-audio-language.js`, `mk-295-lang-pick-*` | Picks the copy and track in the user's language. Chromium browsers can't switch tracks inside a file natively, so the engine remuxes with the chosen track, or a debrid service's own per-track stream is used. |
+| YouTube / Twitch / Kick | `mk-319-yh-youtube-twitch-kick.js`, `mk-319-streamers-*`, `mk-3202-sl-lighter-official-players.js`, `mk-3202-frame-guard-*` | **Official embedded players only** (iframes). SponsorBlock segment skipping (public API, opt-in setting). There is **no** ad blocking or stream extraction for these players, by design. |
+| Request filter / pop-up guard | `blocklist/` (README), native apps, `mk-3202-frame-guard-*` | Native shells and the companion server refuse requests to listed domains. `keep.txt` = domains that must never be blocked. Web page side: sandbox on official player iframes, `window.open` refuses `javascript:`/`data:`. Rollback: `localStorage['mkc:guardOff']='1'`. |
+| UI state | `application-views-detail-player-studio.js` (core: `S` state, `go()` router, `Nav` TV focus, `P` player), `configuration-effects-presets.js` (`CFG`, `Health`, `Usage`) | Plain globals + DOM. No framework, no bundler, no TypeScript. Views switch with `go(view)`; `S.view` is the current view. TV focus is `Nav`. |
+| Watch party | `devices-people-zero-dependency-qr.js` (`Party`), `mk-286e-watch-party-extras.js`, `mk-3191-party-look-*`, `mk-3191-yt-party-*`, `mk-3201-lp-live-party-polish.js` | Synced playback rooms, incl. YouTube/Twitch/Kick parties. |
+| Accounts / sync | `accounts-supabase-auth-email-password.js`, `app/supabase/functions/` | Supabase auth + edge functions (relays). Keys are user-supplied. |
+| Companion server | `app/mkcinema-server.js` (Node ≥18, Express) | Optional, **self-hosted by the user**: serves the app, a Range-aware CORS proxy, an ffmpeg audio-rescue remux (`/remux`), a debrid API relay. MKCinema runs no hosted media relay. |
+| Android / Android TV / Fire TV | `android/` (Java, `android/README.md`) | WebView shell + native players (`MpvEngine`, `ExoEngine`, `UnderPlayer`, `PlayerActivity`), TV Back handling in `MainActivity.java`, request filter (`Filter.java`). |
+| Windows | `windows/` (Go, WebView2 + libmpv, `windows/BUILD.md`) | Shell + native player + filter. |
+| Mac / Linux | `mac/` (JXA `main.js`), `linux/` (C, WebKitGTK) | Shells + filter. |
+| Other | `site/` (website), `tv-site/`, `webos/`, `tizen/`, `plugins/` (signed theme registry), `android-remote/` | Not in bug-hunt scope unless a bug points there. |
+
+Load order matters: later blocks can see and replace earlier globals. `const` globals are **not** on `window`
+(`window.P`, `window.S`, etc. exist only through getters added in `mk-3143-live-globals`). Use the bare name.
+
+### Release-only build steps (not in this repo, but your code must survive them)
+The live build is produced by: `tools/minify-web.mjs` (esbuild, lowered to **chrome69**) → a lazy-split step that moves
+~30 feature blocks (e.g. feeds `MkFeeds`, queue `MkQueue`, equalizer `Enh`, What's new, Music, Sports, Friends, Miko)
+into `lz/*.js` files loaded after Home appears → `tools/csp-hash.mjs`. A repo build is **unsplit**, so a lazy-loading
+bug will not show locally. See Fragile Areas 3.1.
+
+---
+
+## 2. Critical invariants (never violate)
+
+**Playback**
+1. Client-side playback only. Video is never re-encoded. Never add a hosted transcoding/relay fallback or send media
+   through any server the project runs. The only server-side remux is the user's own optional companion server.
+2. Fallback order is fixed: browser player → MKCinema engine → native player (in native apps). Recovery is always
+   in-app (another source, try again, "only sources that play here"). **Never** add UI that tells the user to open
+   the film in another player app, and never name an outside player app anywhere in UI or copy.
+3. Never show an audio or subtitle language list the user can't actually switch on that device.
+4. Language: the automatic pick prefers copies in the user's audio language. **Peak Cinema** (`peak-cinema.js`)
+   is strict: only streams confirmed in the user's preferred audio language may play; unknown/untagged = skip, never
+   assume; verify the actual audio track after load. On TVs with multi-audio files, wait for the track list before
+   starting (Chromium otherwise plays the first track, often a dub).
+5. Don't change engine codec support, the WASM builds in `app/engine/audio|hevc/`, or `app/vendor/*`. They are pinned
+   third-party builds.
+
+**Content and services**
+6. No built-in content. The only built-in source is official trailers. Never add titles, streams, demo sources,
+   addon URLs, or anyone's keys/configs. Users bring their own addons and debrid keys; keys stay on their device /
+   their own account row.
+7. YouTube, Twitch, Kick: official embedded players only. Do not build or enable ad stripping, ad-host blocking, stream
+   extraction, private API use, background/offline play, or covering/hiding the player's branding. Never add their
+   player or ad hosts to a blocklist; `blocklist/keep.txt` must keep them loadable.
+8. `blocklist/blocklist.txt` and `windows/filter/*` are generated by `tools/blocklist/update.py`. Never hand-edit.
+9. No photo uploads: user wallpapers/images stay on the device. Don't add server storage for user images.
+10. Free forever: no paywalls, paid tiers, ads, or features gated on donations.
+11. Privacy: no new tracking, measurement, third-party analytics or outside AI services. Don't change what `Usage`
+    / `Health` send (adding an `err:*` counter for a bug you fixed is the one exception; log it).
+
+**Code**
+12. `app/index.html` and `src/app/` must stay identical. Edit `src/app/js|css/<file>` then `node tools/web-src.mjs build`
+    (or edit `app/index.html` then `node tools/web-src.mjs split`). Commit both.
+13. **Change code where it is defined.** Never add a new later block that saves a function and wraps it. Wrappers
+    already stack (the title page render has ~20 layers); one more that drops an argument or returns a new value
+    silently breaks every wrapper outside it.
+14. Syntax must survive chrome69 lowering; **APIs** are not polyfilled by lowering. No `Array.prototype.at`,
+    `structuredClone`, `String.prototype.replaceAll`, `Object.hasOwn`, top-level await, BigInt literals (one allowed
+    block: `mkc-255gl`). In CSS: no `:has()` on `html`/`body`, no trailing `:is(...)` lists, no `backdrop-filter` or
+    `preserve-3d` inside scrolling rows, animations on `transform`/`opacity` only, colours via theme tokens
+    `var(--nXXXXXX, fallback)`; video surfaces stay pure black.
+15. Empty placeholder functions (`function openSettings(section) {}`) are filled by later blocks. Don't delete them;
+    the minifier keeps them via `keepStubs()`. After minifying, `grep -c 'onclick=()=>void 0'` must be 0.
+16. Every patch block's rollback switch (`localStorage['mkc:<name>Off']='1'`, e.g. `mkc:lazyOff`, `mkc:guardOff`,
+    `mkc:cvReattachOff`) must keep working. Don't remove or rename them.
+17. Don't rename globals other blocks hook: `Party`, `Nav`, `S`, `P`, `CFG`, `Health`, `Usage`, `AudioLang`, `Enh`,
+    `MkYouTubeHub.W` (`open/close/step/dress/yt`), element ids such as `#ypParty`, `#trFull`, `#tabs`, `#homeRows`.
+18. New user-visible text is translated into 30 languages by the owner's tooling. Avoid new strings; when a fix needs
+    one, reuse an existing string if possible and list every new English string in your log entry.
+
+**Out of scope (do not touch)**
+- Deploys, releases, tags, version numbers (`app/version.json`, `versionCode`), `.github/workflows/release.yml`.
+- Signing: keystores, `android/keystore/`, `KS*` env, `plugins/registry.json.sig`, signing keys. Never create,
+  move, print or commit key material.
+- Supabase SQL / edge-function deploys, Cloudflare settings, DNS.
+- `site/` marketing copy, What's new entries, the welcome tour, README feature lists.
+- Commit messages and PR text describe the change as a fix, optimization or feature behaviour only. Keep them
+  short and factual; don't speculate about causes beyond the code.
+
+---
+
+## 3. Current state
+
+- `main` = web app 3.21.x. PR #525 (web 3.21.3 sync: faster start, faster screens, faster Play) was open at handoff.
+  **Start from `main` only after #525 is merged** (`git log -1 origin/main` should say 3.21.3). There are no
+  uncommitted edits to carry over.
+- Recent work (Dec 2026): whole-app bug sweep (56 fixes) and speed/hardening pass (boot, screens, Play start), Telegram
+  videos (opt-in), request filter + pop-up/redirect guard in every app, equalizer fixes, YouTube/Twitch/Kick hub with
+  official players, watch-party look + YouTube/Twitch/Kick parties, card shapes and new looks.
+- Verified at handoff on `main` (3.21.1): `web-src.mjs check` OK; minify + csp-hash OK; `es-check` on the minified
+  build 0 failures; `smoke-web.mjs` OK on desktop + phone; `go vet ./...` in `windows/` clean.
+- Known open items (real, unresolved):
+  - Desktop: series Play start got slower with the TV/phone source-pruning step, cause unknown (pruning is gated to
+    TV + phone for now).
+  - TV remote: key-to-highlight median ~100 ms (target < 90).
+  - Title page render is a deep wrapper stack (invariant 13); merging it is a planned refactor, **not** yours.
+  - Real YouTube/Twitch/Kick/Telegram playback, Fire TV hardware, 120 Hz and the Mac request filter can't be verified
+    in headless/cloud runs; CI uses fakes. Don't claim them fixed.
+
+### 3.1 Fragile areas (most bugs live here)
+1. **Lazy blocks (`lz/`).** In live builds, feature blocks load after Home (event `mkc:lazy`; `window.MkLz.done`).
+   Code that touches a lazy global at start must use:
+   `if (window.MkFeeds) f(); else addEventListener('mkc:lazy', f, { once: true });`
+   Silent failure mode: `typeof X === 'undefined'` → early `return` → feature dead in production only. Counter
+   `err:lazy_load` > 0 means lz files failed to load.
+2. **Minified-only bugs.** esbuild drops calls to empty functions and rewrites syntax. Always test the minified copy.
+3. **Old TV engines (Chromium 69–79, old Fire TV / Samsung / LG WebViews).** One unsupported API or syntax kills the
+   whole page there. Compat blocks: `mk-3119-dom-compat-*`, `mk-3121-old-webview-*`, `mk-3201-compat-*`,
+   `tools/legacy-tv/`. Old WebViews (< Chrome 88) also mis-lay out fixed panels.
+4. **content-visibility.** `html.mk-parsing` hides `body` children until DOMContentLoaded; Home rows use
+   `content-visibility:auto`. Chromium can leave `#app` frozen hidden; `mk-3143-load-scores-together.js` re-attaches it
+   (rollback `mkc:cvReattachOff`, counters `diag:cv_stuck`, `diag:cv_reattach`). Don't put content-visibility on
+   anything that holds focus targets or the player.
+5. **TV focus and Back.** `Nav` owns the highlight. Back on Android TV runs the JS in `MainActivity.java` (`TV_BACK_JS`)
+   which calls the page's back logic; phones use `history.back()`/`popstate`; desktop uses Escape. Classic bugs: focus
+   lost after a panel closes, highlight on a hidden/closed-`<details>` element, Back closing the app with a panel open,
+   double key handling (dropped presses). Counters `err:tv_no_focus`, `err:back_noop`.
+6. **Watch party sync.** Reconnect after a drop (room split after ~20 s offline), position jump to 0:00 on audio
+   language switch, host/guest race on seek, YouTube/Twitch/Kick party wrappers on `MkYouTubeHub.W`. Counter
+   `err:party_connect`.
+7. **Multi-audio language pick.** Multi-language releases ("MULTi", "ITA ENG") vs single-language; track list arriving
+   late on TVs; auto-switch to a single-language copy when the track can't be chosen; hand-picked copies must stay.
+8. **Engine worker / MSE.** SourceBuffer quota and `QuotaExceededError`, `abort()`/remove on seek, appending after
+   `MediaSource` closed, worker and soft-HEVC worker termination on player close, WebGL context loss, libav.js
+   instances not freed, MessagePort left open. Seek in MKV without Cues (max 8 reads) and TS seek guessing (max 10
+   reads). Not handled by design: fragmented MP4 input, AVI, TrueHD in TS, PGS in TS.
+9. **WebAudio.** `createMediaElementSource` can be called once per `<video>`; a second call throws. `AudioContext`
+   starts suspended until a user gesture. `Enh` is lazy (see 1).
+10. **Service worker (`app/sw.js`).** Must never cache a non-JS answer for `lz/` (the host answers missing paths with
+    the app page and status 200).
+11. **Official player iframes.** The frame guard sets `sandbox` through an `src` setter hook; a missing allow flag
+    breaks playback or fullscreen silently.
+12. **Timers/listeners.** Many blocks use `setInterval` polling (e.g. every 2 s) and global listeners; leaks show up as
+    rising heap on TVs over a long session. Counter `err:app_exit` / native crash diagnostics on Android.
+
+Health counters you can read in code (`Health.add`): `err:js`, `err:promise`, `err:play_never`,
+`err:play_left_waiting`, `err:play_left_find`, `err:video_error`, `err:stall`, `err:sound_no_picture`,
+`err:native_covered`, `err:back_noop`, `err:tv_no_focus`, `err:party_connect`, `err:app_exit`, `err:lazy_load`.
+A fix for one of these should make its counter stop counting for that cause.
+
+---
+
+## 4. Bug audit and fix protocol
+
+### 4.0 Setup (once)
+```sh
+node --version                     # >= 18
+# test deps in a scratch prefix, never committed:
+npm install --prefix /tmp/mkc-tools --no-audit --no-fund acorn@8.14.0 playwright@1.63.0
+/tmp/mkc-tools/node_modules/.bin/playwright install chromium
+export NODE_PATH=/tmp/mkc-tools/node_modules
+git checkout -b fix/bug-hunt origin/main     # never commit to main
+```
+There is **no** typechecker, linter or unit-test runner for the web app. The checks below are the test suite.
+`journey-check.mjs` also needs `ffmpeg` and network access to public catalogs.
+
+### 4.1 Baseline (run first, record results in the log before changing anything)
+```sh
+node tools/web-src.mjs check                                  # src/ == app/index.html
+node tools/check-links.mjs                                    # relative links
+rm -rf /tmp/web && cp -r app /tmp/web
+node tools/minify-web.mjs /tmp/web && node tools/csp-hash.mjs /tmp/web
+node tools/es-check.cjs /tmp/web/index.html                   # ES2019 on the MINIFIED copy (source has ?. that minify lowers)
+grep -c 'onclick=()=>void 0' /tmp/web/index.html              # must print 0
+node tools/smoke-web.mjs app && node tools/smoke-web.mjs /tmp/web
+node tools/layout-check.mjs /tmp/web
+node tools/open-check.mjs /tmp/web
+node tools/journey-check.mjs /tmp/web --out=/tmp/jc --json=/tmp/jc/results.json   # phone, desktop, TV remote
+node --check app/engine/mkv-engine.js && node --check app/engine/mkv-engine.worker.js && node --check app/mkcinema-server.js
+(cd windows && go vet ./... && go test ./...)                 # Go 1.24+; mpv tests need libmpv, skip if absent
+python3 -I tools/blocklist/update.py --check                  # filter copies match
+```
+Narrow runs: `--devices=tv --journeys=play,menu`. A journey step whose catalog data can't load is SKIP, not FAIL.
+Android native tests (`tools/android/*.sh`) need an emulator; only run them if one is available.
+
+### 4.2 Audit order (one module at a time; finish and log each before the next)
+1. **Playback start + engine**: `app/engine/*`, `player-extras-title-logo-loading.js` (`Rescue`), `mk-311-playstart-*`,
+   `mk-3121-player-*`, play-start blocks. Container parsing edge cases (EBML lacing, unknown-size clusters, missing
+   Cues, MP4 `co64`/edit lists, TS PES wrap-around, zero-length or truncated Range replies, 416/200-instead-of-206).
+2. **Audio + subtitles**: `AudioLang`, `mk-2891-*`, `mk-295-lang-pick-*`, `peak-cinema.js`, `Enh`, subtitle blocks
+   (`mk-2937-subs-*`, `mkc-227n-subtitle-auto-sync.js`, JASSUB, PGS canvas).
+3. **Official players + guard**: `mk-319-yh-*`, `mk-319-streamers-*`, `mk-3202-sl-*`, `mk-3202-frame-guard-*`,
+   SponsorBlock code. Bugs here = broken embeds, sandbox flags, timers left running after close. Not "ads shown".
+4. **UI / routing / TV**: core `go()`, `Nav`, side menu (`mk-3152-side-*`), Back handling, Home rows, title page,
+   settings, party.
+5. **Native shells** (only if a web-side bug traces there): `android/src/...`, `windows/*.go`.
+
+### 4.3 What to look for in each module
+- Promises with no `catch` / `await` without try in event handlers (feeds `err:promise`); `fetch` without timeout or
+  `AbortController`; aborted fetch errors treated as failures.
+- Stale closures: handlers capturing an old `video`, old stream object, old `S.view` or old party room after the user
+  moved on. Use a request token / generation counter and drop late results.
+- Races: two Play presses, Back during load, seek during append, language switch during party sync, lazy block arriving
+  after the caller gave up.
+- Leaks: workers, MessagePorts, object URLs (`URL.revokeObjectURL`), WebGL contexts, `setInterval`, global listeners,
+  `MutationObserver`s, iframes not removed on close.
+- Silent guards: `if (typeof X === 'undefined') return;` on lazy globals; `try {} catch (e) {}` hiding real errors in
+  hot paths (log via `MKLog.add` if needed).
+- Old-engine breakage: APIs from invariant 14; CSS that old WebViews ignore (flex `gap` < Chrome 84, `inset` < 87,
+  `aspect-ratio` < 88).
+
+### 4.4 Fix rules
+- Reproduce first (a journey-check step, a small Playwright script, or a clear code path). If you can't reproduce or
+  prove it from code, log it under "Suspected, not fixed" instead of changing code.
+- Smallest fix in the function where the bug lives (invariant 13). No new wrapper blocks, no renames, no formatting
+  churn, no dependency changes.
+- Batch size: at most ~3 related fixes / ~3 files per commit. After each batch:
+  `node tools/web-src.mjs build && node tools/web-src.mjs check`, then rerun the 4.1 steps that cover the change
+  (always the minified smoke test; the relevant journeys; `es-check` on the minified copy).
+- If a batch breaks a check you can't fix in two attempts, revert the batch (`git revert` or `git checkout -- <files>`)
+  and log it.
+- Never mark something fixed that you only reasoned about; say "fixed in code, not verified on device".
+- Stop and log, don't proceed, if a fix would need: an invariant change, a native release, a server/edge deploy,
+  new user-visible text in bulk, or touching signing.
+
+---
+
+## 5. Handoff log (append-only)
+
+Append one entry per bug **at the bottom of this file**, under "Log". Never edit or delete earlier entries. Newest last.
+
+```
+### <YYYY-MM-DD HH:MM> · <module> · <one-line title>
+- Status: fixed+verified | fixed, not verified on device | suspected, not fixed | reverted
+- Symptom: <what the user/test sees; device: phone|desktop|tv|all>
+- Root cause: <one or two lines, file:function>
+- Fix: <one or two lines>
+- Files: <paths, incl. app/index.html when src/ was rebuilt>
+- Commit: <short sha>
+- Verified by: <exact commands + result, e.g. "smoke-web /tmp/web ok; journey-check --devices=tv --journeys=play PASS">
+- Risk/rollback: <what could regress; existing mkc:*Off switch if any>
+- New UI text: none | "<English string>"
+```
+
+Start the log with one **Baseline** entry (results of 4.1 before any change) and end the session with one
+**Summary** entry (bugs fixed / suspected / reverted, checks green or not, branch name).
+
+## Log

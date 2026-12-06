@@ -260,3 +260,47 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 **Summary** entry (bugs fixed / suspected / reverted, checks green or not, branch name).
 
 ## Log
+
+### 2026-12-06 04:05 · all · Baseline (checks before any change)
+- Status: fixed+verified (n/a: baseline)
+- Symptom: none; recorded the tree on `main` 3.21.3 (ce0c64c5) before changes.
+- Root cause: n/a
+- Fix: n/a
+- Files: none
+- Commit: ce0c64c5 (parent)
+- Verified by: `web-src.mjs check` OK; `check-links.mjs` 437 links OK; `minify-web.mjs` + `csp-hash.mjs` OK; `es-check.cjs` on the minified copy 0 not-ES2019 (1 allowed); `grep -c 'onclick=()=>void 0'` = 0; `smoke-web.mjs app` and `smoke-web.mjs /tmp/web` OK (index + remote, desktop + phone); `layout-check.mjs` 12 pass / 0 fail; `blocklist/update.py --check` "copies match"; `node --check` on engine + server OK. NOT run in this VM: journey-check (no ffmpeg, no catalog network), open-check (killed at the 5-minute command limit), `go vet ./...` (no Go toolchain), Android tests (no emulator). The VM also had none of Chromium's shared libraries, so the Playwright checks ran against libraries unpacked into /tmp/mkc-root with a local fontconfig (environment only, nothing in the repo).
+- Risk/rollback: n/a
+- New UI text: none
+
+### 2026-12-06 04:08 · module 1 playback/engine · software HEVC start-up that throws leaves its worker, canvas and GL context behind
+- Status: fixed, not verified on device
+- Symptom: when software decoding cannot start (WebGL 2 off, shader will not build), the message shows but a black `#swLayer` canvas stays over the picture and every retry leaks another decoder worker and WebGL context; device: desktop.
+- Root cause: `app/engine/soft-hevc.js` `Soft` constructor starts the worker and the visibility listener, then `canvas()` throws before `new MkSoft(...)` returns, so `E.sw` stays null and `E.stop()` never calls `destroy()`.
+- Fix: the constructor wraps `canvas()` + the rAF start and calls `this.destroy()` before rethrowing (destroy already tolerates a half-built object).
+- Files: app/engine/soft-hevc.js
+- Commit: 20fd2ac1
+- Verified by: `node --check app/engine/soft-hevc.js`; minify + csp-hash + es-check on the minified copy; smoke-web on app/ and minified OK; layout-check 12 pass.
+- Risk/rollback: none expected; `destroy()` is the same path the player uses on close.
+- New UI text: none
+
+### 2026-12-06 04:08 · module 1 playback/engine · AirPlay endstreaming hold carried over to every later film
+- Status: fixed, not verified on device
+- Symptom: after AirPlay ends a stream once in the session, later films on the same page pump only 4 s ahead and refuse the timeupdate pump, so buffering stays near the play head on Apple devices.
+- Root cause: `app/engine/mkv-engine.js` `E.attach()` resets every per-session field but not `hold`; only `startstreaming` clears it, and `endstreaming` sets it.
+- Fix: `attach()` resets `this.hold = false` next to the other resets.
+- Files: app/engine/mkv-engine.js
+- Commit: 20fd2ac1
+- Verified by: `node --check app/engine/mkv-engine.js`; minified smoke OK; es-check 0.
+- Risk/rollback: `startstreaming`/`endstreaming` still run per session; ManagedMediaSource only.
+- New UI text: none
+
+### 2026-12-06 04:08 · module 1 playback/engine · MKV tracks with no Language element reported as English
+- Status: fixed, not verified on device
+- Symptom: an untagged (or BCP47-only) MKV audio track shows as English, the automatic pick prefers it, and Peak Cinema's "unknown = skip" rule is defeated, so a dub can play for an English user; device: all.
+- Root cause: `app/engine/mkv-engine.worker.js` `parseTracks` defaults `lang: 'eng'`; Matroska's default is `und`, and the `LanguageBCP47` fallback `if (t.bcp && !t.lang)` was dead code because the default was always truthy. MP4 and TS readers already default to ''.
+- Fix: default `lang: ''` (LANG() already maps 'und' and '' to '').
+- Files: app/engine/mkv-engine.worker.js
+- Commit: 20fd2ac1
+- Verified by: `node --check app/engine/mkv-engine.worker.js`; minified smoke OK; es-check 0. Not played through a real untagged MKV here.
+- Risk/rollback: files that explicitly tag English still report 'eng'; only untagged tracks now report unknown.
+- New UI text: none

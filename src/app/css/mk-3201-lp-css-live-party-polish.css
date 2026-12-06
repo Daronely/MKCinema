@@ -1,0 +1,7 @@
+
+/* 3.20.1 live party polish (rollback: localStorage mkc:lpFixOff=1 adds html.mk-lpoff, which turns these rules off) */
+/* 8. the fox runner's tail no longer runs into the quality badge row at the very start of a film (computer and TV):
+   room under the badge row lifts it, with the title and year above it */
+html[data-mkrun]:not(.mk-lpoff) #player .mk-pbdg{padding-bottom:var(--mklp-lift,0px)}
+/* 8. the Runner chips are the same height as the Themes rows next to them */
+html:not(.mk-lpoff) #optMenu .mkr-chips button{min-height:0;height:var(--mklp-chip,auto)}

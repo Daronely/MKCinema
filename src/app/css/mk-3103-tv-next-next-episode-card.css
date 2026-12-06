@@ -1,10 +1,10 @@
 
 /* 3.10.3 the Next episode card on TVs: the highlighted button shows clearly */
-html.tv #upNext .btn.nav-focus,html.tv #upNext .btn:focus-visible{outline:3px solid var(--ink,#fff);outline-offset:3px}
+html.tv #upNext .btn.nav-focus,html.tv #upNext .btn:focus-visible{outline:3px solid var(--ink,var(--kffffff,#fff));outline-offset:3px}
 /* 3.10.3 Continue watching: the picked card shows it is starting (a second press does nothing) */
 .card.mk-starting{pointer-events:none}
-.card.mk-starting .card-inner::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(255,255,255,.28);border-top-color:#fff;z-index:5;animation:mkStartSpin .8s linear infinite}
-.card.mk-starting .card-inner::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:4;border-radius:inherit}
+.card.mk-starting .card-inner::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(var(--kffffff-c,255,255,255),.28);border-top-color:var(--kffffff,#fff);z-index:5;animation:mkStartSpin .8s linear infinite}
+.card.mk-starting .card-inner::before{content:"";position:absolute;inset:0;background:rgba(var(--k000000-c,0,0,0),.45);z-index:4;border-radius:inherit}
 /* 3.10.3 #6 Home: Peak Cinema waits (up to 8 s) for the Top 10 row it sits under, instead of showing near the top and jumping down */
 html.mk-pk-wait #homeRows #pkStrip:not(.mk-at){display:none!important}
 @keyframes mkStartSpin{to{transform:rotate(360deg)}}

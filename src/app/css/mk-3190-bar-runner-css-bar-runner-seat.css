@@ -13,8 +13,8 @@ html.tv #player .seek .mk-run{--rh:54px}
 html.lite .mk-run>img{animation:none!important}
 @media (prefers-reduced-motion:reduce){.mk-run>img{animation:none!important}}
 .mkr-chips button{position:relative}
-.mkr-chips .mkr-av{display:block;width:26px;height:26px;border-radius:50%;background:#1a1420 center/cover no-repeat}
+.mkr-chips .mkr-av{display:block;width:26px;height:26px;border-radius:50%;background:var(--k1a1420,#1a1420) center/cover no-repeat}
 html.tv .mkr-chips .mkr-av{width:30px;height:30px}
-.mkr-chips .mkr-off{display:block;position:relative;box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}
-.mkr-chips .mkr-off::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:100%;margin:-50% 0 0 -1px;background:rgba(255,255,255,.55);transform:rotate(45deg)}
+.mkr-chips .mkr-off{display:block;position:relative;box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2px solid rgba(var(--kffffff-c,255,255,255),.55)}
+.mkr-chips .mkr-off::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:100%;margin:-50% 0 0 -1px;background:rgba(var(--kffffff-c,255,255,255),.55);transform:rotate(45deg)}
 html.tv .mkr-chips .mkr-off{width:30px;height:30px}

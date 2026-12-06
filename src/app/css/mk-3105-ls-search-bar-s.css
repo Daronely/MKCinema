@@ -9,4 +9,4 @@ html.tv.pv #palInput:focus-visible{border-radius:12px}
    its padding), so on phones the programme on now no longer looks empty */
 #epg .epg-prog>small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* sports: dark club badges (navy on black) keep a faint light edge so they can be seen */
-.lh-logo,.lh-sl{filter:drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 0 6px rgba(255,255,255,.16))}
+.lh-logo,.lh-sl{filter:drop-shadow(0 0 1px rgba(var(--kffffff-c,255,255,255),.75)) drop-shadow(0 0 6px rgba(var(--kffffff-c,255,255,255),.16))}

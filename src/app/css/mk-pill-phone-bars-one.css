@@ -3,8 +3,8 @@
    Phones only (html.mk-pill: below 761 px, never TVs). Rounded rectangles, Noir, a little see-through.
    Motion: transform/opacity only. 2.90.3: the bars step aside the moment a full-screen page opens (no flash). 2.90.2: Miko rises past the top of the bar. 2.90.1: see-through bars, Miko in the bar, a sliding highlight on the sections,
    steady section widths, a softer section change, and the card glow only with a remote or keyboard. */
-html.mk-pill{--mkp-r:18px;--mkp-ri:12px;--mkp-bg:rgba(14,14,16,.9);--mkp-line:rgba(255,255,255,.12);--mkp-ink:#f4f1ea;--mkp-dim:#ffffffb0;--mkp-lift:78px;--mkp-ease:cubic-bezier(.2,.75,.2,1)}
-html.mk-pill:not(.lite) body.fx-hi{--mkp-bg:rgba(14,14,16,.7)}
+html.mk-pill{--mkp-r:18px;--mkp-ri:12px;--mkp-bg:rgba(var(--k0e0e10-c,14,14,16),.9);--mkp-line:rgba(var(--kffffff-c,255,255,255),.12);--mkp-ink:var(--kf4f1ea,#f4f1ea);--mkp-dim:rgba(var(--kffffff-c,255,255,255),0.69);--mkp-lift:78px;--mkp-ease:cubic-bezier(.2,.75,.2,1)}
+html.mk-pill:not(.lite) body.fx-hi{--mkp-bg:rgba(var(--k0e0e10-c,14,14,16),.7)}
 html.mk-pill.mk-pill-down{--mkp-lift:30px}
 html.mk-pill.ezb-bar,html.mk-pill.ezb-bar body{--dock-h:calc(44px + env(safe-area-inset-top,0px))!important}
 body.mk-player-on,body.layer-open,html.mkp-aside body{--mkp-lift:0px}
@@ -12,7 +12,7 @@ body.mk-player-on,body.layer-open,html.mkp-aside body{--mkp-lift:0px}
 html.mk-pill .dock .brand,html.mk-pill #sideBtn,html.mk-pill .dock-tools{display:none!important}
 html.mk-pill .dock{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.mk-pill .dock-wrap{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-top:calc(8px + env(safe-area-inset-top,0px))}
-html.mk-pill.ezb-bar #tabs{position:relative;order:0;flex:1 1 100%;width:100%;max-width:100%;height:50px;box-sizing:border-box;padding:5px;gap:2px;border-radius:var(--mkp-r)!important;background:var(--mkp-bg)!important;border:1px solid var(--mkp-line)!important;box-shadow:0 10px 30px #0000008c!important;pointer-events:auto}
+html.mk-pill.ezb-bar #tabs{position:relative;order:0;flex:1 1 100%;width:100%;max-width:100%;height:50px;box-sizing:border-box;padding:5px;gap:2px;border-radius:var(--mkp-r)!important;background:var(--mkp-bg)!important;border:1px solid var(--mkp-line)!important;box-shadow:0 10px 30px rgba(var(--k000000-c,0,0,0),0.549)!important;pointer-events:auto}
 html.mk-pill:not(.lite) body.fx-hi #tabs,html.mk-pill:not(.lite) body.fx-hi #mkPill,html.mk-pill:not(.lite) body.fx-hi #mkPillTog{-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
 /* every section keeps the same weight, so the bar never re-fits when you change section */
 html.mk-pill.ezb-bar #tabs .tab,html.mk-pill.ezb-bar #tabs .mk-pm-btn{position:relative;z-index:1;flex:1 0 auto!important;min-height:38px;height:38px;padding:0 9px!important;border-radius:var(--mkp-ri)!important;font-size:calc(16px * var(--ts,1))!important;font-weight:550!important;letter-spacing:0;color:var(--mkp-dim)}
@@ -22,19 +22,19 @@ html.mk-pill #mkPmMenu button{border-radius:var(--mkp-ri)!important}
 /* the sliding highlight: the open section's own fill hides and one highlight glides between sections */
 html.mk-pill.mkp-ind-on.ezb-bar #tabs .tab.on{background:transparent!important;box-shadow:none!important;transition:color .3s ease}
 #tabs .mkp-ind{display:none}
-html.mk-pill.mkp-ind-on #tabs .mkp-ind{display:block;position:absolute;z-index:0;left:0;top:5px;height:38px;width:60px;border-radius:var(--mkp-ri);background:linear-gradient(180deg,#fbf8f2,#e6e0d4);box-shadow:0 2px 12px #fff0d229;pointer-events:none;transform-origin:0 50%;will-change:transform}
+html.mk-pill.mkp-ind-on #tabs .mkp-ind{display:block;position:absolute;z-index:0;left:0;top:5px;height:38px;width:60px;border-radius:var(--mkp-ri);background:linear-gradient(180deg,var(--kfbf8f2,#fbf8f2),var(--ke6e0d4,#e6e0d4));box-shadow:0 2px 12px #fff0d229;pointer-events:none;transform-origin:0 50%;will-change:transform}
 html.mk-pill.mkp-ind-on #tabs .mkp-ind[data-go]{transition:transform .38s var(--mkp-ease)}
 /* a softer change between sections on phones */
 html.mk-pill #app .view.on{animation:mkpView .36s var(--mkp-ease)}
 @keyframes mkpView{0%{opacity:0;transform:translate3d(0,12px,0)}}
 /* bottom bar */
 #mkPill,#mkPillTog{display:none}
-html.mk-pill #mkPill{display:flex;align-items:stretch;position:fixed;z-index:60;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));height:56px;padding:4px;box-sizing:border-box;border-radius:var(--mkp-r);background:var(--mkp-bg);border:1px solid var(--mkp-line);box-shadow:0 14px 36px #000000a6,0 1px 0 #ffffff0d inset;transition:transform .42s var(--mkp-ease),opacity .3s ease;touch-action:none}
+html.mk-pill #mkPill{display:flex;align-items:stretch;position:fixed;z-index:60;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));height:56px;padding:4px;box-sizing:border-box;border-radius:var(--mkp-r);background:var(--mkp-bg);border:1px solid var(--mkp-line);box-shadow:0 14px 36px rgba(var(--k000000-c,0,0,0),0.651),0 1px 0 rgba(var(--kffffff-c,255,255,255),0.051) inset;transition:transform .42s var(--mkp-ease),opacity .3s ease;touch-action:none}
 html.mk-pill #mkPill button{all:unset;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:var(--mkp-ri);color:var(--mkp-ink);font:600 calc(16px * var(--ts,1))/1 var(--f-ui,inherit);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease}
 html.mk-pill #mkPill button svg{width:19px;height:19px;opacity:.85}
-html.mk-pill #mkPill button:active,html.mk-pill #mkPill button[aria-expanded=true]{background:#ffffff14}
+html.mk-pill #mkPill button:active,html.mk-pill #mkPill button[aria-expanded=true]{background:rgba(var(--kffffff-c,255,255,255),0.078)}
 html.mk-pill #mkPill button:focus-visible{outline:2px solid var(--mkp-ink);outline-offset:-2px}
-html.mk-pill #mkPill .mkp-sep{width:1px;align-self:center;height:22px;background:#ffffff1f;flex:none}
+html.mk-pill #mkPill .mkp-sep{width:1px;align-self:center;height:22px;background:rgba(var(--kffffff-c,255,255,255),0.122);flex:none}
 html.mk-pill #mkPill .mkp-gap{display:none;flex:none;width:52px}
 html.mk-pill.mk-pill-miko #mkPill .mkp-sep{display:none}
 html.mk-pill.mk-pill-miko #mkPill .mkp-gap{display:block}
@@ -56,7 +56,7 @@ html.mk-pill #mikoFab .mk-tip{display:none!important}
 /* 2.90.2: Miko is a bigger circle that rises past the top of the bar. Its picture fills the circle edge to edge, inside a
    dark ring the colour of the bar with the same thin line as the bar's border, so it reads as part of the bar */
 html.mk-pill.mk-pill-miko #mikoFab{width:60px!important;height:60px!important;margin:0 0 0 -30px!important;bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
-html.mk-pill.mk-pill-miko #mikoFab .mk-face{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 0 6px #0e0e10,0 0 0 7px rgba(255,255,255,.12),0 10px 26px -6px #000000e6}
+html.mk-pill.mk-pill-miko #mikoFab .mk-face{box-shadow:inset 0 0 0 1px rgba(var(--kffffff-c,255,255,255),.16),0 0 0 6px var(--k0e0e10,#0e0e10),0 0 0 7px rgba(var(--kffffff-c,255,255,255),.12),0 10px 26px -6px rgba(var(--k000000-c,0,0,0),0.902)}
 html.mk-pill.mk-pill-miko #mkPill .mkp-gap{width:84px}
 html.mk-pill.mk-pill-miko #mkPillTog{left:auto;margin-left:0;right:max(22px,env(safe-area-inset-right,0px));width:48px}
 html.mk-pill.mk-pill-miko #mikoBox{bottom:calc(var(--mkp-lift) + 36px + env(safe-area-inset-bottom,0px))!important}
@@ -69,12 +69,12 @@ html.mk-pill #mikoBox{bottom:calc(var(--mkp-lift) + 14px + env(safe-area-inset-b
 html.mk-pill body.mk-player-on #toasts{bottom:auto!important}
 html.mk-pill body.mk-player-on .rec-pill{bottom:auto!important}
 /* Menu opens as a sheet from the bottom */
-html.mk-pill #ezbMenu{top:auto!important;left:max(10px,env(safe-area-inset-left,0px))!important;right:max(10px,env(safe-area-inset-right,0px))!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;padding:22px 10px 8px!important;border-radius:22px!important;background:#0f0f11!important;transform:translate3d(0,calc(100% + 24px),0)!important;opacity:1!important;transform-origin:50% 100%!important;transition:transform .42s var(--mkp-ease)!important;z-index:2147483000!important}
+html.mk-pill #ezbMenu{top:auto!important;left:max(10px,env(safe-area-inset-left,0px))!important;right:max(10px,env(safe-area-inset-right,0px))!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;padding:22px 10px 8px!important;border-radius:22px!important;background:var(--k0f0f11,#0f0f11)!important;transform:translate3d(0,calc(100% + 24px),0)!important;opacity:1!important;transform-origin:50% 100%!important;transition:transform .42s var(--mkp-ease)!important;z-index:2147483000!important}
 html.mk-pill #ezbMenu.open{transform:none!important}
 html.mk-pill #ezbMenu .ezb-top{position:absolute;left:0;right:0;top:0;height:22px;justify-content:center}
 html.mk-pill #ezbMenu .ezb-x{position:absolute;inset:0;width:auto!important;height:22px!important;border-radius:0!important;background:none!important;color:transparent}
 html.mk-pill #ezbMenu .ezb-x svg{display:none}
-html.mk-pill #ezbMenu .ezb-top:after{content:"";width:40px;height:4px;margin-top:9px;border-radius:4px;background:#ffffff40;pointer-events:none}
+html.mk-pill #ezbMenu .ezb-top:after{content:"";width:40px;height:4px;margin-top:9px;border-radius:4px;background:rgba(var(--kffffff-c,255,255,255),0.251);pointer-events:none}
 html.mk-pill #ezbMenu .ezb-big{border-radius:16px!important}
 html.mk-pill #ezbMenu button{border-radius:12px}
 /* 2.91.3: the menu fits a phone screen without scrolling: rows scale with the screen (40-46 px), tighter dividers */
@@ -82,11 +82,11 @@ html.mk-pill #ezbMenu>button:not(.ezb-big){min-height:clamp(40px,5.2dvh,46px);pa
 html.mk-pill #ezbMenu .ezb-big{padding:9px 12px;margin-bottom:4px}
 html.mk-pill #ezbMenu hr{margin:4px}
 html.mk-pill #ezbMenu .ezb-lab{padding:6px 12px 2px}
-#mkPillShade{position:fixed;inset:0;z-index:2147482999;background:#000;opacity:0;transition:opacity .3s ease}
+#mkPillShade{position:fixed;inset:0;z-index:2147482999;background:var(--k000000,#000);opacity:0;transition:opacity .3s ease}
 #mkPillShade.in{opacity:.55}
-#ezbMenu .mkp-acct{display:flex;gap:10px;padding:10px 4px 2px;margin-top:4px;border-top:1px solid #ffffff1a;position:sticky;bottom:-10px;background:#0f0f11}
-#ezbMenu .mkp-acct button{flex:1;justify-content:center;height:44px;padding:0!important;border-radius:12px!important;font-weight:600;background:#ffffff12}
-#ezbMenu .mkp-acct button.mkp-main{background:linear-gradient(180deg,#fbf8f2,#e6e0d4)!important;color:#0b0b0b!important}
+#ezbMenu .mkp-acct{display:flex;gap:10px;padding:10px 4px 2px;margin-top:4px;border-top:1px solid rgba(var(--kffffff-c,255,255,255),0.102);position:sticky;bottom:-10px;background:var(--k0f0f11,#0f0f11)}
+#ezbMenu .mkp-acct button{flex:1;justify-content:center;height:44px;padding:0!important;border-radius:12px!important;font-weight:600;background:rgba(var(--kffffff-c,255,255,255),0.071)}
+#ezbMenu .mkp-acct button.mkp-main{background:linear-gradient(180deg,var(--kfbf8f2,#fbf8f2),var(--ke6e0d4,#e6e0d4))!important;color:var(--k0b0b0b,#0b0b0b)!important}
 /* the coloured card glow is a remote/keyboard highlight: on touch screens a tap leaves it stuck, so it shows only
    on TVs, with a remote or keyboard (kbnav), or with a mouse */
 @media (hover:none){

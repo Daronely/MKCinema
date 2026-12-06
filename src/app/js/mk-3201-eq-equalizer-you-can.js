@@ -13,8 +13,10 @@
       allow it now load readable, so the Equalizer starts with the film (the route a film takes never changes for it).
    4) Where it cannot change the sound (sound sent to a receiver untouched, or a format it stopped), the menu says so
       instead of showing controls that do nothing. */
-(function () {
+(function eqFix() {
   var off = false; try { off = localStorage.getItem('mkc:eqFixOff') === '1'; } catch (e) { off = false; }
+  // the built app loads the Equalizer (Enh) a moment after start (lz/ files): wait for it instead of giving up
+  if (!off && typeof Enh === 'undefined' && window.MkLz && !MkLz.done) { addEventListener('mkc:lazy', eqFix, { once: true }); return; }
   if (off || typeof Enh !== 'object' || !Enh || !Enh.EQ) return;
   var E = Enh, HR = 0.3;
   E.EQ.bass = [4, 6, 7, 5, 2, 0, 0, 0, 0, 0];

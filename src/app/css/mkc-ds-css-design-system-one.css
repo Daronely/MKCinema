@@ -14,7 +14,7 @@
   --border:var(--line);--border-soft:var(--line-soft);--border-strong:var(--line-hi);
   --z-raised:10;--z-sticky:100;--z-dock:1000;--z-overlay:5000;--z-modal:9000;--z-toast:10000;
   --icon-stroke:2;
-  --focus-ring:var(--nf2f2f3,#f2f2f3);--focus-halo:rgba(0,0,0,.72);
+  --focus-ring:var(--nf2f2f3,#f2f2f3);--focus-halo:rgba(var(--k000000-c,0,0,0),.72);
 }
 
 /* ===== Design tokens: the one layer new screens are built from (3.3.0) =====
@@ -27,7 +27,7 @@
   --ground:var(--void,#000);--ground-rgb:var(--n000000-c,0,0,0);
   --text-faint:var(--dim);
   /* colour: brand. --accent stays the theme's quiet platinum; --brand is MKCinema gold */
-  --brand:#d8c29a;--brand-rgb:216,194,154;--brand-deep:#a8946e;--on-brand:#14110b;
+  --brand:#d8c29a;--brand-rgb:216,194,154;--brand-deep:#a8946e;--on-brand:var(--k14110b,#14110b);
   --brand-user:var(--pc-acc,var(--brand));
   --success:var(--ok);--danger:var(--bad);
   /* colour: art. Fades that sit over pictures use the ground colour, so they suit dark and light themes */
@@ -40,7 +40,7 @@
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--sp-8:64px;--sp-9:96px;
   --edge:16px;
   /* elevation */
-  --shadow-1:0 4px 14px -6px rgba(0,0,0,.5);--shadow-2:0 18px 40px -18px rgba(0,0,0,.65);--shadow-3:0 30px 80px -20px rgba(0,0,0,.75);
+  --shadow-1:0 4px 14px -6px rgba(0,0,0,.5);--shadow-2:0 18px 40px -18px rgba(var(--k000000-c,0,0,0),.65);--shadow-3:0 30px 80px -20px rgba(var(--k000000-c,0,0,0),.75);
   /* motion: transform and opacity only */
   --ease-out:cubic-bezier(.2,.7,.2,1);
   --dur-focus:160ms;--dur-quick:160ms;--dur-base:240ms;--dur-page:320ms;--dur-swap:480ms;

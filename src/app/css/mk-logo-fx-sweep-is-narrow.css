@@ -7,7 +7,7 @@ html.mk-lfx .mk-lfx-sh{display:block;position:absolute;bottom:0;pointer-events:n
 /* The sweep is a narrow slanted window that slides across a brightened copy of the logo. Window and copy move in
    opposite directions (set from script, in px), so the copy stands still and only the lit band travels. No CSS mask
    on the logo file: most logo hosts do not allow that, and the band would simply never show. */
-.mk-lfx-w{position:absolute;left:0;top:-12px;overflow:hidden;transform-origin:0 0;animation:mkLfxW 8s ease-in-out 1s infinite both;-webkit-mask:linear-gradient(90deg,transparent,#000 38%,#000 62%,transparent);mask:linear-gradient(90deg,transparent,#000 38%,#000 62%,transparent)}
+.mk-lfx-w{position:absolute;left:0;top:-12px;overflow:hidden;transform-origin:0 0;animation:mkLfxW 8s ease-in-out 1s infinite both;-webkit-mask:linear-gradient(90deg,transparent,var(--k000000,#000) 38%,var(--k000000,#000) 62%,transparent);mask:linear-gradient(90deg,transparent,var(--k000000,#000) 38%,var(--k000000,#000) 62%,transparent)}
 .mk-lfx-w img{position:absolute;left:0;top:12px;max-width:none;max-height:none;margin:0;transform-origin:0 -12px;animation:mkLfxI 8s ease-in-out 1s infinite both;filter:brightness(1.7) drop-shadow(0 0 9px rgba(var(--kffffff-c,255,255,255),.6))}
 .mk-lfx-w img.dk{filter:brightness(0) invert(1) drop-shadow(0 0 9px rgba(var(--kffffff-c,255,255,255),.7))}
 /* The window is 30% of the logo wide, so the copy's counter-move is always -0.3 x the window's move: fixed keyframes,

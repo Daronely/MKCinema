@@ -1,7 +1,7 @@
 
 /* 3.18.2: the Swipe to choose box opens at its final size. The loading state is the card itself with the
    "Picking titles for you…" line where the title goes; the buttons hold their places, unseen, until the deck arrives. */
-.sw-card.sw-wait .sw-poster{background:#111}
+.sw-card.sw-wait .sw-poster{background:var(--k111111,#111)}
 .sw-card.sw-wait .sw-info{justify-items:center}
 .sw-card.sw-wait .sw-info .status-line{margin:0;justify-content:center}
 .sw-wait-hold{visibility:hidden}

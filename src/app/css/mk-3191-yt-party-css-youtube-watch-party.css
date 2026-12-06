@@ -2,13 +2,13 @@
 /* 3.19.1 YouTube watch party: the party panel may open over the YouTube player (other layers stay hidden there) */
 body.tr-on #partyLayer:not([hidden]) { visibility: visible; }
 #ypParty { position: relative; }
-#ypParty .yp-n { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: rgb(var(--pc-acc-rgb,216,194,154)); color: #0d0d10; font: 700 10px/16px var(--f-body); text-align: center; pointer-events: none; }
+#ypParty .yp-n { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: rgb(var(--pc-acc-rgb,216,194,154)); color: var(--k0d0d10,#0d0d10); font: 700 10px/16px var(--f-body); text-align: center; pointer-events: none; }
 #ypParty .yp-n:empty { display: none; }
 /* docked in the YouTube side column (replaces the side list while open; the video is never covered) */
 #trailer .yp-dock { grid-column: 2; grid-row: 2/4; align-self: stretch; max-height: min(80vh, 820px); min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 2px; min-width: 0; }
 #trailer .yp-dh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #trailer .yp-dh b { font: 600 calc(16px * var(--ts,1)) var(--f-body); }
-#trailer .yp-dx { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: #ffffff0d; color: #fff; display: grid; place-items: center; cursor: pointer; }
+#trailer .yp-dx { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(var(--kffffff-c,255,255,255),.14); background: rgba(var(--kffffff-c,255,255,255),0.051); color: var(--kffffff,#fff); display: grid; place-items: center; cursor: pointer; }
 #trailer .yp-db { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #trailer .yp-db .party-body { padding: 0; margin: 0; }
 #trailer .yh-side[hidden] { display: none !important; }

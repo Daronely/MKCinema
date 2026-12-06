@@ -27,8 +27,8 @@
 .mr-chip{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:96;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:7px 8px 7px 14px;border-radius:999px;background:var(--s2,var(--k151517,#151517));border:1px solid var(--line-hi,rgba(var(--kffffff-c,255,255,255),.14));box-shadow:0 10px 30px rgba(var(--k000000-c,0,0,0),.45);font-size:calc(13px * var(--ts,1));animation:mrIn .25s ease both}
 .mr-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mr-dot{width:8px;height:8px;border-radius:50%;background:var(--bad,#e5484d);flex:none;animation:mrPulse 1.6s ease-in-out infinite}
-.mr-x{flex:none;border:0;border-radius:999px;padding:6px 12px;background:rgba(var(--kffffff-c,255,255,255),.1);color:var(--ink,#fff);font:inherit;font-weight:600;cursor:pointer}
-.mr-x:focus-visible,.mr-x.nav-focus{outline:2px solid var(--ink,#fff);outline-offset:2px}
+.mr-x{flex:none;border:0;border-radius:999px;padding:6px 12px;background:rgba(var(--kffffff-c,255,255,255),.1);color:var(--ink,var(--kffffff,#fff));font:inherit;font-weight:600;cursor:pointer}
+.mr-x:focus-visible,.mr-x.nav-focus{outline:2px solid var(--ink,var(--kffffff,#fff));outline-offset:2px}
 @keyframes mrIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes mrPulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.mr-chip,.mr-dot{animation:none}}

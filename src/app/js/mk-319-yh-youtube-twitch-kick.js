@@ -544,7 +544,7 @@
         { key: 'ytHubBox', html: () => `<div class="yh-set">${Ask.tiles()}</div>` },
         ...(yt ? [
           { key: 'ytEach', label: 'A row for each YouTube channel', help: 'Each channel you follow gets its own row. Move them among your film and series rows with Arrange Home.', type: 'toggle' },
-          { key: 'ytSkip', label: 'Skip sponsors in YouTube videos', help: 'Skips paid promotions, self-promotion and subscribe reminders, using the community’s SponsorBlock list. Undo brings any part back.', type: 'toggle' },
+          { key: 'ytSkip', label: 'Skip sponsors in YouTube videos', help: 'Skips sponsors, intros, outros and subscribe reminders, using the community’s SponsorBlock list. A short notice with Undo shows each time.', type: 'toggle' },
           { key: 'ytShorts', label: 'Show Shorts', help: 'Short vertical videos from your channels.', type: 'toggle' },
           { key: 'ytChansBtn', label: 'Channels you follow', help: !YT ? 'Add by link or @name, or import your subscriptions.' : Lists.list().length ? 'Channels and playlists you follow. Add more by link or @name, or import your subscriptions.' : YT.list().length === 1 ? 'You follow 1 channel. Add more by link or @name, or import your subscriptions.' : `You follow ${YT.list().length} channels. Add more by link or @name, or import your subscriptions.`, type: 'button', text: 'Channels', icon: 'list', run: () => openSettings('feeds') },
         ] : []),

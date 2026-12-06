@@ -1209,7 +1209,7 @@ const AnimeLook = {
     if (CFG.look === 'anime') applyAll();
     sync();
     // the Appearance grid has five looks now
-    const ap = secById('appearance'); if (ap) ap.intro = 'Six looks, all dark so nothing competes with the poster art. Cel is in early access. Your choice syncs to your account.';
+    const ap = secById('appearance'); if (ap) ap.intro = 'Eight looks: six dark ones, OLED Black for pure black screens and Matinee for bright rooms. Cel is in early access. Your choice syncs to your account.';
     const lh = lookHTML; lookHTML = function () { return lh.apply(this, arguments).replace(/(<button[^>]*data-look="anime"[^>]*>[\s\S]*?<b>[\s\S]*?Anime)/, '$1<span class="lk-early">Early access</span>'); };
   },
   early(back) {

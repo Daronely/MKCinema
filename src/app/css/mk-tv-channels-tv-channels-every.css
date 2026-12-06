@@ -1,12 +1,12 @@
 /* 2.85 TV channels: every channel logo shows in white so the row reads as one set */
-.net-tile.net-ch .net-logo{filter:brightness(0) invert(1) drop-shadow(0 2px 0 rgba(0,0,0,.7)) drop-shadow(0 16px 14px rgba(0,0,0,.85))}
-.net-tile.net-ch.net-ch-inv .net-logo{filter:invert(1) grayscale(1) brightness(1.6) drop-shadow(0 2px 0 rgba(0,0,0,.7)) drop-shadow(0 16px 14px rgba(0,0,0,.85))}
+.net-tile.net-ch .net-logo{filter:brightness(0) invert(1) drop-shadow(0 2px 0 rgba(var(--k000000-c,0,0,0),.7)) drop-shadow(0 16px 14px rgba(var(--k000000-c,0,0,0),.85))}
+.net-tile.net-ch.net-ch-inv .net-logo{filter:invert(1) grayscale(1) brightness(1.6) drop-shadow(0 2px 0 rgba(var(--k000000-c,0,0,0),.7)) drop-shadow(0 16px 14px rgba(var(--k000000-c,0,0,0),.85))}
 .net-rail .net-tile.net-ch .net-logo{height:44%;left:19%;right:19%;width:62%}
 #netBody .net-title img.net-logo.net-ch-logo{filter:brightness(0) invert(1);object-fit:contain;height:clamp(64px,8vw,112px);max-width:min(300px,62vw)}
 #netBody .net-title .net-ch-logo.net-ch-inv{filter:invert(1) grayscale(1) brightness(1.6)}
 /* 2.90.3 update progress */
 #updBar .upd-prog{display:block;position:relative;height:4px;margin-top:8px;border-radius:2px;overflow:hidden;background:rgba(var(--kffffff-c,255,255,255),.12);min-width:180px}
-#updBar .upd-prog i{position:absolute;inset:0;display:block;border-radius:2px;background:var(--accent,#d9d4c7);transform-origin:0 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+#updBar .upd-prog i{position:absolute;inset:0;display:block;border-radius:2px;background:var(--accent,var(--kd9d4c7,#d9d4c7));transform-origin:0 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
 #updBar .upd-prog.ind i{right:auto;width:38%;transform:translateX(-100%);transition:none;animation:mkUpdInd 1.5s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes mkUpdInd{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
 @media (prefers-reduced-motion:reduce){#updBar .upd-prog.ind i{animation-duration:3s}}

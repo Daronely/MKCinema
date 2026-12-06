@@ -21,13 +21,13 @@
 .mk-col-row{margin:0 0 18px}
 .mk-col-form{display:grid;gap:14px;max-width:560px}
 .mk-col-form textarea{resize:vertical;min-height:72px}
-.live-mini{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));z-index:60;width:clamp(240px,26vw,400px);border-radius:var(--r-m,14px);overflow:hidden;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08);animation:lmIn .22s ease both}
-.live-mini video{display:block;width:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
-.live-mini .lm-bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;background:var(--s1,#111)}
+.live-mini{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));z-index:60;width:clamp(240px,26vw,400px);border-radius:var(--r-m,14px);overflow:hidden;background:var(--k000000,#000);box-shadow:0 18px 50px rgba(var(--k000000-c,0,0,0),.55),inset 0 0 0 1px rgba(var(--kffffff-c,255,255,255),.08);animation:lmIn .22s ease both}
+.live-mini video{display:block;width:100%;aspect-ratio:16/9;background:var(--k000000,#000);cursor:pointer}
+.live-mini .lm-bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;background:var(--s1,var(--k111111,#111))}
 .live-mini .lm-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}
-.live-mini .lm-live{font-size:.66rem;letter-spacing:.08em;padding:1px 6px;border-radius:calc(var(--r-s) * 0.5);background:var(--bad,#c0392b);color:#fff}
+.live-mini .lm-live{font-size:.66rem;letter-spacing:.08em;padding:1px 6px;border-radius:calc(var(--r-s) * 0.5);background:var(--bad,#c0392b);color:var(--kffffff,#fff)}
 .live-mini .lm-b{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:var(--r-s);background:transparent;color:inherit;cursor:pointer}
-.live-mini .lm-b:hover,.live-mini .lm-b:focus-visible,.live-mini .lm-b.nav-focus{background:rgba(255,255,255,.1)}
+.live-mini .lm-b:hover,.live-mini .lm-b:focus-visible,.live-mini .lm-b.nav-focus{background:rgba(var(--kffffff-c,255,255,255),.1)}
 .live-mini .lm-b svg{width:16px;height:16px}
 @keyframes lmIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.live-mini{animation:none}}

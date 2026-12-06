@@ -1,0 +1,21 @@
+
+/* 3.21 card shapes: Poster (as before), Landscape, Wide, Card. Rows of posters only; Top 10, Continue watching,
+   folders and logo tiles keep their own shape. Sizes follow Card size (S/M/L). */
+section.row.shp-wide .rail>.card.wide{width:clamp(330px,40vw,560px)!important}
+html.ls-cs-s section.row.shp-wide .rail>.card.wide{width:clamp(280px,32vw,460px)!important}
+html.ls-cs-l section.row.shp-wide .rail>.card.wide{width:clamp(380px,48vw,680px)!important}
+html:not(.tv) body section.row.shp-wide .rail>.card.wide{width:clamp(300px,86vw,560px)!important}
+section.row.shp-wide .rail>.card.wide .card-inner{aspect-ratio:2.2/1}
+section.row.shp-wide .rail>.card.shp .info .card-title{font-size:1.15em}
+section.row.shp-card .rail>.card.shp{background:var(--s2);border-radius:var(--r-l,18px);padding:0 0 12px;box-shadow:inset 0 0 0 1px var(--line)}
+section.row.shp-card .rail>.card.shp .card-inner{border-radius:var(--r-l,18px) var(--r-l,18px) 6px 6px}
+section.row.shp-card .rail>.card.shp .l1,section.row.shp-card .rail>.card.shp .info{display:none}
+section.row.shp-card .rail>.card.shp .card-sub{margin:10px 14px 0;color:var(--dim,var(--k8b8b92,#8b8b92));font-size:.86em}
+section.row.shp-card .rail>.card.shp .card-sub b{font-size:1.08em;margin-bottom:3px}
+html.tv section.row.shp-card .rail>.card.shp.nav-focus{box-shadow:0 0 0 var(--focus-w,3px) var(--ink)}
+section.row.shp-landscape .rail>.card.shp .info,section.row.shp-wide .rail>.card.shp .info{opacity:1}
+/* titles under the cards (phones, Card info below): no second title on the picture */
+body.ci-below section.row .rail>.card.shp .info,body.ci-below section.row .rail>.card.shp .l1{display:none}
+/* Layout Studio: shape chips and the per-row shape button */
+.ls-row .ls-shp{min-width:auto;padding:0 10px;font-size:.78em;height:32px;border-radius:999px;white-space:nowrap}
+.ls-row .ls-shp i{width:15px;height:15px}

@@ -123,15 +123,15 @@ body.tvc-on #video{opacity:.18}
 .sp-item span{display:flex;flex-direction:column;min-width:0}
 .sp-item b{font-size:calc(13px * var(--ts,1));font-weight:600}.sp-item small{font-size:calc(11px * var(--ts,1));color:var(--dim)}
 /* 2.78 Split Screen: subtitles in each screen (mkc-278-split-land) */
-.sp-sub{position:absolute;left:6%;right:6%;bottom:44px;z-index:2;text-align:center;pointer-events:none;line-height:1.3;white-space:pre-line;font-weight:600;font-size:clamp(11px,1.6vw,22px);color:#fff}
-.sp-sub span{display:inline;padding:1px 7px;border-radius:calc(var(--r-s) * 0.75);background:rgba(0,0,0,.62);-webkit-box-decoration-break:clone;box-decoration-break:clone;text-shadow:0 1px 2px #000}
+.sp-sub{position:absolute;left:6%;right:6%;bottom:44px;z-index:2;text-align:center;pointer-events:none;line-height:1.3;white-space:pre-line;font-weight:600;font-size:clamp(11px,1.6vw,22px);color:var(--kffffff,#fff)}
+.sp-sub span{display:inline;padding:1px 7px;border-radius:calc(var(--r-s) * 0.75);background:rgba(var(--k000000-c,0,0,0),.62);-webkit-box-decoration-break:clone;box-decoration-break:clone;text-shadow:0 1px 2px var(--k000000,#000)}
 .sp-sub:empty{display:none}
 @supports (container-type:size){.sp-tile{container-type:size}.sp-sub{font-size:clamp(11px,5.4cqh,26px);bottom:max(40px,11cqh)}}
-.sp-tools .ibtn.on{background:rgba(236,236,238,.92);color:#000;opacity:1}
+.sp-tools .ibtn.on{background:rgba(var(--kececee-c,236,236,238),.92);color:var(--k000000,#000);opacity:1}
 .sp-pm .sp-for{margin:-4px 0 6px}
 .sp-pm .sp-list>p{grid-column:1/-1}
 .sp-subrow svg.lucide{width:18px;height:18px}
-.sp-subrow.on b{color:var(--champ,#d9d4c7)}
+.sp-subrow.on b{color:var(--champ,var(--kd9d4c7,#d9d4c7))}
 /* sideways phones: everything fits one screen, nothing sits under the notch */
 @media (orientation:landscape) and (max-height:540px){
   .sp-top{flex-wrap:nowrap;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 6px calc(14px + env(safe-area-inset-left,0px))}
@@ -406,7 +406,7 @@ html.tv .net-tile .net-logo,html.tv .net-tile::before,html.tv .net-tile .net-sha
 .upd-hero{display:flex;align-items:center;gap:14px;padding:16px 18px}
 .upd-hero .upd-big{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(var(--kffffff-c,255,255,255),.07)}
 .upd-hero .upd-big svg{width:22px;height:22px}
-.upd-hero.due .upd-big{background:var(--gold,#d9d4c7);color:#111}
+.upd-hero.due .upd-big{background:var(--gold,var(--kd9d4c7,#d9d4c7));color:var(--k111111,#111)}
 .upd-hero b{display:block;font-size:calc(16px * var(--ts,1));font-weight:600}
 .upd-hero small{display:block;margin-top:2px;color:var(--mute);font-size:calc(13px * var(--ts,1))}
 .upd-it{display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid rgba(var(--kffffff-c,255,255,255),.07)}
@@ -419,9 +419,9 @@ html.tv .net-tile .net-logo,html.tv .net-tile::before,html.tv .net-tile .net-sha
 .upd-it .upd-ok svg{width:16px;height:16px}
 .upd-acts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px;border-top:1px solid rgba(var(--kffffff-c,255,255,255),.07)}
 @media (max-width:560px){.upd-it{flex-wrap:wrap}.upd-it .btn{width:100%;justify-content:center}}
-#ezbMenu .ezb-state.ezb-new{color:#111;background:var(--gold,#d9d4c7);padding:2px 8px;border-radius:999px;font-weight:600}
+#ezbMenu .ezb-state.ezb-new{color:var(--k111111,#111);background:var(--gold,var(--kd9d4c7,#d9d4c7));padding:2px 8px;border-radius:999px;font-weight:600}
 #ezbMenuB,#ezbMenuP{position:relative}
-html.mk-upd-ready #ezbMenuB::after,html.mk-upd-ready #ezbMenuP::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold,#d9d4c7);box-shadow:0 0 0 2px rgba(var(--k000000-c,0,0,0),.6);pointer-events:none}
+html.mk-upd-ready #ezbMenuB::after,html.mk-upd-ready #ezbMenuP::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold,var(--kd9d4c7,#d9d4c7));box-shadow:0 0 0 2px rgba(var(--k000000-c,0,0,0),.6);pointer-events:none}
 
 /* 2.9.0 Library */
 #libX{display:flex;flex-direction:column;gap:14px;margin:4px 0 26px}

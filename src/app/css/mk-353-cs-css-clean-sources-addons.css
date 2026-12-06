@@ -4,7 +4,7 @@
 .stream.mk-cs{grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:13px 14px 13px 16px;align-items:center}
 .stream.mk-cs .s-main{display:flex;flex-direction:column;gap:7px;min-width:0}
 .stream.mk-cs .cs-top{display:flex;align-items:center;gap:8px;min-width:0}
-.stream.mk-cs .cs-pills{display:flex;flex-wrap:nowrap;gap:6px;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+.stream.mk-cs .cs-pills{display:flex;flex-wrap:nowrap;gap:6px;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,var(--k000000,#000) calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,var(--k000000,#000) calc(100% - 26px),transparent)}
 .stream.mk-cs .s-best{flex:none;margin:0;font-size:calc(10.5px * var(--ts,1));letter-spacing:.14em}
 .stream.mk-cs .t1{margin:0;font-size:calc(15px * var(--ts,1));line-height:1.35;font-weight:650;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
 .stream.mk-cs .s-meta{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:calc(12.5px * var(--ts,1));line-height:1.4}
@@ -50,14 +50,14 @@ html.tv .stream.mk-cs .go{width:44px;height:44px}
 /* ---- the hold / right-click menu as a sheet ---- */
 .lp-menu.cs-sheet{min-width:300px;max-width:min(440px,calc(100vw - 16px));padding:8px}
 .lp-menu.cs-sheet .cs-head{padding:10px 12px 12px;margin-bottom:4px;border-bottom:1px solid var(--line-soft,rgba(var(--kffffff-c,255,255,255),.08));display:grid;gap:9px}
-.lp-menu.cs-sheet .cs-name{font-size:calc(16px * var(--ts,1));font-weight:650;line-height:1.35;color:var(--ink,#fff);overflow-wrap:anywhere}
+.lp-menu.cs-sheet .cs-name{font-size:calc(16px * var(--ts,1));font-weight:650;line-height:1.35;color:var(--ink,var(--kffffff,#fff));overflow-wrap:anywhere}
 .lp-menu.cs-sheet .cs-pills{display:flex;flex-wrap:wrap;gap:6px}
 .lp-menu.cs-sheet .cs-pills .tb{font-family:var(--f-body);display:inline-flex;align-items:center;gap:5px;height:calc(24px * var(--ts,1));padding:0 9px;border:1.5px solid rgba(var(--kffffff-c,255,255,255),.42);border-radius:7px;background:transparent;color:var(--nf4f4f6,#f4f4f6);font-size:calc(12px * var(--ts,1));font-weight:650;line-height:1;white-space:nowrap}
 .lp-menu.cs-sheet .cs-pills .tb svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.lp-menu.cs-sheet .cs-lines{white-space:pre-line;font-size:calc(13px * var(--ts,1));line-height:1.5;color:var(--mute,#9a9aa0);overflow-wrap:anywhere}
+.lp-menu.cs-sheet .cs-lines{white-space:pre-line;font-size:calc(13px * var(--ts,1));line-height:1.5;color:var(--mute,var(--k9a9aa0,#9a9aa0));overflow-wrap:anywhere}
 .lp-menu.cs-sheet>button{font-size:calc(15px * var(--ts,1));gap:14px;padding:11px 12px}
 .lp-menu.cs-sheet>button svg{width:18px;height:18px;flex:none;padding:8px;box-sizing:content-box;border-radius:10px;background:rgba(var(--kffffff-c,255,255,255),.07)}
-.lp-menu.cs-sheet.cs-bottom{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;max-width:none;min-width:0;border-radius:22px;padding:6px 10px 10px;transform:translateY(24px);max-height:82vh;overflow:auto;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 -10px 40px rgba(0,0,0,.5)}
+.lp-menu.cs-sheet.cs-bottom{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;max-width:none;min-width:0;border-radius:22px;padding:6px 10px 10px;transform:translateY(24px);max-height:82vh;overflow:auto;box-shadow:0 0 0 100vmax rgba(var(--k000000-c,0,0,0),.55),0 -10px 40px rgba(var(--k000000-c,0,0,0),.5)}
 .lp-menu.cs-sheet.cs-bottom.on{transform:none}
 .lp-menu.cs-sheet .cs-grab{width:40px;height:4px;border-radius:2px;margin:6px auto 4px;background:rgba(var(--kffffff-c,255,255,255),.22)}
 /* ---- addons ---- */
@@ -65,7 +65,7 @@ html.tv .stream.mk-cs .go{width:44px;height:44px}
 #addonList .addon.mk-ca>.logo,#addonList .addon.mk-ca>[data-logo-alt]{grid-area:logo;width:44px;height:44px;border-radius:12px;font-size:13px;align-self:start}
 #addonList .addon.mk-ca .ca-body{grid-area:body;min-width:0;display:grid;gap:5px}
 #addonList .addon.mk-ca .ca-body h4{margin:0;font-size:calc(15.5px * var(--ts,1));font-weight:650;line-height:1.3;display:flex;align-items:baseline;gap:8px;min-width:0}
-#addonList .addon.mk-ca .ca-ver{font-size:calc(12px * var(--ts,1));font-weight:500;color:var(--mute,#9a9aa0);font-variant-numeric:tabular-nums;white-space:nowrap}
+#addonList .addon.mk-ca .ca-ver{font-size:calc(12px * var(--ts,1));font-weight:500;color:var(--mute,var(--k9a9aa0,#9a9aa0));font-variant-numeric:tabular-nums;white-space:nowrap}
 #addonList .addon.mk-ca .ca-body p{margin:0;font-size:calc(13px * var(--ts,1));line-height:1.45;color:var(--na9a9b2,#a9a9b2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #addonList .addon.mk-ca .ca-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
 #addonList .addon.mk-ca .ca-pills>span{display:inline-flex;align-items:center;height:calc(22px * var(--ts,1));padding:0 8px;border:1.5px solid rgba(var(--kffffff-c,255,255,255),.3);border-radius:7px;background:transparent;color:var(--nf4f4f6,#e9e9ec);font-size:calc(11.5px * var(--ts,1));font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.01em;text-transform:none}
@@ -73,8 +73,8 @@ html.tv .stream.mk-cs .go{width:44px;height:44px}
 #addonList .addon.mk-ca .ca-pills>.ca-state.r{color:var(--nff8a80,#ff8a80);border-color:rgba(255,138,128,.55);border-style:solid}
 #addonList .addon.mk-ca .ca-sw{grid-area:sw;align-self:start;padding-top:2px}
 #addonList .addon.mk-ca .addon-tools{grid-area:tools;display:flex;justify-content:flex-end;gap:2px;margin:0;padding:0;border:0}
-#addonList .addon.mk-ca .addon-tools .ibtn{width:34px;height:34px;border:0;background:none;color:var(--mute,#9a9aa0)}
-#addonList .addon.mk-ca .addon-tools .ibtn:hover,#addonList .addon.mk-ca .addon-tools .ibtn:focus-visible{color:var(--ink,#fff);background:rgba(var(--kffffff-c,255,255,255),.08)}
+#addonList .addon.mk-ca .addon-tools .ibtn{width:34px;height:34px;border:0;background:none;color:var(--mute,var(--k9a9aa0,#9a9aa0))}
+#addonList .addon.mk-ca .addon-tools .ibtn:hover,#addonList .addon.mk-ca .addon-tools .ibtn:focus-visible{color:var(--ink,var(--kffffff,#fff));background:rgba(var(--kffffff-c,255,255,255),.08)}
 #addonList .addon.mk-ca .addon-tools .ibtn svg{width:17px;height:17px}
 #addonList .addon.mk-ca.off .ca-body,#addonList .addon.mk-ca.off>.logo{opacity:.5}
 @media (min-width:900px){#addonList .addon.mk-ca{grid-template-areas:"logo body tools sw";grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;padding:14px 16px}#addonList .addon.mk-ca .ca-sw{align-self:center;padding:0}}

@@ -82,7 +82,7 @@
     if (!m || !m.id || engine.offline || CFG.trailerMode === 'link' || window.MK_WARM_SLOW) return;
     later(() => {
       try {
-        preconnect(); loadYouTubeApi().catch(() => {});
+        preconnect(); if (!window.MkLowMem) loadYouTubeApi().catch(() => {});
         if (m.type === 'movie' && m.name && appleFirst()) AppleTrailer.find(m);
         if (window.MkLangArt && MkLangArt.wants()) MkLangArt.get(m);
       } catch (e) { /* warm-up only */ }

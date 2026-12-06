@@ -5,14 +5,14 @@
    and nothing runs off the right edge on phones. Cards: one radius and hairline edge, names only on cards you can read,
    dots and arrows sit right under the card. Old TV engines: no aspect-ratio, inset or flex gap needed.
    Motion: transform and opacity only. No blur anywhere that scrolls. */
-html.tm.tm-p{--tm-r:clamp(14px,1.1vw,20px);--tm-gap:clamp(10px,1.2vw,22px);--tm-line:rgba(255,255,255,.09)}
+html.tm.tm-p{--tm-r:clamp(14px,1.1vw,20px);--tm-gap:clamp(10px,1.2vw,22px);--tm-line:rgba(var(--kffffff-c,255,255,255),.09)}
 
 /* ---------- Home cards ---------- */
 html.tm.tm-p #tmHome{--cw:min(54vw,96vh);--tm-hh:calc(var(--cw) * .28125)}
 html.tm.tm-p #tmHome,html.tm.tm-p #tmBg,html.tm.tm-p #tmBg i,html.tm.tm-p #tmBg:after,html.tm.tm-p .tm-card .tm-art,html.tm.tm-p .tm-card:after,html.tm.tm-p .tm-card:before{top:0;right:0;bottom:0;left:0}
-html.tm.tm-p .tm-card{border-radius:var(--tm-r);box-shadow:0 24px 56px rgba(0,0,0,.5);height:calc(var(--cw) * .5625)}
+html.tm.tm-p .tm-card{border-radius:var(--tm-r);box-shadow:0 24px 56px rgba(var(--k000000-c,0,0,0),.5);height:calc(var(--cw) * .5625)}
 html.tm.tm-p .tm-card:before{content:"";position:absolute;z-index:2;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--tm-line);pointer-events:none}
-html.tm.tm-p .tm-card:after{background:linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,.18) 52%,rgba(0,0,0,.1))}
+html.tm.tm-p .tm-card:after{background:linear-gradient(0deg,rgba(var(--k000000-c,0,0,0),.8),rgba(var(--k000000-c,0,0,0),.18) 52%,rgba(var(--k000000-c,0,0,0),.1))}
 html.tm.tm-p .tm-card .tm-name,html.tm.tm-p .tm-card:not(.on) .tm-name{font-size:clamp(22px,2.6vw,46px);font-weight:600;letter-spacing:-.025em;transform-origin:0 100%;transition:opacity .3s ease}
 html.tm.tm-p .tm-card:not(.on) .tm-name{opacity:.85}
 html.tm.tm-p .tm-car{top:47%}
@@ -39,14 +39,14 @@ html.tm.tm-p .tm-head{min-height:56px}
 html.tm.tm-p .tm-back{width:clamp(44px,3.2vw,56px);height:clamp(44px,3.2vw,56px)}
 html.tm.tm-p .tm-h1.page-title{font-weight:600;font-size:clamp(28px,2.8vw,50px)}
 /* tm-h1-look: the calm Minimalist heading in every look (the Cel look's comic heading wrapped to two lines on phones) */
-html.tm.tm-p .tm-h1.page-title{font-family:var(--f-body,inherit)!important;-webkit-text-stroke:0!important;text-shadow:0 2px 14px rgba(0,0,0,.4)!important;text-transform:none!important;letter-spacing:-.02em!important;color:var(--tm-t)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.tm.tm-p .tm-h1.page-title{font-family:var(--f-body,inherit)!important;-webkit-text-stroke:0!important;text-shadow:0 2px 14px rgba(var(--k000000-c,0,0,0),.4)!important;text-transform:none!important;letter-spacing:-.02em!important;color:var(--tm-t)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the grid: N columns of equal tiles; a short last row is moved to the middle (grid works on every TV engine) */
 html.tm.tm-p .tm-tiles{display:grid;grid-template-columns:repeat(var(--tm-c2,8),minmax(0,1fr));grid-gap:var(--tm-gap);gap:var(--tm-gap)}
 html.tm.tm-p .tm-tile{grid-column:span 2;position:relative;display:block;min-width:0;padding:0;overflow:hidden;aspect-ratio:auto;border-radius:var(--tm-r);
-  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035)),rgba(16,16,20,.72);border:1px solid var(--tm-line);box-shadow:0 8px 22px rgba(0,0,0,.26);
+  background:linear-gradient(180deg,rgba(var(--kffffff-c,255,255,255),.075),rgba(var(--kffffff-c,255,255,255),.035)),rgba(var(--k101014-c,16,16,20),.72);border:1px solid var(--tm-line);box-shadow:0 8px 22px rgba(var(--k000000-c,0,0,0),.26);
   transition:transform .22s cubic-bezier(.2,.7,.2,1),opacity .22s ease}
 html.tm.tm-p .tm-tile:before{content:"";display:block;padding-top:56.25%}
-html.tm.tm-p .tm-tile:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:rgba(255,255,255,.07);opacity:0;transition:opacity .22s ease;pointer-events:none}
+html.tm.tm-p .tm-tile:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:rgba(var(--kffffff-c,255,255,255),.07);opacity:0;transition:opacity .22s ease;pointer-events:none}
 html.tm.tm-p .tm-tile img{position:absolute;top:0;right:0;bottom:0;left:0;margin:auto;width:var(--lw,64%);height:var(--lh,36%);max-width:none;max-height:none;object-fit:contain}
 html.tm.tm-p .tm-tile span{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);font-weight:500;font-size:clamp(15px,1.3vw,24px);letter-spacing:-.01em;line-height:1.2;text-align:center}
 html.tv.tm.tm-p .tm-tile span{font-size:19px}

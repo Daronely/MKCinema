@@ -14,7 +14,7 @@ html.dp-center .d-hero .logo3d{margin-inline:auto}
 html.dp-plain .d-hero{min-height:clamp(200px,26vh,300px)}
 html.dp-plain .d-hero>.bg,html.dp-plain .d-hero>img,html.dp-plain .d-hero>picture{display:none}
 html.dp-poster .d-hero{align-items:flex-end}
-.d-pst{position:relative;z-index:1;flex:none;width:clamp(110px,15vw,220px);aspect-ratio:2/3;margin:0 0 36px clamp(18px,3vw,40px);border-radius:var(--r-m,10px);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(var(--kffffff-c,255,255,255),.12)}
+.d-pst{position:relative;z-index:1;flex:none;width:clamp(110px,15vw,220px);aspect-ratio:2/3;margin:0 0 36px clamp(18px,3vw,40px);border-radius:var(--r-m,10px);overflow:hidden;box-shadow:0 24px 60px rgba(var(--k000000-c,0,0,0),.6),0 0 0 1px rgba(var(--kffffff-c,255,255,255),.12)}
 .d-pst img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:600px){.d-pst{width:96px;margin-bottom:24px}}
 /* player look */
@@ -22,10 +22,10 @@ html.sb-thin .seek .trk{height:2px}
 html.sb-thin .seek:hover .trk{height:4px}
 html.sb-thick .seek .trk{height:8px}
 html.sb-thick .seek:hover .trk{height:11px}
-html.sb-glow #seek .cur{box-shadow:0 0 12px 2px var(--accent,#d9d4c7)}
+html.sb-glow #seek .cur{box-shadow:0 0 12px 2px var(--accent,var(--kd9d4c7,#d9d4c7))}
 html.sb-glow #seek .trk{overflow:visible}
-html.sb-accent #seek .cur{background:var(--accent,#d9d4c7)}
-.p-bigplay{position:absolute;left:50%;top:50%;width:clamp(72px,9vw,110px);height:clamp(72px,9vw,110px);margin:calc(clamp(72px,9vw,110px) / -2) 0 0 calc(clamp(72px,9vw,110px) / -2);border-radius:50%;display:grid;place-items:center;pointer-events:auto;color:#000;background:rgba(255,255,255,.92);box-shadow:0 18px 50px rgba(0,0,0,.5);border:0;cursor:pointer;transition:transform .2s ease,opacity .2s ease}
+html.sb-accent #seek .cur{background:var(--accent,var(--kd9d4c7,#d9d4c7))}
+.p-bigplay{position:absolute;left:50%;top:50%;width:clamp(72px,9vw,110px);height:clamp(72px,9vw,110px);margin:calc(clamp(72px,9vw,110px) / -2) 0 0 calc(clamp(72px,9vw,110px) / -2);border-radius:50%;display:grid;place-items:center;pointer-events:auto;color:var(--k000000,#000);background:rgba(var(--kffffff-c,255,255,255),.92);box-shadow:0 18px 50px rgba(var(--k000000-c,0,0,0),.5);border:0;cursor:pointer;transition:transform .2s ease,opacity .2s ease}
 .p-bigplay:hover,.p-bigplay:focus-visible{transform:scale(1.06)}
 .p-bigplay svg{width:44%;height:44%;margin-left:6%}
 .p-bigplay[hidden]{display:none}

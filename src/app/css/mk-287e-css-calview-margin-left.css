@@ -11,7 +11,7 @@
 .cg-n b{font-size:.95rem}
 .cg-n small{color:var(--mute);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
 .cg-n em{font-style:normal;font-size:.7rem;color:var(--gold);display:none}
-.cg-it{display:block;width:100%;text-align:left;background:var(--bg-2,rgba(255,255,255,.04));border:1px solid var(--line-soft);border-radius:6px;color:inherit;font:inherit;font-size:.78rem;line-height:1.25;padding:4px 6px;cursor:pointer;overflow:hidden}
+.cg-it{display:block;width:100%;text-align:left;background:var(--bg-2,rgba(var(--kffffff-c,255,255,255),.04));border:1px solid var(--line-soft);border-radius:6px;color:inherit;font:inherit;font-size:.78rem;line-height:1.25;padding:4px 6px;cursor:pointer;overflow:hidden}
 .cg-it b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cg-it small{display:block;color:var(--mute);font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cg-it.film{border-style:dashed}

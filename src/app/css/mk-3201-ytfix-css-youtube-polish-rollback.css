@@ -1,0 +1,19 @@
+
+/* 3.20.1 YouTube polish (rollback: localStorage mkc:ytFixOff=1 removes the html.mk-ytfix class these rules need) */
+/* 7. Phones: the close button of a YouTube video sits on the video's top-right corner and stays there while the list below scrolls */
+@media (max-width:900px),(pointer:coarse) and (max-height:500px){
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on:not(.tr-win):not(:fullscreen)>.tr-x{position:sticky;top:max(8px,env(safe-area-inset-top));right:auto;left:auto;grid-column:1/-1;grid-row:1;justify-self:end;align-self:start;margin:8px 8px -50px 0;z-index:6;display:grid;place-items:center;background:rgba(var(--k0a0a0b-c,10,10,11),.78);border-color:rgba(var(--kffffff-c,255,255,255),.22)}
+}
+/* 9. Phones held sideways: the video fills the height, the bar fits under it, the side list (or the party panel) is a column on the right */
+@media (pointer:coarse) and (max-height:500px) and (min-width:600px){
+  html.mk-ytfix #trailer:not(.yh-mini){padding:0}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on:not(.tr-win):not(:fullscreen){display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,32vw);grid-template-rows:0 minmax(0,1fr) auto;column-gap:12px;width:100vw;height:100%;max-height:100%;overflow:hidden;padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));border-radius:0}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on:not(.tr-win):not(:fullscreen)>.tr-x{position:absolute;top:8px;right:calc(32vw + 28px);margin:0;grid-row:auto}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on>.tr-frame{grid-column:1;grid-row:2;width:100%;height:100%;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;align-self:stretch;border-radius:var(--r-m,10px)}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on>.tr-bar{grid-column:1;grid-row:3;min-width:0;flex-wrap:nowrap;gap:2px;padding:4px 0 6px;overflow:hidden}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on>.tr-bar .ibtn{width:36px;min-width:36px;height:36px;flex:none}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on>.tr-bar .yh-tb{width:auto;min-width:40px}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on #trMute,html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on #trDur{display:none}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on .yh-side,html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on .yp-dock{grid-column:2;grid-row:2/4;max-height:100%;min-height:0;overflow-y:auto;padding:10px 2px 12px}
+  html.mk-ytfix #trailer:not(.yh-mini) .tr-box.yh-on .yh-st{font-size:calc(17px * var(--ts,1))}
+}

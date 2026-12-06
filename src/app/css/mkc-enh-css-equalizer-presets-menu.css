@@ -5,7 +5,7 @@
 #optMenu .eq-pre button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eq-bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;margin:10px 12px 2px;padding:10px 4px 8px;border-radius:14px;background:rgba(var(--kffffff-c,255,255,255),.035);border:1px solid rgba(var(--kffffff-c,255,255,255),.06)}
 .eq-b{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;cursor:pointer}
-.eq-b output{font-size:calc(11px * var(--ts,1));line-height:1;color:var(--ink,#fff);opacity:.82;min-height:11px}
+.eq-b output{font-size:calc(11px * var(--ts,1));line-height:1;color:var(--ink,var(--kffffff,#fff));opacity:.82;min-height:11px}
 .eq-b span{font-size:calc(10.5px * var(--ts,1));line-height:1;color:var(--mute);letter-spacing:.02em}
 .eq-b input[type=range]{-webkit-appearance:slider-vertical;appearance:auto;writing-mode:vertical-lr;direction:rtl;width:22px;height:96px;margin:0;padding:0;accent-color:var(--pc-acc,var(--champ,#d8b46a));background:transparent;cursor:pointer}
 @supports (writing-mode:vertical-lr){.eq-b input[type=range]{-webkit-appearance:auto}}

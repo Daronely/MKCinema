@@ -58,6 +58,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     boolean hinted;
     /** 1.9.0: libass styling allowed (setting on, and it hasn't crashed on this app version) */
     boolean assOk, assCrashed; View assView;
+    /** 1.20.0: Dolby Vision profile 7 shown as 8.1 (DvFallback): allowed for this film / already retried without it.
+        Off when the page sends dv81=false (rollback) or after the TV's decoder failed twice on converted films. */
+    boolean dv81, triedNo81;
     /** 1.9.0: skip times in ms: recap, intro, ending ({start, end}), and where the credits start (-1 unknown) */
     final String[] SEG = { "recap", "intro", "ed" }; final long[][] segs = new long[3][]; final boolean[] segUsed = new boolean[3];
     long creditsMs = -1; boolean hasNext, autoSkip, zap, zapFlip; int segCur = -1; long segShown; TextView skipBtn;
@@ -100,6 +103,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
             else sp.edit().putBoolean("assLive", false).putInt("assCrashN", n).apply();
         }
         assOk = i.getBooleanExtra("ass", true) && !MainActivity.VER.equals(sp.getString("assOff", ""));
+        dv81 = i.getBooleanExtra("dv81", true) && !MainActivity.VER.equals(sp.getString("dv81Off", ""));
         readSkips(i.getStringExtra("skips")); hasNext = i.getBooleanExtra("hasNext", false); autoSkip = i.getBooleanExtra("autoSkip", false);
         autoNext = i.getBooleanExtra("autoNext", false); upNextAt = Math.max(10, Math.min(90, i.getIntExtra("upNextAt", 45)));
         zap = i.getBooleanExtra("zap", false); zapFlip = i.getBooleanExtra("zapFlip", false);
@@ -296,7 +300,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
             else eng = exo();
         }
         catch (Throwable t) { fellBack = true; eng = new MpEngine(this, this); } // ExoPlayer missing or broken on this device
-        DvFallback.used = false;
+        DvFallback.used = false; DvFallback.converted = false;
         android.util.Log.i("MKCPlayer", "engine " + eng.name() + " for " + (url.startsWith("content:") ? "a local file" : "a stream") + (waitedClose > 0 ? ", waited " + waitedClose + " ms for the last film to close" : ""));
         open(eng);
         addOverlay();
@@ -305,7 +309,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     /** every engine opens through here, the fallbacks too, so each one starts behind the gate */
     void open(Engine e) { gate = e.holdStart(); e.open(url, hdr, subFile, audioLang, startMs, surface.getHolder()); }
 
-    Engine exo() { ExoEngine x = new ExoEngine(this, this); x.slow = slow; x.wantAss = assOk; x.spdif = getIntent().hasExtra("spdif") ? spdif : null; return x; }
+    Engine exo() { ExoEngine x = new ExoEngine(this, this); x.slow = slow; x.wantAss = assOk; x.spdif = getIntent().hasExtra("spdif") ? spdif : null; x.dv81 = dv81 && !triedNo81; return x; }
     /** 1.14.0: mpv couldn't open the file: ExoPlayer tries next (then the basic player, see error()) */
     boolean triedExo, triedGpu; String errChain = "";
     void chain(String what) { errChain += (errChain.isEmpty() ? "" : " > ") + what; android.util.Log.w("MKCPlayer", "player: " + errChain); }
@@ -377,6 +381,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     // ---- Engine.Listener ----
     @Override public void ready() {
         prepared = true; fit(); addOverlay();
+        if (DvFallback.converted) dv81Failed(false);
         h.removeCallbacks(marks); if (segs[0] != null || segs[1] != null || segs[2] != null || creditsMs > 0 || hasNext) h.post(marks);
         note.setText(touch || hinted ? "" : "Press ▼ for audio, subtitles and sources"); hinted = true; show(touch ? 4000 : 6000);
         if (fellBack) { note.setText("Playing with the basic player"); h.postDelayed(() -> { if (note.getText().toString().startsWith("Playing with")) note.setText(""); }, 4000); }
@@ -443,6 +448,16 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
             triedExo = true; eng.release(); eng = null; prepared = false; note.setText("Trying ExoPlayer… (" + code + ")");
             try { eng = exo(); } catch (Throwable t) { fellBack = true; eng = new MpEngine(this, this); }
             open(eng); addOverlay();
+            return;
+        }
+        // 1.20.0: the TV's Dolby Vision decoder refused a film converted to profile 8.1: the same film again in ExoPlayer,
+        // from the same place, as its HDR10 picture (before it opened: any error; while playing: decoder errors only)
+        if (eng instanceof ExoEngine && DvFallback.converted && !triedNo81 && !isFinishing() && (beforeReady || code.contains("DECOD"))) {
+            chain("dv81:" + code); if (code.contains("DECOD")) dv81Failed(true);
+            int at = 0; try { if (prepared) at = (int) eng.pos(); } catch (Throwable ignored) { }
+            if (at > 0) startMs = at;
+            triedNo81 = true; eng.release(); eng = null; prepared = false; DvFallback.converted = false;
+            eng = exo(); open(eng); addOverlay();
             return;
         }
         if (beforeReady && eng instanceof ExoEngine && !fellBack && !isFinishing()) {
@@ -718,6 +733,18 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
     }
 
     void finishWithResult() { setResult(RESULT_OK, result()); finish(); }
+
+    /** 1.20.0: two converted films in a row that the TV's decoder refused turn the conversion off on this app version;
+        a converted film that opens clears the count */
+    void dv81Failed(boolean failed) {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("mk", MODE_PRIVATE);
+            int n = failed ? sp.getInt("dv81Fail", 0) + 1 : 0;
+            if (!failed && sp.getInt("dv81Fail", 0) == 0) return;
+            if (n >= 2) sp.edit().putString("dv81Off", MainActivity.VER).putInt("dv81Fail", 0).apply();
+            else sp.edit().putInt("dv81Fail", n).apply();
+        } catch (Throwable ignored) { }
+    }
 
     Intent result() {
         Intent r = new Intent();

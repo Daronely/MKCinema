@@ -11,7 +11,7 @@
   try {
     var ls = window.localStorage;
     if (ls.getItem('mkc:guardOff') === '1') return;
-    var SB = 'allow-scripts allow-same-origin allow-presentation', ytOff = ls.getItem('mkc:ytSbOff') === '1';
+    var SB = 'allow-scripts allow-same-origin allow-presentation', ytOff = ls.getItem('mkc:ytSbOff') === '1', sbOff = ls.getItem('mkc:sbOff') === '1';
     var PLAYERS = /(^|\.)(youtube\.com|youtube-nocookie\.com|twitch\.tv|kick\.com)$/i, YT = /(^|\.)youtube(-nocookie)?\.com$/i;
     var other = function (u) {
       try { var x = new URL(String(u), location.href); return /^https?:$/.test(x.protocol) && x.origin !== location.origin ? x : null; } catch (e) { return null; }
@@ -21,7 +21,10 @@
     var dress = function (f, u) {
       if (!f || f.hasAttribute('sandbox')) return;
       var x = other(u);
-      if (!x || !player(x) || (ytOff && (YT.test(x.hostname) || /^\/yt\//.test(x.pathname)))) return;
+      if (!x || !player(x)) return;
+      // the old-way switches also hold when a frame is re-sourced later: YouTube (mkc:ytSbOff), Twitch and Kick (mkc:sbOff)
+      var isYt = YT.test(x.hostname) || /^\/yt\//.test(x.pathname);
+      if (isYt ? ytOff : sbOff) return;
       sa.call(f, 'sandbox', SB);
     };
     var IP = window.HTMLIFrameElement && HTMLIFrameElement.prototype, d = IP && Object.getOwnPropertyDescriptor(IP, 'src');
@@ -80431,7 +80434,7 @@ html.tv .yh-addg{padding:12px 16px 18px;margin:-12px -16px -6px}
       const y = this.yt(); if (this.i && y && y.getDuration) ok(() => Pos.save(this.i, y.getCurrentTime() || 0, y.getDuration() || 0));
       clearInterval(this.tick); this.tick = 0; this.i = null;
       const b = this.box(); if (b) { b.classList.remove('yh-on'); $$('.yh-side,.yh-skip', b).forEach((x) => x.remove()); }
-      $$('#yhSpeed,#yhCc,#yhMini').forEach((x) => x.remove()); $$('#trSeek .yh-mk').forEach((x) => x.remove());
+      $$('#yhSpeed,#yhCc,#yhMini,#ypParty').forEach((x) => x.remove()); $$('#trSeek .yh-mk').forEach((x) => x.remove());
       if (this.mini) { this.mini = false; $('#trailer').classList.remove('yh-mini'); document.documentElement.classList.remove('yh-mini-on'); }
       if (!silent && YH.page && S.view === 'yth') YH.render();
     },
@@ -80830,7 +80833,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
     helix: function (path) {
       var self = this;
       return Promise.all([this.token(), Api.get('tw=cfg')]).then(function (r) {
-        return fetch('https://api.twitch.tv/helix' + path, { headers: { authorization: 'Bearer ' + r[0].at, 'client-id': r[1].id }, credentials: 'omit', referrerPolicy: 'no-referrer' })
+        return fetchT('https://api.twitch.tv/helix' + path, { headers: { authorization: 'Bearer ' + r[0].at, 'client-id': r[1].id }, credentials: 'omit', referrerPolicy: 'no-referrer' }, 10000)
           .then(function (res) { if (res.status === 401) { self.put(null); throw new Error('signed out'); } return res.json(); });
       });
     },
@@ -80909,8 +80912,9 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       }
       if (this.act) { $all('[data-lhv],[data-spxopen]', sw).forEach(function (b) { b.classList.remove('on'); b.setAttribute('aria-selected', 'false'); }); has.classList.add('on'); has.setAttribute('aria-selected', 'true'); if (!this.view()) this.leave(); }
     },
-    enter: function () {
-      if (!this.view()) { ok(function () { go('tv'); }); setTimeout(function () { Tab.enter(); }, 120); return; }
+    enter: function (n) {
+      // go('tv') may never take (no Live TV rows yet): stop after about six seconds instead of retrying for the session
+      if (!this.view()) { if ((n || 0) >= 50) return; ok(function () { go('tv'); }); setTimeout(function () { Tab.enter((n || 0) + 1); }, 120); return; }
       this.act = true; D.documentElement.classList.add('st-tab'); this.sync(); this.draw();
     },
     leave: function () {

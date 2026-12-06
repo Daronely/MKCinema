@@ -1,13 +1,13 @@
 
 /* 3.20.2 lighter official players: controls beside the picture, never over it */
-#stLayer .sl-ctl { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 999px; border: 1px solid rgba(255,255,255,.1); background: #0a0a0b; }
-#stLayer .sl-ctl .ibtn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: none; color: #fff; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
-#stLayer .sl-ctl .ibtn:hover, #stLayer .sl-ctl .ibtn:focus-visible, #stLayer .sl-ctl .ibtn.nav-focus { background: rgba(255,255,255,.1); outline: 0; }
+#stLayer .sl-ctl { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 999px; border: 1px solid rgba(var(--kffffff-c,255,255,255),.1); background: var(--k0a0a0b,#0a0a0b); }
+#stLayer .sl-ctl .ibtn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: none; color: var(--kffffff,#fff); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
+#stLayer .sl-ctl .ibtn:hover, #stLayer .sl-ctl .ibtn:focus-visible, #stLayer .sl-ctl .ibtn.nav-focus { background: rgba(var(--kffffff-c,255,255,255),.1); outline: 0; }
 html.tv #stLayer .sl-ctl .ibtn.nav-focus, html.tv #stLayer .sl-ctl .ibtn:focus { box-shadow: 0 0 0 2px #d8c29a; }
 #stLayer .sl-ctl .sl-vol { flex: 1; min-width: 0; margin: 0 8px 0 2px; }
-.sl-vol { -webkit-appearance: none; appearance: none; --v: 100%; width: 92px; height: 4px; border-radius: 99px; cursor: pointer; background: linear-gradient(to right, #fff var(--v), rgba(255,255,255,.22) var(--v)); outline: 0; }
-.sl-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 0; }
-.sl-vol::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 0; }
+.sl-vol { -webkit-appearance: none; appearance: none; --v: 100%; width: 92px; height: 4px; border-radius: 99px; cursor: pointer; background: linear-gradient(to right, var(--kffffff,#fff) var(--v), rgba(var(--kffffff-c,255,255,255),.22) var(--v)); outline: 0; }
+.sl-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--kffffff,#fff); border: 0; }
+.sl-vol::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--kffffff,#fff); border: 0; }
 .sl-vol:focus-visible { box-shadow: 0 0 0 3px rgba(216,194,154,.55); }
 #trBar { position: relative; }
 #trBar .sl-vol { flex: 0 0 auto; margin-right: 4px; }
@@ -15,7 +15,7 @@ html.tv #stLayer .sl-ctl .ibtn.nav-focus, html.tv #stLayer .sl-ctl .ibtn:focus {
 @media (pointer: coarse), (max-width: 560px) { #trBar .sl-vol { display: none; } }
 html.tv #trBar .sl-vol, #trailer.yh-mini #trBar .sl-vol { display: none; }
 /* skip notice: covers our own seek line for a moment, never YouTube's picture */
-#trBar .sl-skip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-hi, rgba(255,255,255,.2)); background: var(--s2, #161618); color: var(--ink, #fff); font: 600 var(--fs-body, 14px) var(--f-body, inherit); white-space: nowrap; cursor: pointer; animation: slIn .2s ease-out; }
+#trBar .sl-skip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-hi, rgba(var(--kffffff-c,255,255,255),.2)); background: var(--s2, var(--k161618,#161618)); color: var(--ink, var(--kffffff,#fff)); font: 600 var(--fs-body, 14px) var(--f-body, inherit); white-space: nowrap; cursor: pointer; animation: slIn .2s ease-out; }
 #trBar .sl-skip b { text-decoration: underline; text-underline-offset: 3px; }
 #trBar .sl-skip[hidden] { display: none; }
 html.tv #trBar .sl-skip { height: 44px; font-size: 18px; }

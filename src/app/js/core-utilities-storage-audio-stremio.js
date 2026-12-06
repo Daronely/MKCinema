@@ -307,7 +307,25 @@ const PhoneImgs = {
   },
 };
 PhoneImgs.init();
-const imgTag = (src, title, seed, { wide = false, cls = '', nofb = false, lazy = true, alt = '' } = {}) =>
+/*mk-3218-poster-fit*/
+// Card pictures at card size: known picture services have smaller copies of the same picture. Wide pictures and
+// anything unknown pass through untouched. Rollback: localStorage mkc:fitOff=1
+const PosterFit = {
+  off: (() => { try { return localStorage.getItem('mkc:fitOff') === '1'; } catch (e) { return false; } })(),
+  n: 0,
+  url(u, wide) {
+    if (this.off || !u || wide || typeof u !== 'string' || !/^https?:\/\//.test(u)) return u;
+    let v = u;
+    if (/\/\/assets\.fanart\.tv\/fanart\//.test(u)) { if (IS_TV) v = u.replace('//assets.fanart.tv/fanart/', '//assets.fanart.tv/preview/'); } // 200 px wide copy
+    else if (/\/\/image\.tmdb\.org\/t\/p\/(original|w1280|w780|w500)\//.test(u)) v = u.replace(/\/t\/p\/[a-z0-9]+\//, '/t/p/w342/');
+    else if (/\/\/images\.metahub\.space\/poster\/(large|medium)\//.test(u)) v = u.replace(/\/poster\/(large|medium)\//, '/poster/small/');
+    else if (/\/\/media\.kitsu\.(app|io)\/anime\/poster_images\/\d+\/(original|large)\./.test(u)) v = u.replace(/\/(original|large)\.(jpe?g|png|webp)/, '/medium.$2');
+    if (v !== u) this.n++;
+    return v;
+  },
+};
+const imgTag = (src, title, seed, o = {}) => imgTagRaw(PosterFit.url(src, !!(o && o.wide)), title, seed, o);
+const imgTagRaw = (src, title, seed, { wide = false, cls = '', nofb = false, lazy = true, alt = '' } = {}) =>
   `<img ${src ? `src="${esc(src)}"` : `src="${Posters.make(title, seed, wide ? 960 : 400, wide ? 540 : 600)}" data-fb="1"`} ${src && alt ? `data-alt="${esc(alt)}"` : ''} alt="${esc(title)}" data-title="${esc(title)}" data-seed="${esc(seed)}" ${wide ? 'data-wide="1"' : ''} ${nofb ? 'data-nofb="1"' : ''} class="${cls}" ${lazy ? 'loading="lazy"' : ''} decoding="async" referrerpolicy="no-referrer">`.replace(lazy && src && PhoneImgs.on ? /^<img src="/ : /^\b$/, `<img src="${PhoneImgs.BLANK}" data-lsrc="`);
 
 /* =====================================================================

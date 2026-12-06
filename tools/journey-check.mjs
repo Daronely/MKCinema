@@ -342,6 +342,9 @@ class Run {
     // are made, and the route below still stops every one of them before it reaches the table
     if (this.tv && TV_KEYS_JS) await this.ctx.addInitScript(TV_KEYS_JS);
     if (process.env.JC_USAGE) await this.ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true }); } catch (e) { /* stays */ } });
+    // count every history step before the app's own listeners run: a capture listener that calls
+    // stopImmediatePropagation (PageLinks) would otherwise hide the popstate and the step would look like the app closing
+    await this.ctx.addInitScript(() => { window.__jcPop = 0; addEventListener('popstate', () => { window.__jcPop++; }, true); });
     await this.ctx.addInitScript(() => { const f = window.fetch; window.fetch = function (u, o) { if (o && o.keepalive && /\/rpc\/mkc_usage_add/.test(String(u))) o = { ...o, keepalive: false }; return f.call(this, u, o); }; });
     await this.ctx.route((u) => u.pathname.endsWith('/rpc/mkc_usage_add'), (route) => {
       if (process.env.JC_USAGE) { try { const b = JSON.parse(route.request().postData() || '{}'); for (const [ev, k, n] of b.rows || []) if (ev === 'feat' && /^(err|play_wait):/.test(k)) console.log(`USAGE ${this.dev} ${curJourney} ${k} x${n}`); } catch (e) { /* not ours */ } }
@@ -405,11 +408,16 @@ class Run {
     if (this.D.input === 'tap') {
       // the Android app: WebView.goBack() when there is history, otherwise the app closes. A history step inside the
       // page fires popstate; a step out of the app's first page leaves it (the app would have closed instead)
-      const n0 = await this.ev(() => { if (!window.__jcPop) { window.__jcPop = 0; addEventListener('popstate', () => window.__jcPop++); } return window.__jcPop; });
+      const n0 = await this.ev(() => window.__jcPop || 0);
       const url0 = this.p.url();
       await this.ev(() => history.back()).catch(() => {});
-      await this.p.waitForTimeout(500);
-      const n1 = await this.ev(() => window.__jcPop).catch(() => null);
+      // a busy page (4x slower CPU) can take longer than 500 ms to deliver popstate: wait up to 2 s for it
+      let n1 = null;
+      for (let w = 0; w < 2000; w += 250) {
+        await this.p.waitForTimeout(250);
+        n1 = await this.ev(() => window.__jcPop).catch(() => null);
+        if (n1 === null || n1 > n0 || !this.p.url().startsWith(APP.replace(/\/$/, ''))) break;
+      }
       if (n1 === null || !this.p.url().startsWith(APP.replace(/\/$/, ''))) { await this.p.goto(url0).catch(() => {}); await this.p.waitForTimeout(4000); return 'exit'; }
       return n1 > n0 ? 'history' : 'exit';
     }

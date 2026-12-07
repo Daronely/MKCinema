@@ -240,10 +240,12 @@ function probe() {
       const fixed = (() => { for (let x = e; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).position === 'fixed') return true; return false; })();
       const sc = fixed ? 0 : scrollY;
       let tx = (e.tagName === 'IMG' ? e.getAttribute('src') || '' : (e.getAttribute('aria-label') || e.textContent || '')).trim().replace(/\s+/g, ' ').slice(0, 40).replace(/\d/g, '#');
-      out.push({ k: name(e).slice(0, 70), x: Math.round(r.left), y: Math.round(r.top + sc), w: Math.round(r.width), h: Math.round(r.height), tx, el: e });
+      out.push({ k: name(e).slice(0, 70), x: Math.round(r.left), y: Math.round(r.top + sc), w: Math.round(r.width), h: Math.round(r.height), tx, el: e, hero: !!e.closest('#hero') });
     }
     return out;
   };
+  // the title the Home banner shows now: it turns to the next title on its own timer, which is not a jump
+  J.heroNow = () => { const h = document.getElementById('hero'); if (!h || h.hidden) return ''; const l = h.querySelector('#heroLogoWrap img, #heroLogoWrap .hero-title, .hero-title'); return l ? (l.getAttribute('alt') || l.textContent || '').trim() : ''; };
   J.blocked = () => {
     const out = [];
     for (const e of document.querySelectorAll('button, a[href], [data-card], input, select')) {
@@ -441,9 +443,11 @@ class Run {
     await this.p.waitForTimeout(settle);
     // wait for running animations to end (max 2.5 s more), then watch the settled screen
     await this.p.waitForFunction(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity).length === 0, null, { timeout: 2500 }).catch(() => {});
-    const m1 = await this.ev(() => __jc.marks().map(({ el, ...r }) => r));
+    const m1 = await this.ev(() => __jc.marks().map(({ el, ...r }) => r)), h1 = await this.ev(() => __jc.heroNow());
     await this.p.waitForTimeout(watch);
-    const m2 = await this.ev(() => __jc.marks().map(({ el, ...r }) => r));
+    const m2 = await this.ev(() => __jc.marks().map(({ el, ...r }) => r)), h2 = await this.ev(() => __jc.heroNow());
+    // the banner turned to its next title while we watched: its own art and logo changing place is not a jump
+    const heroTurned = h1 !== h2;
     const after = await this.state();
     if (process.env.JC_USAGE) await this.ev(() => { try { Usage.send(); } catch (e) { /* no counts here */ } });
     const fails = [];
@@ -453,6 +457,7 @@ class Run {
     const seen = new Set();
     for (const m of m2) {
       const k = m.k + '|' + m.w; if (seen.has(k)) continue; seen.add(k); const o = idx.get(k); if (!o) continue;
+      if (heroTurned && (m.hero || o.hero)) continue;
       const d = Math.max(Math.abs(o.x - m.x), Math.abs(o.y - m.y)); if (d > 2) moved.push(`${m.k} moved ${d} px`);
     }
     // words: compare by position (the same place on the page now says something else)

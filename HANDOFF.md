@@ -525,3 +525,12 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 - Verified by: overlap sweep (14 HUD parts, pairwise) at 13 sizes (phones sideways 998/915/740/667/568, phones upright, desktop 1440/1280/1024/800, TV 960/1920) x 3 names (English, long German, Japanese) x loading/playing: 0 overlaps (old build: 15 cases). Minified copy + old TV WebView profile: 0. web-src check; minify + csp-hash; es-check 0; onclick stub grep 0; smoke-web desktop + phone OK; layout-check 12/12.
 - Not verified: real devices; the Android change is not compiled here (no SDK), CI builds it.
 - Rollbacks unchanged: mkc:hud4Off=1, mkc:pp3105=0, mkc:lfOff=1, mkc:runOff=1. No new strings.
+
+### 2026-12-07 09:50 · tools · journey-check fails phone "home settles" when the banner turns on its own timer
+- Status: fixed+verified (tool)
+- Symptom: Web checks / full journey runs fail now and then with `img moved 34-73 px` on phone Home (PR 546 CI); phone-only reruns pass.
+- Root cause: the Home banner turns to its next title on a timer; when that lands inside the settle watch window, the new title's art and the dots match the old marks by name and width and count as moved.
+- Fix: marks record whether they are inside #hero; the step reads the banner title before and after the watch and ignores #hero marks when it changed. Everything else on the page is still checked.
+- Files: tools/journey-check.mjs
+- Verified by: forced banner turn inside the watch window: origin/main tool FAIL `img moved 34 px; button "Show featured 2" moved 24 px`, this tool PASS; normal phone run on live 53/0.
+- Risk/rollback: a real jump inside the banner during a turn is no longer caught in that one window (banner jumps without a turn still are).

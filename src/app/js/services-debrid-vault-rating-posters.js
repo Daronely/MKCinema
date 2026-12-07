@@ -17,8 +17,11 @@ const Keys = { get: () => Store.get('keys', {}), set(k, v) { const all = this.ge
 const EdgeTm = {
   RE: /^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/(tmdb-person|title-notes)\?([^#]*)$/,
   LIVE: /^https:\/\/((mkcinema|mkctv)\.pages\.dev|((app|tv)\.)?mkcinema\.app)$/,
-  CN: 'mkc-tm-1', fly: new Map(), downTill: 0,
+  CN: 'mkc-tm-1', fly: new Map(),
   origin() { try { return location.origin; } catch (e) { return ''; } },
+  // when /tm/ last answered without the worker (kept on the device, so a new launch doesn't try again at once)
+  downTill() { try { return Number(localStorage.getItem('mkc:edgeTmDown')) || 0; } catch (e) { return 0; } },
+  down(ms) { try { localStorage.setItem('mkc:edgeTmDown', String(Date.now() + ms)); } catch (e) { /* storage blocked */ } },
   match(url, opts) {
     if (typeof url !== 'string' || (opts.method && opts.method !== 'GET') || MkHz.off('edgeTm')) return null;
     const m = this.RE.exec(url); if (!m) return null;
@@ -43,12 +46,15 @@ const EdgeTm = {
   },
   // one network answer: the site's own edge first (app.mkcinema.app), else Supabase without a pre-check
   async net(x, signal) {
-    if (this.origin() === 'https://app.mkcinema.app' && Date.now() > this.downTill) {
+    if (this.origin() === 'https://app.mkcinema.app' && Date.now() > this.downTill()) {
       try {
         const r = await fetch(`/tm/${x.fn}?${x.qs}`, { signal, credentials: 'same-origin', headers: { accept: 'application/json' } });
         if (r.headers.get('x-mkc-edge')) return { status: r.status, body: await r.text(), ttl: this.ttl(r) };
-        this.downTill = Date.now() + 10 * 60e3; // the site answered, not the worker (worker off, or past its free daily share)
-      } catch (e) { if (signal.aborted) throw e; this.downTill = Date.now() + 2 * 60e3; }
+        // the site answered, not the worker (worker off, or past its free daily share): drop the body unread (it can be the
+        // whole 4 MB app page) and ask Supabase for the next hour
+        try { if (r.body && r.body.cancel) r.body.cancel().catch(() => {}); } catch (e) { /* already closed */ }
+        this.down(60 * 60e3);
+      } catch (e) { if (signal.aborted) throw e; this.down(2 * 60e3); }
     }
     const base = x.url.split('?')[0], q = x.qs + (x.key ? `${x.qs ? '&' : ''}k=${encodeURIComponent(x.key)}` : '');
     let r = await fetch(`${base}?${q}`, { signal, credentials: 'omit', headers: { accept: 'application/json' } });

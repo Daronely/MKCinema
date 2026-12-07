@@ -192,7 +192,8 @@ const PartyLine = {
       const target = (st.media.url && P.stream && st.media.url === P.stream.url ? st.pos + PartyLine.manual : PartyLine.local(st)) + elapsed;
       this.applying = true; clearTimeout(this.applyT); this.applyT = setTimeout(() => { this.applying = false; }, 600);
       if (st.paused && !video.paused) video.pause();
-      if (!st.paused && video.paused) video.play().catch(() => toast('Tap play to join the party playback', 'info'));
+      // a hidden page (phone call, another app) doesn't restart a film the system paused; it catches up on return
+      if (!st.paused && video.paused) { if (document.hidden && this.retOn()) this.behind = true; else video.play().catch(() => toast('Tap play to join the party playback', 'info')); }
       if (P.remux && (Loader.hold || video.readyState < 3)) { this.renderMembers(); return; }
       const drift = pNow() - target, rate = st.rate || 1, seekAt = P.remux ? 3 : 1;
       clearTimeout(this.rateT);

@@ -8,6 +8,14 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.25.1', date: '2026-12-07', items: [
+    ['new', 'Top or side menu', 'On TVs and computers, the menu can sit down the left side or across the top. Choose in Settings › Appearance.'],
+    ['new', 'Highlighted poster turns wide', 'Stop on a poster for a moment and it opens out to its wide picture. Moving on turns it back. On TVs, in Settings › Appearance › Home.'],
+    ['new', 'Updates for 4K and film series', 'The bell on phones now also tells you when a film you saved comes out in 4K, or when a new film arrives in a series you watch.'],
+  ] },
+  { v: '3.25.0', date: '2026-12-07', items: [
+    ['new', 'New phone layout', 'On phones, sections now sit in a bar at the bottom, the banner fills the screen, and a bell shows new episodes of the series you follow.'],
+  ] },
   { v: '3.24.0', date: '2026-12-07', items: [
     ['new', 'New trophies', 'Every trophy in the Social Hub now has its own medal.'],
   ] },

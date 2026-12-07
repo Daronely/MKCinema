@@ -1,0 +1,6 @@
+
+/* 3.24.2 highlighted poster turns wide (TV) */
+html.tv .card.fw .card-inner{aspect-ratio:auto}
+html.tv .card.fw .card-inner>.fw-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s ease;z-index:1}
+html.tv .card.fw.fw-in .card-inner>.fw-bg{opacity:1}
+html.tv .card.fw .card-inner>.l2,html.tv .card.fw .card-inner>.badge-r,html.tv .card.fw .card-inner .info{z-index:2}

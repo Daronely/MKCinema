@@ -29,6 +29,25 @@ from the last 3 days. The page sends the list with `MKAndroid.epSync`, and `epEn
 asks for permission). There is no server. Details are in the [2.19.0 episode alerts notes](https://github.com/itbelikethatbruh/mkcinema/blob/3b48ed4/tools/patches/2.19.0-episode-alerts/README.md).
 It needs web 2.19.0 for the setting. Older pages simply don't show it.
 
+## 1.20.0: Dolby Vision profile 7 shows as Dolby Vision on more TVs
+
+- Profile 7 files (UHD Blu-ray remuxes: HDR10 base layer + enhancement layer + Dolby Vision metadata) used to show
+  Dolby Vision only on TVs whose decoder takes profile 7; every other TV played the HDR10 base layer. In the TV player
+  screen (ExoPlayer), a TV whose Dolby Vision decoder takes profile 8 now gets the film as profile 8.1: `DvFallback`
+  labels the track `dvhe.08.LL` and `DvRpu` rewrites each picture just before the decoder (the enhancement layer is
+  left out, the metadata becomes 8.1 metadata, following dovi_tool's mode 2, MIT). Video is never decoded or re-encoded.
+  A full enhancement layer's extra detail is lost, the same as with any 8.1 copy.
+- Turned off for one film by `dv81: false` in `MKAndroid.play`, and on this app version after the TV's decoder refused
+  two converted films (`dv81Off` in the `mk` preferences). A converted film the decoder refuses plays again at once,
+  from the same place, as HDR10.
+- `MKAndroid.dvCaps()` tells the page `{"screen","p5","p7","p8"}` (the screen shows Dolby Vision; a decoder for each
+  profile), so it can choose where a profile 7 film plays.
+- The mpv player (under the page and in the TV player screen) never outputs Dolby Vision: FFmpeg opens HEVC on
+  Android as plain HEVC, so those films show their HDR10 picture there.
+- Tested: `tools/android/dvrpu-test.sh` (same bytes as dovi_tool on its own test RPUs); a 48-picture test stream
+  decoded to identical frames before and after, and FFmpeg read every rewritten RPU as 8.1. Not tested on a real
+  Dolby Vision TV.
+
 ## 1.17.13 (versionCode 55): phones use the whole screen
 
 - Phones and tablets (not TVs) on Android 11+ with WebView 144+ now draw edge to edge: under see-through status and

@@ -985,6 +985,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String wakeSet(String k, String json) { return ok(k) && tv && json != null && json.length() < 1000 ? TvWake.set(getApplicationContext(), json, tv) : "{}"; }
         @JavascriptInterface public boolean wakePerm(String k) { return ok(k) && tv && TvWake.askPermission(MainActivity.this); }
         @JavascriptInterface public String audioCaps(String k) { return ok(k) ? AudioOut.caps(getApplicationContext()).toString() : "{}"; }
+        /** 1.20.0: what this TV does with Dolby Vision (see DvFallback.caps): the page can send profile 7 films to the
+            TV player screen when they would show as Dolby Vision there */
+        @JavascriptInterface public String dvCaps(String k) { try { return ok(k) ? DvFallback.caps(getApplicationContext()) : "{}"; } catch (Throwable t) { return "{}"; } }
         /** 1.17.19: how the app closed by itself since the page last asked (see Crashes), as a JSON list of short keys */
         @JavascriptInterface public String exits(String k) { return ok(k) ? Crashes.take(getApplicationContext()) : "[]"; }
         /** 1.19.1: details of the newest force close, read once right after exits() (see Crashes.detail) */
@@ -1007,6 +1010,8 @@ public class MainActivity extends Activity {
                     .putExtra("autoNext", o.optBoolean("autoNext", false)).putExtra("upNextAt", o.optInt("upNextAt", 45))
                     .putExtra("zap", o.optBoolean("zap", false)).putExtra("zapFlip", o.optBoolean("zapFlip", false))
                     .putExtra("ass", o.optBoolean("ass", true))
+                    // 1.20.0: Dolby Vision profile 7 shown as 8.1 where the TV only takes 8 (on unless the page turns it off)
+                    .putExtra("dv81", o.optBoolean("dv81", true))
                     // 1.17.19: Settings › Playback › Clock on screen: "off", "controls" or "always"
                     .putExtra("clock", o.optString("clock", "off"));
                 if (o.has("spdif")) i.putExtra("spdif", AudioOut.clean(o.optString("spdif"))); // 1.17.19: Sound to a receiver
@@ -1122,7 +1127,7 @@ public class MainActivity extends Activity {
         "apScan", "apPlay", "apPin", "apCtl", "apForget", "apState", "signIn", "apAdd", "apDiag", "updateAuto", "updateInstall", "updateProgress", "mpv",
         "mirrorStart", "mirrorSignal", "mirrorStop", "mirrorOn", "widgetOn", "widgetSync", "watchNextAll", "bars", "audioCaps",
         "dnsGet", "dnsSet", "dnsTest", "lanStart", "lanStop", "lanAvailable", "lanVolumes", "lanResolve", "lanPerm", "lanAsk", "abi",
-        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits", "crashes", "hz", "hzSet", "out", "guard", "filterStats" };
+        "wakeGet", "wakeSet", "wakePerm", "chSync", "keySvc", "keyPerm", "keyLearn", "exits", "crashes", "hz", "hzSet", "out", "guard", "filterStats", "dvCaps" };
 
     static String newKey() {
         byte[] b = new byte[24]; new SecureRandom().nextBytes(b);

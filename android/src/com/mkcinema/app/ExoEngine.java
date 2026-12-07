@@ -54,6 +54,8 @@ class ExoEngine implements Engine {
     /** 1.17.19: Sound to a receiver. null = ExoPlayer's own choice (what the HDMI connection takes goes out untouched);
         a list = only those formats go out untouched, the rest are decoded here ("" = all decoded) */
     String spdif;
+    /** 1.20.0: Dolby Vision profile 7 may be shown as profile 8.1 on TVs that only take 8 (see DvFallback, DvRpu) */
+    boolean dv81;
 
     ExoEngine(Context ctx, Listener l) { this.ctx = ctx; this.l = l; }
     /** the libass picture layer, laid over the video by PlayerActivity; null without ASS styling */
@@ -93,7 +95,7 @@ class ExoEngine implements Engine {
                 @Override protected void buildVideoRenderers(Context c, int mode, MediaCodecSelector sel, boolean fallback, android.os.Handler eh,
                         VideoRendererEventListener el, long joinMs, ArrayList<Renderer> out) {
                     try {
-                        out.add(new DvFallback(c, new MediaCodecVideoRenderer.Builder(c).setCodecAdapterFactory(getCodecAdapterFactory()).setMediaCodecSelector(sel)
+                        out.add(new DvFallback(c, dv81, new MediaCodecVideoRenderer.Builder(c).setCodecAdapterFactory(getCodecAdapterFactory()).setMediaCodecSelector(sel)
                             .setAllowedJoiningTimeMs(joinMs).setEnableDecoderFallback(fallback).setEventHandler(eh).setEventListener(el)
                             .setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)));
                     } catch (Throwable t) { super.buildVideoRenderers(c, mode, sel, fallback, eh, el, joinMs, out); }

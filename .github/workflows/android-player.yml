@@ -34,6 +34,8 @@ jobs:
           ls -la "$HOME/.android/avd"
       - name: Request filter (plain Java)
         run: sh tools/android/filter-test.sh
+      - name: Dolby Vision profile 7 to 8.1 (plain Java)
+        run: sh tools/android/dvrpu-test.sh
       - name: Build the test APK
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testtest -keypass testtest -alias test -keyalg RSA -keysize 2048 -validity 30 -dname CN=test > /dev/null 2>&1

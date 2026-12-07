@@ -2736,6 +2736,7 @@ html[data-look="matinee"] img.hero-logo{filter:brightness(0) opacity(.9)!importa
         <button class="tab" data-view="movie" data-nav type="button" title="Movies"><i data-lucide="clapperboard"></i><span class="lbl">Movies</span></button>
         <button class="tab" data-view="series" data-nav type="button" title="Series"><i data-lucide="tv"></i><span class="lbl">Series</span></button>
         <button class="tab" data-view="tv" data-nav type="button" title="Live TV"><i data-lucide="radio-tower"></i><span class="lbl">Live TV</span></button>
+        <button class="tab" data-view="music" data-nav type="button" title="Music"><i data-lucide="audio-lines"></i><span class="lbl">Music</span></button><!-- 3.25.3 steady tabs -->
         <button class="tab" data-view="library" data-nav type="button" title="Library"><i data-lucide="bookmark"></i><span class="lbl">Library</span></button>
         <button class="tab" data-view="calendar" data-nav type="button" title="Airing calendar"><i data-lucide="calendar-days"></i><span class="lbl">Calendar</span></button>
         <button class="tab" data-view="studio" data-nav type="button" title="Addon Studio"><i data-lucide="blocks"></i><span class="lbl">Studio</span></button>
@@ -5160,6 +5161,8 @@ function saveProgress(force) {
 function go(view, opts = {}) {
   if (typeof SeatHide !== 'undefined' && SeatHide.blocked(view)) { toast('This seat doesn’t show that section', 'info', 2200); return; }
   if (S.view === 'home' && view !== 'home' && window.MkHomePlace) MkHomePlace.leave();
+  // 3.25.3 steady tabs: the Music tab is in the bar from the start; its page comes with the code loaded after Home
+  if (view === 'music' && !document.getElementById('view-music') && window.MkLz && !MkLz.done) { addEventListener('mkc:lazy', () => go(view, opts), { once: true }); try { if (MkLz.need) MkLz.need(); } catch (e) { /* loads on its own */ } return; }
   const backHome = view === 'home' && S.view !== 'home';
   S.view = view; Usage.add('view', view);
   $$('#tabs .tab, #mtabs [data-view]').forEach((t) => t.classList.toggle('on', t.dataset.view === view));
@@ -50174,6 +50177,10 @@ window.MkHeroText = HeroText; HeroText.init();
 #view-explore .dx-head .segc{flex:none}
 .dx-spot{position:relative;display:block;overflow:hidden;isolation:isolate;margin:0 0 34px;border-radius:var(--r-l);border:1px solid var(--border-soft);background:var(--surface-1);height:clamp(280px,34vw,460px)}
 .dx-spot[hidden]{display:none}
+/* 3.25.3 discover steady (data-wait goes before the box is ever hidden for good) */ #view-explore #dxSpot[hidden][data-wait]{display:block!important}
+.dx-pick-wait{min-height:239px;box-sizing:border-box}
+@media (min-width:1300px){.dx-pick-wait{min-height:217px}}
+html.mk-ph .dx-pick-wait{display:none}
 .dx-spot .dx-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0;transition:opacity .7s var(--ease)}
 .dx-spot .dx-bg.in{opacity:1}
 .dx-spot::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(var(--k000000-c,0,0,0),.86) 0%,rgba(var(--k000000-c,0,0,0),.5) 36%,rgba(var(--k000000-c,0,0,0),.04) 68%,rgba(var(--k000000-c,0,0,0),0) 100%),linear-gradient(0deg,rgba(var(--k000000-c,0,0,0),.72) 0%,rgba(var(--k000000-c,0,0,0),0) 46%)}
@@ -50275,7 +50282,7 @@ const DiscoverPage = {
     const k = this.kind();
     box.innerHTML = `<div class="dx-head"><div><h1 class="page-title">Discover</h1><p class="page-sub">New and trending films and series, and great ones you may have missed.</p></div>
       <div class="segc" id="dxKind" role="radiogroup" aria-label="Show">${this.KINDS.map(([id, l]) => `<button type="button" data-nav data-dxk="${id}" role="radio" aria-checked="${id === k}" class="${id === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="dx-spot" id="dxSpot" hidden data-wait="1"></div><div class="rows" id="dxRows"></div>`;
+      <div class="dx-spot" id="dxSpot" hidden data-wait="1"></div>${typeof CriticsPick !== 'undefined' ? CriticsPick.waitHTML() : ''}<div class="rows" id="dxRows"></div>`; if (typeof CriticsPick !== 'undefined') CriticsPick.waitArm(); /* 3.25.3 discover steady */
     $$('[data-dxk]', box).forEach((b) => b.addEventListener('click', () => this.setKind(b.dataset.dxk)));
     return box;
   },
@@ -50312,8 +50319,8 @@ const DiscoverPage = {
       if (IS_TV) Nav.settle();
     }
     { const sp = $('#dxSpot'); if (sp) delete sp.dataset.wait; }
-    if (!shown) await this.fallback(tok, kind);
-    else if (typeof CriticsPick !== 'undefined') CriticsPick.place();
+    if (!shown) { CriticsPick.waitDrop(); await this.fallback(tok, kind); }
+    else CriticsPick.place();
     if (IS_TV) Nav.settle();
   },
   /* no TMDB answer (offline, or a self-hosted copy without MKCinema's functions): this year's titles from Cinemeta */
@@ -58184,7 +58191,14 @@ COMMANDS.push({ label: 'Swipe to choose what to watch', icon: 'layers', run: () 
 
 /* 2.86 Critics' Pick on Discover: one acclaimed title a day, plus the Swipe to choose button */
 const CriticsPick = {
-  async place() {
+  /* 3.25.3 discover steady: an empty card holds the pick's place while Discover loads (not on phones: they put the
+     pick under the first row) */
+  waitOff() { try { return localStorage.getItem('mkc:dxWaitOff') === '1'; } catch (e) { return false; } },
+  waitHTML() { return this.waitOff() || document.documentElement.classList.contains('mk-ph') ? '' : '<section class="dx-pick dx-pick-wait" id="dxPickWait" aria-hidden="true"></section>'; },
+  waitArm() { clearTimeout(this.waitT); this.waitT = setTimeout(() => this.waitDrop(), 8000); },
+  waitDrop() { const w = $('#dxPickWait'); if (w) w.remove(); },
+  async place() { try { await this.place0(); } finally { this.waitDrop(); } },
+  async place0() {
     const rows = $('#dxRows'); if (!rows || $('#dxPick')) return;
     const kind = DiscoverPage.kind(), y = new Date().getFullYear();
     let list = []; try { list = await DiscoverPage.ask('discover', { kind: kind === 'series' ? 'tv' : 'movie', sort: 'top', yf: String(y - 6), n: '20' }); } catch (e) { return; }
@@ -58193,7 +58207,7 @@ const CriticsPick = {
     const box = document.createElement('section'); box.className = 'dx-pick'; box.id = 'dxPick';
     box.innerHTML = `<div class="dxp-poster" style="background-image:url('${esc(String(metaPoster(m) || '').replace(/'/g, '%27'))}')"></div><div class="dxp-body"><span class="eyebrow"><i data-lucide="award"></i>Critics’ Pick · today</span><h3 translate="no">${esc(m.name)}</h3><small>${[yearOf(m), genresOf(m).slice(0, 2).join(', '), m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).map(esc).join(' · ')}</small><p>${esc(String(m.description).slice(0, 260))}${String(m.description).length > 260 ? '…' : ''}</p>
       <div class="inrow"><button class="btn btn-prime btn-sm" type="button" data-nav id="dxpOpen"><i data-lucide="info"></i>Details</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="dxpAwards"><i data-lucide="trophy"></i>Award winners</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="dxpSwipe"><i data-lucide="layers"></i>Swipe to choose</button></div></div>`;
-    { const first = document.documentElement.classList.contains('mk-ph') && rows.querySelector('section.row'); if (first) first.after(box); else rows.before(box); } icons();
+    { const first = document.documentElement.classList.contains('mk-ph') && rows.querySelector('section.row'), w = $('#dxPickWait'); if (first) first.after(box); else if (w) w.replaceWith(box); else rows.before(box); } icons();
     $('#dxpOpen').onclick = () => openDetail(remember(m)); $('#dxpSwipe').onclick = () => Swipe.open(); { const aw = $('#dxpAwards'); if (aw) aw.onclick = () => window.MkAwards && MkAwards.open(); }
   },
 };
@@ -61932,7 +61946,7 @@ body.mk-phone #view-anime .an-head>.page-sub{display:none!important}
     var KEY='mkc:lhH',show=H.show,draw=H.draw;
     var bucket=function(){return Math.round(innerWidth/40)*40+(innerHeight>innerWidth?'p':'l')};
     var get=function(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}};
-    var guess=function(){var w=innerWidth;if(innerHeight>innerWidth&&w<700)return Math.round(w*0.72+250);/* 3.25.2 live card */ try{if(localStorage.getItem('mkc:lhGuessOff')==='1')return 0}catch(e){}return w<=1000?443:317};
+    var guess=function(){var w=innerWidth;if(innerHeight>innerWidth&&w<700)return document.documentElement.classList.contains('mk-ph')?Math.round(410+Math.max(0,w-412)*0.5)/* 3.25.3 phone live card */:Math.round(w*0.72+250);/* 3.25.2 live card */ try{if(localStorage.getItem('mkc:lhGuessOff')==='1')return 0}catch(e){}return w<=1000?443:317};
     H.show=function(){
       var v=this.host(),el=document.getElementById('lhHub'),sec=v&&document.getElementById('view-'+v);
       if(v&&el&&el.parentElement===sec&&el.dataset.lhv===v&&!this.kids()){

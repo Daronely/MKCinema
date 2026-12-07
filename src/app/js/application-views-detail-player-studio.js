@@ -266,6 +266,8 @@ function saveProgress(force) {
 function go(view, opts = {}) {
   if (typeof SeatHide !== 'undefined' && SeatHide.blocked(view)) { toast('This seat doesn’t show that section', 'info', 2200); return; }
   if (S.view === 'home' && view !== 'home' && window.MkHomePlace) MkHomePlace.leave();
+  // 3.25.3 steady tabs: the Music tab is in the bar from the start; its page comes with the code loaded after Home
+  if (view === 'music' && !document.getElementById('view-music') && window.MkLz && !MkLz.done) { addEventListener('mkc:lazy', () => go(view, opts), { once: true }); try { if (MkLz.need) MkLz.need(); } catch (e) { /* loads on its own */ } return; }
   const backHome = view === 'home' && S.view !== 'home';
   S.view = view; Usage.add('view', view);
   $$('#tabs .tab, #mtabs [data-view]').forEach((t) => t.classList.toggle('on', t.dataset.view === view));

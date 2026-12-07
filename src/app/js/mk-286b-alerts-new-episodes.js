@@ -176,7 +176,14 @@ COMMANDS.push({ label: 'Swipe to choose what to watch', icon: 'layers', run: () 
 
 /* 2.86 Critics' Pick on Discover: one acclaimed title a day, plus the Swipe to choose button */
 const CriticsPick = {
-  async place() {
+  /* 3.25.3 discover steady: an empty card holds the pick's place while Discover loads (not on phones: they put the
+     pick under the first row) */
+  waitOff() { try { return localStorage.getItem('mkc:dxWaitOff') === '1'; } catch (e) { return false; } },
+  waitHTML() { return this.waitOff() || document.documentElement.classList.contains('mk-ph') ? '' : '<section class="dx-pick dx-pick-wait" id="dxPickWait" aria-hidden="true"></section>'; },
+  waitArm() { clearTimeout(this.waitT); this.waitT = setTimeout(() => this.waitDrop(), 8000); },
+  waitDrop() { const w = $('#dxPickWait'); if (w) w.remove(); },
+  async place() { try { await this.place0(); } finally { this.waitDrop(); } },
+  async place0() {
     const rows = $('#dxRows'); if (!rows || $('#dxPick')) return;
     const kind = DiscoverPage.kind(), y = new Date().getFullYear();
     let list = []; try { list = await DiscoverPage.ask('discover', { kind: kind === 'series' ? 'tv' : 'movie', sort: 'top', yf: String(y - 6), n: '20' }); } catch (e) { return; }
@@ -185,7 +192,7 @@ const CriticsPick = {
     const box = document.createElement('section'); box.className = 'dx-pick'; box.id = 'dxPick';
     box.innerHTML = `<div class="dxp-poster" style="background-image:url('${esc(String(metaPoster(m) || '').replace(/'/g, '%27'))}')"></div><div class="dxp-body"><span class="eyebrow"><i data-lucide="award"></i>Critics’ Pick · today</span><h3 translate="no">${esc(m.name)}</h3><small>${[yearOf(m), genresOf(m).slice(0, 2).join(', '), m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).map(esc).join(' · ')}</small><p>${esc(String(m.description).slice(0, 260))}${String(m.description).length > 260 ? '…' : ''}</p>
       <div class="inrow"><button class="btn btn-prime btn-sm" type="button" data-nav id="dxpOpen"><i data-lucide="info"></i>Details</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="dxpAwards"><i data-lucide="trophy"></i>Award winners</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="dxpSwipe"><i data-lucide="layers"></i>Swipe to choose</button></div></div>`;
-    { const first = document.documentElement.classList.contains('mk-ph') && rows.querySelector('section.row'); if (first) first.after(box); else rows.before(box); } icons();
+    { const first = document.documentElement.classList.contains('mk-ph') && rows.querySelector('section.row'), w = $('#dxPickWait'); if (first) first.after(box); else if (w) w.replaceWith(box); else rows.before(box); } icons();
     $('#dxpOpen').onclick = () => openDetail(remember(m)); $('#dxpSwipe').onclick = () => Swipe.open(); { const aw = $('#dxpAwards'); if (aw) aw.onclick = () => window.MkAwards && MkAwards.open(); }
   },
 };

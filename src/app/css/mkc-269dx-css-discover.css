@@ -4,6 +4,10 @@
 #view-explore .dx-head .segc{flex:none}
 .dx-spot{position:relative;display:block;overflow:hidden;isolation:isolate;margin:0 0 34px;border-radius:var(--r-l);border:1px solid var(--border-soft);background:var(--surface-1);height:clamp(280px,34vw,460px)}
 .dx-spot[hidden]{display:none}
+/* 3.25.3 discover steady (data-wait goes before the box is ever hidden for good) */ #view-explore #dxSpot[hidden][data-wait]{display:block!important}
+.dx-pick-wait{min-height:239px;box-sizing:border-box}
+@media (min-width:1300px){.dx-pick-wait{min-height:217px}}
+html.mk-ph .dx-pick-wait{display:none}
 .dx-spot .dx-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0;transition:opacity .7s var(--ease)}
 .dx-spot .dx-bg.in{opacity:1}
 .dx-spot::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(var(--k000000-c,0,0,0),.86) 0%,rgba(var(--k000000-c,0,0,0),.5) 36%,rgba(var(--k000000-c,0,0,0),.04) 68%,rgba(var(--k000000-c,0,0,0),0) 100%),linear-gradient(0deg,rgba(var(--k000000-c,0,0,0),.72) 0%,rgba(var(--k000000-c,0,0,0),0) 46%)}

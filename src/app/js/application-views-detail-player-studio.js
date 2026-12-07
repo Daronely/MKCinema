@@ -2947,7 +2947,7 @@ async function boot() {
   const views = ['movie', 'series', 'tv', 'library', 'studio', 'calendar'], first = Layout.get().start;
   if (views.includes(start)) go(start); else if (views.includes(first) && !/^(play\?|resume\?|remote=|party=|mirror=|login=|tvlist=)/.test(start)) go(first); else renderHome();
   if (!/^(login|tvlist)=/.test(start)) maybeTour();
-  Deep.handle(); Governor.init(); PWA.init(); Support.maybe();
+  Party.restore(); Deep.handle(); Governor.init(); PWA.init(); Support.maybe();
   setTimeout(() => Layout.ask(), 1500);
   if (IS_TV) { setTimeout(() => Nav.settle(), 1200); setTimeout(() => Nav.settle(), 3500); }
   if (navigator.getGamepads && Array.from(navigator.getGamepads()).some(Boolean)) Pad.start();

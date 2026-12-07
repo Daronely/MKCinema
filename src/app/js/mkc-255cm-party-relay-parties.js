@@ -145,7 +145,11 @@ const Cams = {
         if (tr.direction !== 'sendrecv' && tr.direction !== 'sendonly') tr.direction = 'sendrecv';
         if (tr.sender.track !== t) tr.sender.replaceTrack(t).catch(() => {});
         setTimeout(() => this.limit(tr.sender), 2500);
-      } else if (!p.pc.getSenders().some((x) => x.track === t)) { const snd = p.pc.addTrack(t, this.cam); setTimeout(() => this.limit(snd), 2500); }
+      } else {
+        const old = p.pc.getSenders().find((x) => x.track && x.track.kind === 'video' && x.track.readyState === 'ended');
+        if (old) old.replaceTrack(t).catch(() => {});
+        else if (!p.pc.getSenders().some((x) => x.track === t)) { const snd = p.pc.addTrack(t, this.cam); setTimeout(() => this.limit(snd), 2500); }
+      }
     } catch (e) { /* closed */ }
   },
   limit(snd) {
@@ -164,14 +168,25 @@ const Cams = {
     }));
     this.cam.getTracks().forEach((x) => x.stop()); this.cam = null; this.untile('me'); this.say(false);
   },
+  /* 3.23.1 party return: a camera the system stopped (phone call, app in the background) comes back once the page is seen */
+  want: { audio: false, video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } } },
+  watch(s) { s.getTracks().forEach((t) => t.addEventListener('ended', () => Party.wake('track'))); },
+  revive() {
+    if (!this.cam || this.busy || document.hidden || !Party.dead(this.cam)) return; this.busy = true;
+    navigator.mediaDevices.getUserMedia(this.want).then((s) => {
+      this.busy = false;
+      if (!this.cam || !Party.dead(this.cam) || !Party.code) { s.getTracks().forEach((x) => x.stop()); return; }
+      this.cam = s; this.tries = 0; this.watch(s); Party.peers.forEach((p) => this.send(p)); this.tile('me', s, 'You', true); this.say(true);
+    }, () => { this.busy = false; this.tries = (this.tries || 0) + 1; if (this.tries < 6) setTimeout(() => this.revive(), 5000); else { this.tries = 0; this.stopCam(); Party.render(); } });
+  },
   async toggle() {
     if (this.cam) { this.stopCam(); toast('Your camera is off', 'info', 1600, 'cam'); Party.render(); return; }
     if (!this.ok()) { toast('The camera needs MKCinema on an https address, such as app.mkcinema.app', 'err', 6000); return; }
     let s;
-    try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } } }); }
+    try { s = await navigator.mediaDevices.getUserMedia(this.want); }
     catch (e) { toast(e && e.name === 'NotFoundError' ? 'No camera was found. On a TV, use your phone: open the phone remote and tap Party camera.' : 'Camera permission was not given', 'err', 6000); return; }
     if (!Party.code) { s.getTracks().forEach((x) => x.stop()); return; }
-    this.cam = s; Party.peers.forEach((p) => this.send(p)); this.tile('me', s, 'You', true); this.say(true);
+    this.cam = s; this.watch(s); Party.peers.forEach((p) => this.send(p)); this.tile('me', s, 'You', true); this.say(true);
     toast('Your camera is on. Friends in the party can see you.', 'ok', 3000, 'cam'); Party.render();
   },
   /* ---------- the group stub: a small still of each face that said yes ---------- */
@@ -234,6 +249,7 @@ const Cams = {
     const loc = Party.local;
     Party.local = function (ev) {
       if (ev === 'pause' && this.code && !this.applying && !this.isHost() && this.peers.size && P.ctx) {
+        if (document.hidden && this.retOn()) return; // the system paused a hidden page (a call): not a request to the host
         const now = Date.now(); if (now - (this.askAt || 0) > 8000) { this.askAt = now; this.send({ t: 'askpause', name: this.name() }); toast('You asked the host to pause for everyone', 'info', 2600, 'ap'); }
         return;
       }

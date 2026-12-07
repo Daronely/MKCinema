@@ -7167,6 +7167,11 @@ function palRender() {
     if (k === 'title') return `<div class="pal-grp">${esc(name)}</div><div class="pal-grid">${items.map((it) => `<button class="pal-tile${on(it)}" type="button" data-pi="${it.i}">${imgTag(metaPoster(it.m), it.m.name, it.m.id)}<b>${esc(it.m.name)}</b><small>${esc(it.sub)}</small></button>`).join('')}</div>`;
     return `<div class="pal-grp">${esc(name)}</div>${items.map((it) => `<button class="pal-item${on(it)}${it.kind === 'status' ? ' status' : ''}" type="button" data-pi="${it.i}"><span class="ic"><i data-lucide="${it.icon || 'circle'}"></i></span><span style="min-width:0"><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('')}`;
   }).join('');
+  /* 3.25.2 search steady */ // while a search is still running (the "Searching for" / "More results on the way" row shows), the box keeps its height (it collapsed
+  // to that one row and grew back with the answers: a jump on every pause in typing). Released when every answer is in,
+  // or after 2.5 s. Off: localStorage mkc:palHoldOff=1
+  { const R = $('#palRes'), wait = PAL.items.some((it) => it.kind === 'status' && it.icon === 'loader'); let off = false; try { off = localStorage.getItem('mkc:palHoldOff') === '1'; } catch (e) { /* storage off */ }
+    if (R && !off) { clearTimeout(PAL._hold); if (wait && R.offsetHeight > 0) { R.style.minHeight = Math.max(R.offsetHeight, parseFloat(R.style.minHeight) || 0) + 'px'; PAL._hold = setTimeout(() => { R.style.minHeight = ''; }, 2500); } else R.style.minHeight = ''; } }
   $('#palRes').innerHTML = html || '<div class="empty" style="margin:8px">Type to search.</div>';
   icons();
   $$('#palRes [data-pi]').forEach((b) => { b.addEventListener('click', () => palRun(Number(b.dataset.pi))); });
@@ -13202,7 +13207,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.25.1';
+const APP_VERSION = '3.25.2';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -27251,6 +27256,9 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.25.2', date: '2026-12-07', items: [
+    ['new', 'Cleaner phone pages', 'On phones, Discover, Live TV and Library now match the new Home: lighter sections, smaller cards, and every Library control in one row.'],
+  ] },
   { v: '3.25.1', date: '2026-12-07', items: [
     ['new', 'Top or side menu', 'On TVs and computers, the menu can sit down the left side or across the top. Choose in Settings › Appearance.'],
     ['new', 'Highlighted poster turns wide', 'Stop on a poster for a moment and it opens out to its wide picture. Moving on turns it back. On TVs, in Settings › Appearance › Home.'],
@@ -50267,7 +50275,7 @@ const DiscoverPage = {
     const k = this.kind();
     box.innerHTML = `<div class="dx-head"><div><h1 class="page-title">Discover</h1><p class="page-sub">New and trending films and series, and great ones you may have missed.</p></div>
       <div class="segc" id="dxKind" role="radiogroup" aria-label="Show">${this.KINDS.map(([id, l]) => `<button type="button" data-nav data-dxk="${id}" role="radio" aria-checked="${id === k}" class="${id === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="dx-spot" id="dxSpot" hidden></div><div class="rows" id="dxRows"></div>`;
+      <div class="dx-spot" id="dxSpot" hidden data-wait="1"></div><div class="rows" id="dxRows"></div>`;
     $$('[data-dxk]', box).forEach((b) => b.addEventListener('click', () => this.setKind(b.dataset.dxk)));
     return box;
   },
@@ -50303,6 +50311,7 @@ const DiscoverPage = {
       shown++;
       if (IS_TV) Nav.settle();
     }
+    { const sp = $('#dxSpot'); if (sp) delete sp.dataset.wait; }
     if (!shown) await this.fallback(tok, kind);
     else if (typeof CriticsPick !== 'undefined') CriticsPick.place();
     if (IS_TV) Nav.settle();
@@ -50327,7 +50336,7 @@ const DiscoverPage = {
   },
   spotlight(m) {
     const box = $('#dxSpot'); if (!box) return;
-    this.spot = m; if (!m) { box.hidden = true; return; }
+    this.spot = m; delete box.dataset.wait; if (!m) { box.hidden = true; return; }
     const meta = [yearOf(m), genresOf(m).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const bg = metaBg(m) || '';
     box.innerHTML = `<img class="dx-bg" alt="" decoding="async" src="${esc(bg)}">
@@ -58184,7 +58193,7 @@ const CriticsPick = {
     const box = document.createElement('section'); box.className = 'dx-pick'; box.id = 'dxPick';
     box.innerHTML = `<div class="dxp-poster" style="background-image:url('${esc(String(metaPoster(m) || '').replace(/'/g, '%27'))}')"></div><div class="dxp-body"><span class="eyebrow"><i data-lucide="award"></i>Critics’ Pick · today</span><h3 translate="no">${esc(m.name)}</h3><small>${[yearOf(m), genresOf(m).slice(0, 2).join(', '), m.imdbRating ? `IMDb ${m.imdbRating}` : ''].filter(Boolean).map(esc).join(' · ')}</small><p>${esc(String(m.description).slice(0, 260))}${String(m.description).length > 260 ? '…' : ''}</p>
       <div class="inrow"><button class="btn btn-prime btn-sm" type="button" data-nav id="dxpOpen"><i data-lucide="info"></i>Details</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="dxpAwards"><i data-lucide="trophy"></i>Award winners</button><button class="btn btn-ghost btn-sm" type="button" data-nav id="dxpSwipe"><i data-lucide="layers"></i>Swipe to choose</button></div></div>`;
-    rows.before(box); icons();
+    { const first = document.documentElement.classList.contains('mk-ph') && rows.querySelector('section.row'); if (first) first.after(box); else rows.before(box); } icons();
     $('#dxpOpen').onclick = () => openDetail(remember(m)); $('#dxpSwipe').onclick = () => Swipe.open(); { const aw = $('#dxpAwards'); if (aw) aw.onclick = () => window.MkAwards && MkAwards.open(); }
   },
 };
@@ -61923,7 +61932,7 @@ body.mk-phone #view-anime .an-head>.page-sub{display:none!important}
     var KEY='mkc:lhH',show=H.show,draw=H.draw;
     var bucket=function(){return Math.round(innerWidth/40)*40+(innerHeight>innerWidth?'p':'l')};
     var get=function(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}};
-    var guess=function(){var w=innerWidth;if(innerHeight>innerWidth&&w<700)return Math.round(w*0.72+250);return 0};
+    var guess=function(){var w=innerWidth;if(innerHeight>innerWidth&&w<700)return Math.round(w*0.72+250);/* 3.25.2 live card */ try{if(localStorage.getItem('mkc:lhGuessOff')==='1')return 0}catch(e){}return w<=1000?443:317};
     H.show=function(){
       var v=this.host(),el=document.getElementById('lhHub'),sec=v&&document.getElementById('view-'+v);
       if(v&&el&&el.parentElement===sec&&el.dataset.lhv===v&&!this.kids()){
@@ -70790,6 +70799,7 @@ html.pv .pv-badge{border:1px solid rgba(var(--brand-rgb),.55);color:var(--brand)
 html.pv .pv-badge.k{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 html.pv .pv-cast{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:28px}
 html.pv .pv-cast:empty{display:none}
+/* 3.25.2 TV banner steady */ html.pv.pv-home.pv-rows #pvHeroCast:empty{display:flex}
 html.pv .pv-faces{display:flex;flex:none}
 html.pv .pv-faces img{width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(var(--ground-rgb),1);margin-right:-6px;background:var(--surface-2)}
 html.pv .pv-names{font-size:calc(var(--fs-small) * var(--ts,1));color:var(--text-muted);margin-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -75131,6 +75141,7 @@ html.mk-pk-wait #homeRows #pkStrip:not(.mk-at){display:none!important}
     if (typeof renderHome === 'function') { const rh0 = renderHome; renderHome = function () { homeAt = Date.now(); return rh0.apply(this, arguments); }; }
     // the Home section that holds the highlight, if any
     const focSec = (rows) => { const a = d.activeElement; if (!rows || !a || a === d.body || !rows.contains(a)) return null; let s = a; while (s && s.parentNode !== rows) s = s.parentNode; return s; };
+    const topOff = () => { try { return localStorage.getItem('mkc:tvTopOff') === '1'; } catch (e) { return false; } };
     const keep = (nodes, run, where) => {
       const a = d.activeElement, rows = rowsEl();
       const moving = !!(a && a !== d.body && nodes.some((n) => n && n.nodeType === 1 && n.isConnected && n.contains(a)));
@@ -75145,6 +75156,22 @@ html.mk-pk-wait #homeRows #pkStrip:not(.mk-at){display:none!important}
           const dy = a.getBoundingClientRect().top - y0; if (Math.abs(dy) > 1) window.scrollTo({ top: scrollY + dy, behavior: 'instant' });
           return fresh[0];
         }
+      }
+      // 3.25.2 TV Home top: before the first key press of this page run the highlight was placed by the app (banner
+      // off: the first row's first poster). A row arriving above it used to scroll the page down to hold the highlight
+      // still, so Home opened half-way down. Now the page stays put and the highlight goes to the new first row.
+      if (!moving && fs && where && where.parent === rows && !keyAt && Date.now() - homeAt < 15000 && !topOff()) {
+        const r = run();
+        try {
+          // the highlight goes to the top row that shows now (not to the new row itself: a row moved into the middle
+          // would otherwise pull the page down to it)
+          const top = [...rows.children].find((x) => x.offsetHeight > 0 && x.querySelector('[data-nav]'));
+          if (top && top !== focSec(rows)) {
+            const t = [...top.querySelectorAll('[data-nav]')].find((x) => !x.closest('[hidden]') && x.getBoundingClientRect().width > 0);
+            if (t && typeof Nav !== 'undefined' && Nav.focus) Nav.focus(t, true);
+          }
+        } catch (e) { /* the highlight stays where it was */ }
+        return r;
       }
       if (!moving && !(fs && where && where.parent === rows)) return run();
       const inRows = !!(rows && rows.contains(a)), y0 = inRows ? a.getBoundingClientRect().top : 0;
@@ -78953,7 +78980,7 @@ html.mk-hlo #heroBg img.mk-hlo{background-size:cover;background-repeat:no-repeat
         for (var i = 0; i < box.children.length; i++) box.children[i].setAttribute('data-rt-old', '');
         box.classList.add('mk-rt-late'); box.classList.remove('mk-rt-hold');
       };
-      var t = setTimeout(late, 900);
+      var t = setTimeout(late, document.documentElement.classList.contains('mk-ph') ? 2500 : 900);
       var done = function () { if (box._sc !== tok) return; clearTimeout(t); box.classList.remove('mk-rt-hold'); };
       Promise.resolve(r).then(done, done);
       return r;
@@ -86446,7 +86473,7 @@ html.mk-ph #mkPhMark svg{height:32px;width:auto;display:block}
 html.mk-ph body.layer-open #mkPhMark,html.mk-ph.mkp-aside #mkPhMark,html.mk-ph.mk-kb #mkPhMark{opacity:0}
 /* no banner: keep just enough room so the first row starts below the pill and the MK mark */
 html.mk-ph #hero#hero[hidden],html.mk-ph.ls-hero-off #hero#hero{display:block!important;height:calc(66px + env(safe-area-inset-top,0px))!important;min-height:0!important;padding:0!important;margin:0!important;visibility:hidden!important;pointer-events:none!important;overflow:hidden!important}
-html.mk-ph #hero#hero[hidden]>*,html.mk-ph.ls-hero-off #hero#hero>*{display:none!important}
+html.mk-ph #hero#hero[hidden]>*,html.mk-ph.ls-hero-off #hero#hero>*{display:none!important} /* 3.25.2 no-banner top */ html.mk-ph.pv-home main{padding-top:0!important}
 /* tall banner, everything centred (portrait phones) */
 @media (orientation:portrait){
 html.mk-ph.pv.pv-home #hero:not([hidden]),html.mk-ph #hero:not([hidden]){height:calc(84vh / var(--zoom,1))!important;min-height:560px!important;max-height:none!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;padding:0 0 18px!important;margin-top:0!important}
@@ -86479,6 +86506,92 @@ html.mk-ph #heroHold svg{width:15px;height:15px}
 /* bigger posters: about 2.3 across, details under the picture */
 html.mk-ph .wrap .rail>.card:not(.wide){width:calc((100% - 28px) / 2.3)!important;max-width:200px}
 html.mk-ph .wrap .rail{gap:14px}
+
+/* 3.25 phone pages: Discover, Live TV and Library in the same clean look as the phone Home (html.mk-ph only) */
+/* section switches (Everything/Films/Series, All/Films/Series, Channels/Live streams/...): one row of small pills */
+html.mk-ph #view-explore .segc:not([hidden]),html.mk-ph #view-library .segc:not([hidden]),html.mk-ph #view-tv .segc:not([hidden]){display:flex!important;flex-wrap:nowrap!important;gap:8px!important;width:auto!important;max-width:100%;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;grid-column:auto!important}
+html.mk-ph #view-explore .segc::-webkit-scrollbar,html.mk-ph #view-library .segc::-webkit-scrollbar,html.mk-ph #view-tv .segc::-webkit-scrollbar{display:none}
+html.mk-ph #view-explore .segc::before,html.mk-ph #view-library .segc::before,html.mk-ph #view-tv .segc::before,html.mk-ph #view-explore .segc::after,html.mk-ph #view-library .segc::after,html.mk-ph #view-tv .segc::after{display:none!important}
+html.mk-ph #view-explore .segc button:not([hidden]),html.mk-ph #view-library .segc button:not([hidden]),html.mk-ph #view-tv .segc button:not([hidden]){flex:none!important;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px!important;height:34px!important;min-height:0!important;padding:0 14px!important;border-radius:17px!important;border:1px solid rgba(var(--kffffff-c,255,255,255),.14)!important;background:transparent!important;box-shadow:none!important;color:var(--kd9d4c7,#d9d4c7)!important;font-size:calc(13.5px * var(--ts,1))!important;font-weight:600!important;line-height:1!important;white-space:nowrap!important;text-align:left}
+html.mk-ph #view-explore .segc button.on,html.mk-ph #view-library .segc button.on,html.mk-ph #view-tv .segc button.on{background:var(--kf4f1ea,#f4f1ea)!important;border-color:transparent!important;color:var(--k0e0e10,#0e0e10)!important}
+html.mk-ph #view-tv .segc button svg{width:15px!important;height:15px!important}
+
+/* page titles: one size, no paragraph under them */
+html.mk-ph #view-explore .dx-head .page-title,html.mk-ph #view-library>.page-title{font-size:calc(30px * var(--ts,1))!important;line-height:1.1!important;margin:4px 0 14px!important;letter-spacing:-.01em}
+html.mk-ph #view-library>.page-title{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important}
+html.mk-ph #view-explore .dx-head .page-sub{display:none!important}
+html.mk-ph #view-explore .dx-head{margin-bottom:16px!important;min-height:0!important}
+
+/* Discover: the featured title is a poster-style banner (no box, no paragraph); the pick of the day is one compact line */
+html.mk-ph #view-explore #dxSpot{border:0!important;border-radius:20px!important;box-shadow:none!important}
+html.mk-ph #view-explore #dxSpot .dx-d{display:none!important}
+html.mk-ph #view-explore #dxSpot .dx-t{font-size:calc(24px * var(--ts,1))!important;line-height:1.15!important}
+html.mk-ph #view-explore #dxSpot .dx-acts .btn{height:40px!important;min-height:0!important;padding:0 16px!important}
+html.mk-ph #view-explore #dxPick:not([hidden]){border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:22px 0 8px!important;display:flex!important;gap:14px;align-items:center;min-height:0!important}
+html.mk-ph #view-explore #dxPick::before,html.mk-ph #view-explore #dxPick::after{display:none!important}
+html.mk-ph #view-explore #dxPick .dxp-poster{flex:none!important;width:72px!important;height:108px!important;margin:0!important;border-radius:10px!important;position:static!important}
+html.mk-ph #view-explore #dxPick .dxp-body{flex:1 1 auto;min-width:0;padding:0!important}
+html.mk-ph #view-explore #dxPick h3{font-size:calc(18px * var(--ts,1))!important;margin:2px 0 2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mk-ph #view-explore #dxPick .eyebrow{font-size:calc(11px * var(--ts,1))!important}
+html.mk-ph #view-explore #dxPick .inrow:not([hidden]){display:flex!important;flex-wrap:nowrap!important;gap:8px!important;margin-top:10px!important;overflow-x:auto;scrollbar-width:none}
+html.mk-ph #view-explore #dxPick .inrow .btn{flex:none!important;height:32px!important;min-height:0!important;padding:0 12px!important;border-radius:16px!important;font-size:calc(13px * var(--ts,1))!important}
+
+/* Live TV: a compact match card, Up next as a plain row, no boxes around the lists */
+html.mk-ph #view-tv .lh-feat{min-height:0!important;padding:16px 12px 18px!important;row-gap:10px!important;border-radius:20px!important;border:0!important}
+html.mk-ph #view-tv .lh-feat .lh-count{font-size:calc(30px * var(--ts,1))!important;line-height:1.1!important}
+html.mk-ph #view-tv .lh-feat .lh-k{display:none!important}
+html.mk-ph #view-tv .lh-feat .lh-acts{margin-top:4px!important}
+html.mk-ph #view-tv .lh-feat .lh-logo-wrap{width:44px!important;height:44px!important}
+html.mk-ph #view-tv .lh-feat .lh-logo-wrap img{width:44px!important;height:44px!important}
+html.mk-ph #view-tv .lh-feat .lh-team{gap:2px!important}
+html.mk-ph #view-tv .lh-feat .lh-team small{display:none!important}
+html.mk-ph #view-tv .lh-feat .lh-team b{font-size:calc(15px * var(--ts,1))!important}
+html.mk-ph #view-tv .lh-feat .lh-team em{font-size:calc(12px * var(--ts,1))!important}
+html.mk-ph #view-tv .lh-feat .lh-venue{display:none!important}
+html.mk-ph #view-tv .lh-list{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin-top:20px!important}
+html.mk-ph #view-tv .lh-list .lh-lh{padding:0!important;margin:0 0 10px!important}
+html.mk-ph #view-tv .lh-list .lh-lh b{font-size:calc(20px * var(--ts,1))!important}
+html.mk-ph #view-tv .lh-list .lh-lh span{display:none!important}
+html.mk-ph #view-tv .lh-list .lh-scroll{margin:0 -16px!important;padding:0 16px!important;scroll-padding-inline:16px}
+html.mk-ph #view-tv .lh-list .lh-g{border-radius:14px!important}
+html.mk-ph #view-tv .segc.lh-sw{margin:20px 0 6px!important}
+html.mk-ph #view-tv #epg.glass{border:0!important;background:none!important;box-shadow:none!important}
+html.mk-ph #view-tv #epg .empty-state{padding:18px 8px!important;min-height:0!important}
+html.mk-ph #view-tv #epg .empty-state p{font-size:calc(14px * var(--ts,1))!important}
+
+/* Library: every control on one scrolling row; three posters across */
+html.mk-ph #view-library .lib-bar:not([hidden]){display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:10px -16px 8px!important;padding:2px 16px!important;grid-template-columns:none!important}
+html.mk-ph #view-library .lib-bar::-webkit-scrollbar{display:none}
+html.mk-ph #view-library .lib-bar>*{flex:none!important;grid-column:auto!important;margin:0!important;order:5}
+html.mk-ph #view-library .lib-bar .segc{order:1}
+html.mk-ph #view-library .lib-bar .lib-q{order:2}
+html.mk-ph #view-library .lib-bar .lib-sort,html.mk-ph #view-library .lib-bar .lib-q,html.mk-ph #view-library .lib-bar #libHide,html.mk-ph #view-library .lib-bar .btn{height:34px!important;min-height:0!important;border-radius:17px!important;font-size:calc(13.5px * var(--ts,1))!important;font-weight:600!important;padding-top:0!important;padding-bottom:0!important;width:auto!important}
+html.mk-ph #view-library .lib-bar .lib-sort{padding-left:14px!important;padding-right:30px!important;max-width:150px}
+html.mk-ph #view-library .lib-bar .lib-q{width:110px!important;padding-left:14px!important;padding-right:10px!important}
+html.mk-ph #view-library .lib-bar #libHide{padding:0 14px!important}
+html.mk-ph #view-library .lib-bar .mk-qgrp:not([hidden]){display:flex!important;gap:8px!important;flex:none!important}
+html.mk-ph #view-library .lib-bar .btn{padding:0 14px!important}
+html.mk-ph #view-library .lib-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px 10px!important}
+html.mk-ph #view-library .lib-tools{justify-content:flex-start!important;margin-top:6px!important}
+
+/* score marks: every score in the same quiet pill, marks at one height (the marks themselves are unchanged) */
+html.mk-ph .pv-rates,html.mk-ph .pv-rates:empty,html.mk-ph #detailPanel .d-hero .pv-rates{gap:8px!important;height:28px!important;line-height:28px!important;overflow:visible!important;align-items:center}
+html.mk-ph .pv-rates:empty{visibility:hidden}
+html.mk-ph .pv-rate:not([hidden]),html.mk-ph .metaline .rbadge:not([hidden]){display:inline-flex!important;align-items:center;gap:6px!important;height:26px;padding:0 10px 0 7px;border-radius:13px;background:rgba(var(--kffffff-c,255,255,255),.08);box-shadow:inset 0 0 0 1px rgba(var(--kffffff-c,255,255,255),.12);font-size:calc(13.5px * var(--ts,1))!important;font-weight:700!important;line-height:1!important;font-variant-numeric:tabular-nums;color:var(--kf4f1ea,#f4f1ea)!important;white-space:nowrap}
+html.mk-ph .pv-rate img,html.mk-ph .metaline .rbadge img{height:15px!important;width:auto!important;max-width:42px;display:block}
+html.mk-ph .pv-rate img[src$="tmdb.svg"],html.mk-ph .metaline .rbadge[data-s="tmdb"] img{height:12px!important}
+html.mk-ph #view-library .lib-tabs{margin-bottom:0!important}
+html.mk-ph #view-library .lib-tabs .chip,html.mk-ph #view-library .lib-tabs .mk-rf-btn{height:34px!important;min-height:0!important;border-radius:17px!important;font-size:calc(13.5px * var(--ts,1))!important;font-weight:600!important}
+html.mk-ph #view-library .lib-bar{margin-top:10px!important}
+html.mk-ph #view-library .rd-row .rd-empty{font-size:calc(12.5px * var(--ts,1))!important;line-height:1.4!important;color:var(--mute)!important;align-self:center;margin:0!important}
+html.mk-ph #view-library .rd-row .rd-tile{width:80px!important}
+html.mk-ph #view-library .rd-row .rd-cover{height:108px!important}
+html.mk-ph #view-library .rd-row .rd-tile small{display:none!important}
+html.mk-ph #view-library .lib-grid{margin-top:0!important;padding-top:0!important}
+html.mk-ph #view-library .rd-row .rd-tile b{font-size:calc(12.5px * var(--ts,1))!important;white-space:nowrap}
+/* Discover: an empty card of the same size holds the feature card's place while it loads (cleared by DiscoverPage) */
+html.mk-ph #view-explore #dxSpot[hidden][data-wait]{display:block!important;border:0!important;border-radius:20px!important;background:rgba(var(--kffffff-c,255,255,255),.05)!important}
+html.mk-ph #view-explore #dxRows #dxPick:not([hidden]){margin:4px 0 30px!important}
 </style>
 <script id="mk-324-ph-js">
 (function () {

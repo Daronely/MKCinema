@@ -61,7 +61,7 @@ html.mk-ph #mkPhMark svg{height:32px;width:auto;display:block}
 html.mk-ph body.layer-open #mkPhMark,html.mk-ph.mkp-aside #mkPhMark,html.mk-ph.mk-kb #mkPhMark{opacity:0}
 /* no banner: keep just enough room so the first row starts below the pill and the MK mark */
 html.mk-ph #hero#hero[hidden],html.mk-ph.ls-hero-off #hero#hero{display:block!important;height:calc(66px + env(safe-area-inset-top,0px))!important;min-height:0!important;padding:0!important;margin:0!important;visibility:hidden!important;pointer-events:none!important;overflow:hidden!important}
-html.mk-ph #hero#hero[hidden]>*,html.mk-ph.ls-hero-off #hero#hero>*{display:none!important}
+html.mk-ph #hero#hero[hidden]>*,html.mk-ph.ls-hero-off #hero#hero>*{display:none!important} /* 3.25.2 no-banner top */ html.mk-ph.pv-home main{padding-top:0!important}
 /* tall banner, everything centred (portrait phones) */
 @media (orientation:portrait){
 html.mk-ph.pv.pv-home #hero:not([hidden]),html.mk-ph #hero:not([hidden]){height:calc(84vh / var(--zoom,1))!important;min-height:560px!important;max-height:none!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;padding:0 0 18px!important;margin-top:0!important}
@@ -94,3 +94,89 @@ html.mk-ph #heroHold svg{width:15px;height:15px}
 /* bigger posters: about 2.3 across, details under the picture */
 html.mk-ph .wrap .rail>.card:not(.wide){width:calc((100% - 28px) / 2.3)!important;max-width:200px}
 html.mk-ph .wrap .rail{gap:14px}
+
+/* 3.25 phone pages: Discover, Live TV and Library in the same clean look as the phone Home (html.mk-ph only) */
+/* section switches (Everything/Films/Series, All/Films/Series, Channels/Live streams/...): one row of small pills */
+html.mk-ph #view-explore .segc:not([hidden]),html.mk-ph #view-library .segc:not([hidden]),html.mk-ph #view-tv .segc:not([hidden]){display:flex!important;flex-wrap:nowrap!important;gap:8px!important;width:auto!important;max-width:100%;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;grid-column:auto!important}
+html.mk-ph #view-explore .segc::-webkit-scrollbar,html.mk-ph #view-library .segc::-webkit-scrollbar,html.mk-ph #view-tv .segc::-webkit-scrollbar{display:none}
+html.mk-ph #view-explore .segc::before,html.mk-ph #view-library .segc::before,html.mk-ph #view-tv .segc::before,html.mk-ph #view-explore .segc::after,html.mk-ph #view-library .segc::after,html.mk-ph #view-tv .segc::after{display:none!important}
+html.mk-ph #view-explore .segc button:not([hidden]),html.mk-ph #view-library .segc button:not([hidden]),html.mk-ph #view-tv .segc button:not([hidden]){flex:none!important;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px!important;height:34px!important;min-height:0!important;padding:0 14px!important;border-radius:17px!important;border:1px solid rgba(var(--kffffff-c,255,255,255),.14)!important;background:transparent!important;box-shadow:none!important;color:var(--kd9d4c7,#d9d4c7)!important;font-size:calc(13.5px * var(--ts,1))!important;font-weight:600!important;line-height:1!important;white-space:nowrap!important;text-align:left}
+html.mk-ph #view-explore .segc button.on,html.mk-ph #view-library .segc button.on,html.mk-ph #view-tv .segc button.on{background:var(--kf4f1ea,#f4f1ea)!important;border-color:transparent!important;color:var(--k0e0e10,#0e0e10)!important}
+html.mk-ph #view-tv .segc button svg{width:15px!important;height:15px!important}
+
+/* page titles: one size, no paragraph under them */
+html.mk-ph #view-explore .dx-head .page-title,html.mk-ph #view-library>.page-title{font-size:calc(30px * var(--ts,1))!important;line-height:1.1!important;margin:4px 0 14px!important;letter-spacing:-.01em}
+html.mk-ph #view-library>.page-title{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important}
+html.mk-ph #view-explore .dx-head .page-sub{display:none!important}
+html.mk-ph #view-explore .dx-head{margin-bottom:16px!important;min-height:0!important}
+
+/* Discover: the featured title is a poster-style banner (no box, no paragraph); the pick of the day is one compact line */
+html.mk-ph #view-explore #dxSpot{border:0!important;border-radius:20px!important;box-shadow:none!important}
+html.mk-ph #view-explore #dxSpot .dx-d{display:none!important}
+html.mk-ph #view-explore #dxSpot .dx-t{font-size:calc(24px * var(--ts,1))!important;line-height:1.15!important}
+html.mk-ph #view-explore #dxSpot .dx-acts .btn{height:40px!important;min-height:0!important;padding:0 16px!important}
+html.mk-ph #view-explore #dxPick:not([hidden]){border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:22px 0 8px!important;display:flex!important;gap:14px;align-items:center;min-height:0!important}
+html.mk-ph #view-explore #dxPick::before,html.mk-ph #view-explore #dxPick::after{display:none!important}
+html.mk-ph #view-explore #dxPick .dxp-poster{flex:none!important;width:72px!important;height:108px!important;margin:0!important;border-radius:10px!important;position:static!important}
+html.mk-ph #view-explore #dxPick .dxp-body{flex:1 1 auto;min-width:0;padding:0!important}
+html.mk-ph #view-explore #dxPick h3{font-size:calc(18px * var(--ts,1))!important;margin:2px 0 2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mk-ph #view-explore #dxPick .eyebrow{font-size:calc(11px * var(--ts,1))!important}
+html.mk-ph #view-explore #dxPick .inrow:not([hidden]){display:flex!important;flex-wrap:nowrap!important;gap:8px!important;margin-top:10px!important;overflow-x:auto;scrollbar-width:none}
+html.mk-ph #view-explore #dxPick .inrow .btn{flex:none!important;height:32px!important;min-height:0!important;padding:0 12px!important;border-radius:16px!important;font-size:calc(13px * var(--ts,1))!important}
+
+/* Live TV: a compact match card, Up next as a plain row, no boxes around the lists */
+html.mk-ph #view-tv .lh-feat{min-height:0!important;padding:16px 12px 18px!important;row-gap:10px!important;border-radius:20px!important;border:0!important}
+html.mk-ph #view-tv .lh-feat .lh-count{font-size:calc(30px * var(--ts,1))!important;line-height:1.1!important}
+html.mk-ph #view-tv .lh-feat .lh-k{display:none!important}
+html.mk-ph #view-tv .lh-feat .lh-acts{margin-top:4px!important}
+html.mk-ph #view-tv .lh-feat .lh-logo-wrap{width:44px!important;height:44px!important}
+html.mk-ph #view-tv .lh-feat .lh-logo-wrap img{width:44px!important;height:44px!important}
+html.mk-ph #view-tv .lh-feat .lh-team{gap:2px!important}
+html.mk-ph #view-tv .lh-feat .lh-team small{display:none!important}
+html.mk-ph #view-tv .lh-feat .lh-team b{font-size:calc(15px * var(--ts,1))!important}
+html.mk-ph #view-tv .lh-feat .lh-team em{font-size:calc(12px * var(--ts,1))!important}
+html.mk-ph #view-tv .lh-feat .lh-venue{display:none!important}
+html.mk-ph #view-tv .lh-list{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin-top:20px!important}
+html.mk-ph #view-tv .lh-list .lh-lh{padding:0!important;margin:0 0 10px!important}
+html.mk-ph #view-tv .lh-list .lh-lh b{font-size:calc(20px * var(--ts,1))!important}
+html.mk-ph #view-tv .lh-list .lh-lh span{display:none!important}
+html.mk-ph #view-tv .lh-list .lh-scroll{margin:0 -16px!important;padding:0 16px!important;scroll-padding-inline:16px}
+html.mk-ph #view-tv .lh-list .lh-g{border-radius:14px!important}
+html.mk-ph #view-tv .segc.lh-sw{margin:20px 0 6px!important}
+html.mk-ph #view-tv #epg.glass{border:0!important;background:none!important;box-shadow:none!important}
+html.mk-ph #view-tv #epg .empty-state{padding:18px 8px!important;min-height:0!important}
+html.mk-ph #view-tv #epg .empty-state p{font-size:calc(14px * var(--ts,1))!important}
+
+/* Library: every control on one scrolling row; three posters across */
+html.mk-ph #view-library .lib-bar:not([hidden]){display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:10px -16px 8px!important;padding:2px 16px!important;grid-template-columns:none!important}
+html.mk-ph #view-library .lib-bar::-webkit-scrollbar{display:none}
+html.mk-ph #view-library .lib-bar>*{flex:none!important;grid-column:auto!important;margin:0!important;order:5}
+html.mk-ph #view-library .lib-bar .segc{order:1}
+html.mk-ph #view-library .lib-bar .lib-q{order:2}
+html.mk-ph #view-library .lib-bar .lib-sort,html.mk-ph #view-library .lib-bar .lib-q,html.mk-ph #view-library .lib-bar #libHide,html.mk-ph #view-library .lib-bar .btn{height:34px!important;min-height:0!important;border-radius:17px!important;font-size:calc(13.5px * var(--ts,1))!important;font-weight:600!important;padding-top:0!important;padding-bottom:0!important;width:auto!important}
+html.mk-ph #view-library .lib-bar .lib-sort{padding-left:14px!important;padding-right:30px!important;max-width:150px}
+html.mk-ph #view-library .lib-bar .lib-q{width:110px!important;padding-left:14px!important;padding-right:10px!important}
+html.mk-ph #view-library .lib-bar #libHide{padding:0 14px!important}
+html.mk-ph #view-library .lib-bar .mk-qgrp:not([hidden]){display:flex!important;gap:8px!important;flex:none!important}
+html.mk-ph #view-library .lib-bar .btn{padding:0 14px!important}
+html.mk-ph #view-library .lib-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px 10px!important}
+html.mk-ph #view-library .lib-tools{justify-content:flex-start!important;margin-top:6px!important}
+
+/* score marks: every score in the same quiet pill, marks at one height (the marks themselves are unchanged) */
+html.mk-ph .pv-rates,html.mk-ph .pv-rates:empty,html.mk-ph #detailPanel .d-hero .pv-rates{gap:8px!important;height:28px!important;line-height:28px!important;overflow:visible!important;align-items:center}
+html.mk-ph .pv-rates:empty{visibility:hidden}
+html.mk-ph .pv-rate:not([hidden]),html.mk-ph .metaline .rbadge:not([hidden]){display:inline-flex!important;align-items:center;gap:6px!important;height:26px;padding:0 10px 0 7px;border-radius:13px;background:rgba(var(--kffffff-c,255,255,255),.08);box-shadow:inset 0 0 0 1px rgba(var(--kffffff-c,255,255,255),.12);font-size:calc(13.5px * var(--ts,1))!important;font-weight:700!important;line-height:1!important;font-variant-numeric:tabular-nums;color:var(--kf4f1ea,#f4f1ea)!important;white-space:nowrap}
+html.mk-ph .pv-rate img,html.mk-ph .metaline .rbadge img{height:15px!important;width:auto!important;max-width:42px;display:block}
+html.mk-ph .pv-rate img[src$="tmdb.svg"],html.mk-ph .metaline .rbadge[data-s="tmdb"] img{height:12px!important}
+html.mk-ph #view-library .lib-tabs{margin-bottom:0!important}
+html.mk-ph #view-library .lib-tabs .chip,html.mk-ph #view-library .lib-tabs .mk-rf-btn{height:34px!important;min-height:0!important;border-radius:17px!important;font-size:calc(13.5px * var(--ts,1))!important;font-weight:600!important}
+html.mk-ph #view-library .lib-bar{margin-top:10px!important}
+html.mk-ph #view-library .rd-row .rd-empty{font-size:calc(12.5px * var(--ts,1))!important;line-height:1.4!important;color:var(--mute)!important;align-self:center;margin:0!important}
+html.mk-ph #view-library .rd-row .rd-tile{width:80px!important}
+html.mk-ph #view-library .rd-row .rd-cover{height:108px!important}
+html.mk-ph #view-library .rd-row .rd-tile small{display:none!important}
+html.mk-ph #view-library .lib-grid{margin-top:0!important;padding-top:0!important}
+html.mk-ph #view-library .rd-row .rd-tile b{font-size:calc(12.5px * var(--ts,1))!important;white-space:nowrap}
+/* Discover: an empty card of the same size holds the feature card's place while it loads (cleared by DiscoverPage) */
+html.mk-ph #view-explore #dxSpot[hidden][data-wait]{display:block!important;border:0!important;border-radius:20px!important;background:rgba(var(--kffffff-c,255,255,255),.05)!important}
+html.mk-ph #view-explore #dxRows #dxPick:not([hidden]){margin:4px 0 30px!important}

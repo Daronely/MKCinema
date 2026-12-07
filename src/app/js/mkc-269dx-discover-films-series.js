@@ -71,7 +71,7 @@ const DiscoverPage = {
     const k = this.kind();
     box.innerHTML = `<div class="dx-head"><div><h1 class="page-title">Discover</h1><p class="page-sub">New and trending films and series, and great ones you may have missed.</p></div>
       <div class="segc" id="dxKind" role="radiogroup" aria-label="Show">${this.KINDS.map(([id, l]) => `<button type="button" data-nav data-dxk="${id}" role="radio" aria-checked="${id === k}" class="${id === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="dx-spot" id="dxSpot" hidden></div><div class="rows" id="dxRows"></div>`;
+      <div class="dx-spot" id="dxSpot" hidden data-wait="1"></div><div class="rows" id="dxRows"></div>`;
     $$('[data-dxk]', box).forEach((b) => b.addEventListener('click', () => this.setKind(b.dataset.dxk)));
     return box;
   },
@@ -107,6 +107,7 @@ const DiscoverPage = {
       shown++;
       if (IS_TV) Nav.settle();
     }
+    { const sp = $('#dxSpot'); if (sp) delete sp.dataset.wait; }
     if (!shown) await this.fallback(tok, kind);
     else if (typeof CriticsPick !== 'undefined') CriticsPick.place();
     if (IS_TV) Nav.settle();
@@ -131,7 +132,7 @@ const DiscoverPage = {
   },
   spotlight(m) {
     const box = $('#dxSpot'); if (!box) return;
-    this.spot = m; if (!m) { box.hidden = true; return; }
+    this.spot = m; delete box.dataset.wait; if (!m) { box.hidden = true; return; }
     const meta = [yearOf(m), genresOf(m).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const bg = metaBg(m) || '';
     box.innerHTML = `<img class="dx-bg" alt="" decoding="async" src="${esc(bg)}">

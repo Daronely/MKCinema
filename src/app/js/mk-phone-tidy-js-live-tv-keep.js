@@ -6,7 +6,7 @@
     var KEY='mkc:lhH',show=H.show,draw=H.draw;
     var bucket=function(){return Math.round(innerWidth/40)*40+(innerHeight>innerWidth?'p':'l')};
     var get=function(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}};
-    var guess=function(){var w=innerWidth;if(innerHeight>innerWidth&&w<700)return Math.round(w*0.72+250);return 0};
+    var guess=function(){var w=innerWidth;if(innerHeight>innerWidth&&w<700)return Math.round(w*0.72+250);/* 3.25.2 live card */ try{if(localStorage.getItem('mkc:lhGuessOff')==='1')return 0}catch(e){}return w<=1000?443:317};
     H.show=function(){
       var v=this.host(),el=document.getElementById('lhHub'),sec=v&&document.getElementById('view-'+v);
       if(v&&el&&el.parentElement===sec&&el.dataset.lhv===v&&!this.kids()){

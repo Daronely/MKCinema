@@ -2273,6 +2273,11 @@ function palRender() {
     if (k === 'title') return `<div class="pal-grp">${esc(name)}</div><div class="pal-grid">${items.map((it) => `<button class="pal-tile${on(it)}" type="button" data-pi="${it.i}">${imgTag(metaPoster(it.m), it.m.name, it.m.id)}<b>${esc(it.m.name)}</b><small>${esc(it.sub)}</small></button>`).join('')}</div>`;
     return `<div class="pal-grp">${esc(name)}</div>${items.map((it) => `<button class="pal-item${on(it)}${it.kind === 'status' ? ' status' : ''}" type="button" data-pi="${it.i}"><span class="ic"><i data-lucide="${it.icon || 'circle'}"></i></span><span style="min-width:0"><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('')}`;
   }).join('');
+  /* 3.25.2 search steady */ // while a search is still running (the "Searching for" / "More results on the way" row shows), the box keeps its height (it collapsed
+  // to that one row and grew back with the answers: a jump on every pause in typing). Released when every answer is in,
+  // or after 2.5 s. Off: localStorage mkc:palHoldOff=1
+  { const R = $('#palRes'), wait = PAL.items.some((it) => it.kind === 'status' && it.icon === 'loader'); let off = false; try { off = localStorage.getItem('mkc:palHoldOff') === '1'; } catch (e) { /* storage off */ }
+    if (R && !off) { clearTimeout(PAL._hold); if (wait && R.offsetHeight > 0) { R.style.minHeight = Math.max(R.offsetHeight, parseFloat(R.style.minHeight) || 0) + 'px'; PAL._hold = setTimeout(() => { R.style.minHeight = ''; }, 2500); } else R.style.minHeight = ''; } }
   $('#palRes').innerHTML = html || '<div class="empty" style="margin:8px">Type to search.</div>';
   icons();
   $$('#palRes [data-pi]').forEach((b) => { b.addEventListener('click', () => palRun(Number(b.dataset.pi))); });

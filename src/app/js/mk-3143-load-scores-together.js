@@ -72,7 +72,7 @@
         for (var i = 0; i < box.children.length; i++) box.children[i].setAttribute('data-rt-old', '');
         box.classList.add('mk-rt-late'); box.classList.remove('mk-rt-hold');
       };
-      var t = setTimeout(late, 900);
+      var t = setTimeout(late, document.documentElement.classList.contains('mk-ph') ? 2500 : 900);
       var done = function () { if (box._sc !== tok) return; clearTimeout(t); box.classList.remove('mk-rt-hold'); };
       Promise.resolve(r).then(done, done);
       return r;

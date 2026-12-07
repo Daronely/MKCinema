@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.25.2', date: '2026-12-07', items: [
+    ['new', 'Cleaner phone pages', 'On phones, Discover, Live TV and Library now match the new Home: lighter sections, smaller cards, and every Library control in one row.'],
+  ] },
   { v: '3.25.1', date: '2026-12-07', items: [
     ['new', 'Top or side menu', 'On TVs and computers, the menu can sit down the left side or across the top. Choose in Settings › Appearance.'],
     ['new', 'Highlighted poster turns wide', 'Stop on a poster for a moment and it opens out to its wide picture. Moving on turns it back. On TVs, in Settings › Appearance › Home.'],

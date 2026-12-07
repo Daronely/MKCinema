@@ -72,6 +72,7 @@ html.pv .pv-badge{border:1px solid rgba(var(--brand-rgb),.55);color:var(--brand)
 html.pv .pv-badge.k{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 html.pv .pv-cast{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:28px}
 html.pv .pv-cast:empty{display:none}
+/* 3.25.2 TV banner steady */ html.pv.pv-home.pv-rows #pvHeroCast:empty{display:flex}
 html.pv .pv-faces{display:flex;flex:none}
 html.pv .pv-faces img{width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(var(--ground-rgb),1);margin-right:-6px;background:var(--surface-2)}
 html.pv .pv-names{font-size:calc(var(--fs-small) * var(--ts,1));color:var(--text-muted);margin-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

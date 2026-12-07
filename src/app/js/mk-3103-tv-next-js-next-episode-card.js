@@ -68,6 +68,7 @@
     if (typeof renderHome === 'function') { const rh0 = renderHome; renderHome = function () { homeAt = Date.now(); return rh0.apply(this, arguments); }; }
     // the Home section that holds the highlight, if any
     const focSec = (rows) => { const a = d.activeElement; if (!rows || !a || a === d.body || !rows.contains(a)) return null; let s = a; while (s && s.parentNode !== rows) s = s.parentNode; return s; };
+    const topOff = () => { try { return localStorage.getItem('mkc:tvTopOff') === '1'; } catch (e) { return false; } };
     const keep = (nodes, run, where) => {
       const a = d.activeElement, rows = rowsEl();
       const moving = !!(a && a !== d.body && nodes.some((n) => n && n.nodeType === 1 && n.isConnected && n.contains(a)));
@@ -82,6 +83,22 @@
           const dy = a.getBoundingClientRect().top - y0; if (Math.abs(dy) > 1) window.scrollTo({ top: scrollY + dy, behavior: 'instant' });
           return fresh[0];
         }
+      }
+      // 3.25.2 TV Home top: before the first key press of this page run the highlight was placed by the app (banner
+      // off: the first row's first poster). A row arriving above it used to scroll the page down to hold the highlight
+      // still, so Home opened half-way down. Now the page stays put and the highlight goes to the new first row.
+      if (!moving && fs && where && where.parent === rows && !keyAt && Date.now() - homeAt < 15000 && !topOff()) {
+        const r = run();
+        try {
+          // the highlight goes to the top row that shows now (not to the new row itself: a row moved into the middle
+          // would otherwise pull the page down to it)
+          const top = [...rows.children].find((x) => x.offsetHeight > 0 && x.querySelector('[data-nav]'));
+          if (top && top !== focSec(rows)) {
+            const t = [...top.querySelectorAll('[data-nav]')].find((x) => !x.closest('[hidden]') && x.getBoundingClientRect().width > 0);
+            if (t && typeof Nav !== 'undefined' && Nav.focus) Nav.focus(t, true);
+          }
+        } catch (e) { /* the highlight stays where it was */ }
+        return r;
       }
       if (!moving && !(fs && where && where.parent === rows)) return run();
       const inRows = !!(rows && rows.contains(a)), y0 = inRows ? a.getBoundingClientRect().top : 0;

@@ -525,3 +525,18 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 - Verified by: overlap sweep (14 HUD parts, pairwise) at 13 sizes (phones sideways 998/915/740/667/568, phones upright, desktop 1440/1280/1024/800, TV 960/1920) x 3 names (English, long German, Japanese) x loading/playing: 0 overlaps (old build: 15 cases). Minified copy + old TV WebView profile: 0. web-src check; minify + csp-hash; es-check 0; onclick stub grep 0; smoke-web desktop + phone OK; layout-check 12/12.
 - Not verified: real devices; the Android change is not compiled here (no SDK), CI builds it.
 - Rollbacks unchanged: mkc:hud4Off=1, mkc:pp3105=0, mkc:lfOff=1, mkc:runOff=1. No new strings.
+### 2026-12-07 07:30 · web phone · new Live TV page jumps up when the game card loads (first visit)
+- Status: fixed+verified (harness), patch 3.25.3-live-card-phone
+- Root cause: guess() in mk-phone-tidy-js kept the old phone layout's height (520-560 px) after 3.25-phone-pages (final 410-419).
+- Fix: html.mk-ph guess 410 + half of width over 412. Verified by test/jump.cjs (iPhone/Pixel/SE 0 px, was 110-141).
+
+### 2026-12-07 07:45 · web · top tab bar slides 43 px a second after Home shows (sideways phones, tablets)
+- Status: fixed+verified (harness), patch 3.25.3-steady-tabs
+- Root cause: the Music tab is inserted by mkc-283-music, which loads after Home (lz/).
+- Fix: Music tab in the #tabs markup; go('music') before the lazy code waits for mkc:lazy. Verified by test/tabs.cjs (incl. EARLY=1 press).
+
+### 2026-12-07 08:00 · web · Discover rows pushed down 500-700 px as the top cards arrive (TV, computer, tablet, sideways phone)
+- Status: fixed+verified (harness), patch 3.25.3-discover-steady
+- Root cause: #dxSpot (feature) and #dxPick (Critics' Pick) were inserted above rows that already showed; only portrait phones held a place.
+- Fix: #dxSpot keeps its CSS height while data-wait; #dxPickWait place-holder replaced/removed by CriticsPick.place(). Rollback mkc:dxWaitOff=1. Verified by test/disc.cjs.
+- Not verified: real devices; WebKit.

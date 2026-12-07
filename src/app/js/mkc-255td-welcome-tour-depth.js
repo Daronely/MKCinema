@@ -144,7 +144,7 @@ const TourDeep = {
       { id: 'party', ch: 'together', t: 'Watch party', art: 'party',
         lede: 'Share a six-letter code and watch in sync, with chat, reactions and push-to-talk voice. The film dips while people talk.',
         pts: [['waypoints', 'Any version', 'Friends can use different releases. Everyone is lined up by the dialogue.'], ['rewind', 'Catch up to the room', 'Late? Catch up at 1.5× with subtitles and rejoin by yourself.'],
-          has('Cams') ? ['camera', 'Party cameras', 'See each other, or use a phone as the TV’s camera. Video goes straight between your devices.'] : ['headphones', 'Voice on your phone', 'Talk through your phone while the film plays on the TV.'], ['mic-vocal', 'Watch-along', 'Record your own commentary and share it. It lines up with anyone’s copy.']],
+          has('Cams') ? ['camera', 'Party cameras', 'See each other, or use a phone as the TV’s camera. Video goes straight between your devices.'] : ['headphones', 'Voice on your phone', 'Talk through your phone while the film plays on the TV.'], ['mic-vocal', 'Watch-along', 'Record your own commentary and share it. It lines up with anyone’s copy.']].concat(has('Cams') ? [['minimize-2', 'Cameras out of the way', 'Faces shrink into a corner while the film plays. Drag them anywhere, or hide one person.']] : []),
         where: 'Settings › Devices › Watch party' },
       { id: 'friends', ch: 'together', t: 'Social Hub', art: 'friends', when: () => has('Friends'),
         lede: 'Post updates and how you feel, tag friends with @, react and reply. See who is online, chat, start a watch party together and earn trophies.',

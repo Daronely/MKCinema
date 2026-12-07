@@ -8,6 +8,9 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.22.0', date: '2026-12-07', items: [
+    ['new', 'Party cameras stay out of the way', 'While the film plays, party cameras shrink into a corner and come back when you pause or press the remote. Drag them to any corner, or hide one person with a tap. Faces now show in full screen on phones too.'],
+  ] },
   { v: '3.21.2', date: '2026-12-05', items: [
     ['new', 'Highest refresh rate', 'Phones and tablets with a 90 or 120 Hz screen can run MKCinema at their top speed: turn on Highest refresh rate in Settings › Performance. Films on phones also play at a rate that matches them (Android app 1.19.6).'],
     ['new', 'Fewer pop-ups and trackers', 'The Android, Windows, Mac and Linux apps now block known trackers, pop-ups and pages that try to send you somewhere you didn\'t choose.'],

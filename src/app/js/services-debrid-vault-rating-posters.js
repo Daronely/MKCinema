@@ -7,8 +7,81 @@
    Every key here is the user's own. With Sync keys on, keys travel in the user's account sealed with their password (SyncCrypt); none is shipped.
    ===================================================================== */
 const Keys = { get: () => Store.get('keys', {}), set(k, v) { const all = this.get(); if (v) all[k] = v; else delete all[k]; Store.set('keys', all); } };
+/* 3.22 edge-tm: MKCinema's TMDB lookups (Supabase function tmdb-person) and parent notes (title-notes) were 97% of all
+   Supabase function calls, and half of those were the browser's CORS pre-check that the `apikey` header forces. On
+   app.mkcinema.app they now go to the site's own /tm/ address (Cloudflare worker mkc-tm: same site, so no pre-check, and
+   one shared cache for everyone). Elsewhere, or when /tm/ answers without the worker's x-mkc-edge mark, they go to
+   Supabase with the publishable key in the address instead of a header (no pre-check). Pages that the functions always
+   refuse (local test copies) no longer ask at all. Answers are kept on the device as long as the server says (Cache
+   Storage mkc-tm-1), and the same lookup asked twice at once is one call. Rollback: mkc:edgeTmOff=1 */
+const EdgeTm = {
+  RE: /^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/(tmdb-person|title-notes)\?([^#]*)$/,
+  LIVE: /^https:\/\/((mkcinema|mkctv)\.pages\.dev|((app|tv)\.)?mkcinema\.app)$/,
+  CN: 'mkc-tm-1', fly: new Map(),
+  origin() { try { return location.origin; } catch (e) { return ''; } },
+  // when /tm/ last answered without the worker (kept on the device, so a new launch doesn't try again at once)
+  downTill() { try { return Number(localStorage.getItem('mkc:edgeTmDown')) || 0; } catch (e) { return 0; } },
+  down(ms) { try { localStorage.setItem('mkc:edgeTmDown', String(Date.now() + ms)); } catch (e) { /* storage blocked */ } },
+  match(url, opts) {
+    if (typeof url !== 'string' || (opts.method && opts.method !== 'GET') || MkHz.off('edgeTm')) return null;
+    const m = this.RE.exec(url); if (!m) return null;
+    const h = opts.headers || {}, key = String((typeof h.get === 'function' ? h.get('apikey') : h.apikey) || '');
+    return { url, fn: m[1], qs: m[2].split('&').filter((p) => p && !/^k=/.test(p)).join('&'), key };
+  },
+  ttl(r) { const cc = r.headers.get('cache-control') || '', m = /max-age=(\d+)/.exec(cc); return r.status === 200 && m && !/no-store/.test(cc) ? Math.min(Number(m[1]), 7 * 86400) : 0; },
+  ck(x) { return `https://mkc-tm.local/${x.fn}?${x.qs}`; },
+  async read(x) {
+    try {
+      if (typeof caches === 'undefined') return null;
+      const c = await caches.open(this.CN), r = await c.match(this.ck(x));
+      if (!r) return null;
+      if (Number(r.headers.get('x-mkc-exp')) > Date.now()) return r.text();
+      c.delete(this.ck(x)).catch(() => {});
+    } catch (e) { /* no Cache Storage here */ }
+    return null;
+  },
+  keep(x, a) {
+    if (!a.ttl || typeof caches === 'undefined') return;
+    caches.open(this.CN).then((c) => c.put(this.ck(x), new Response(a.body, { status: 200, headers: { 'content-type': 'application/json', 'x-mkc-exp': String(Date.now() + a.ttl * 1000) } }))).catch(() => { /* full or blocked: just not kept */ });
+  },
+  // one network answer: the site's own edge first (app.mkcinema.app), else Supabase without a pre-check
+  async net(x, signal) {
+    if (this.origin() === 'https://app.mkcinema.app' && Date.now() > this.downTill()) {
+      try {
+        const r = await fetch(`/tm/${x.fn}?${x.qs}`, { signal, credentials: 'same-origin', headers: { accept: 'application/json' } });
+        if (r.headers.get('x-mkc-edge')) return { status: r.status, body: await r.text(), ttl: this.ttl(r) };
+        // the site answered, not the worker (worker off, or past its free daily share): drop the body unread (it can be the
+        // whole 4 MB app page) and ask Supabase for the next hour
+        try { if (r.body && r.body.cancel) r.body.cancel().catch(() => {}); } catch (e) { /* already closed */ }
+        this.down(60 * 60e3);
+      } catch (e) { if (signal.aborted) throw e; this.down(2 * 60e3); }
+    }
+    const base = x.url.split('?')[0], q = x.qs + (x.key ? `${x.qs ? '&' : ''}k=${encodeURIComponent(x.key)}` : '');
+    let r = await fetch(`${base}?${q}`, { signal, credentials: 'omit', headers: { accept: 'application/json' } });
+    if (r.status === 401 && x.key) r = await fetch(x.url, { signal, credentials: 'omit', headers: { apikey: x.key, accept: 'application/json' } }); // a function from before the key could ride in the address
+    return { status: r.status, body: await r.text(), ttl: this.ttl(r) };
+  },
+  async get(x, signal, ms) {
+    const res = (a) => new Response(a.body, { status: a.status, headers: { 'content-type': 'application/json' } });
+    if (!this.LIVE.test(this.origin())) return res({ status: 403, body: '{"error":"for MKCinema only"}' }); // what the function answers such pages anyway
+    const kept = await this.read(x);
+    if (kept != null) return res({ status: 200, body: kept });
+    const ck = this.ck(x);
+    let p = this.fly.get(ck);
+    if (!p) {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+      p = this.net(x, c.signal).then((a) => { clearTimeout(t); this.keep(x, a); return a; }, (e) => { clearTimeout(t); throw e && e.name === 'AbortError' ? new Error('Timed out') : e; });
+      this.fly.set(ck, p);
+      const done = () => { if (this.fly.get(ck) === p) this.fly.delete(ck); };
+      p.then(done, done);
+    }
+    if (!signal) return res(await p);
+    return res(await Promise.race([p, new Promise((ok, no) => { const stop = () => no(new Error('Timed out')); if (signal.aborted) stop(); else signal.addEventListener('abort', stop, { once: true }); })]));
+  },
+};
 /* a fetch that gives up after a while, and the service's own error message instead of a bare status */
 const netFetch = async (url, opts = {}, ms = 15000) => {
+  const tm = EdgeTm.match(url, opts || {}); if (tm) return EdgeTm.get(tm, opts && opts.signal, ms); /* 3.22 edge-tm */
   /* h321:netFetch the time limit runs on until the body is read (a body that stalls after the headers used to wait forever);
      a caller's own signal is honoured too. mkc:fetchWrapOff=1 = the old way */
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms), keep = !MkHz.off('fetchWrap');

@@ -904,16 +904,83 @@ class StremioEngine {
   }
 
   /* ---------- Meta ---------- */
-  async fetchMeta(type, id) {
+  /* 3.25.3 meta-fill: an answer with no name, no synopsis or no picture (Cinemeta sends some shows with only their episode
+     list) no longer ends the search. The next addons are asked and their answer fills only what is missing, so the first
+     addon's episodes and ids stay. When nothing knows the id (an id from an addon that was removed, a tmdb: id, an IMDb id
+     Cinemeta and TMDB don't know) the title is found by its TMDB id or by its exact name and year, and that page is shown.
+     Off: localStorage mkc:metaFillOff=1 */
+  async fetchMeta(type, id, alt) {
     const cands = this.addons.filter((a) => this.supports(a, 'meta', type, id));
-    let lastErr, answered = false;
+    const fillOn = !StremioEngine.metaFillOff();
+    let lastErr, answered = false, part = null;
     for (const a of cands) {
-      try { const r = await this.call(a, 'meta', type, id); if (r && r.meta && typeof r.meta === 'object' && !Array.isArray(r.meta)) return this.deEntMeta({ ...r.meta, type: r.meta.type || type, _addon: a.manifest.name }); answered = true; }
-      catch (e) { lastErr = e; }
+      try {
+        const r = await this.call(a, 'meta', type, id);
+        if (r && r.meta && typeof r.meta === 'object' && !Array.isArray(r.meta)) {
+          const m = this.deEntMeta({ ...r.meta, type: r.meta.type || type, _addon: a.manifest.name });
+          if (!fillOn) return m;
+          part = part ? StremioEngine.fillMeta(part, m) : m;
+          if (!StremioEngine.thinMeta(part)) return part;
+        }
+        answered = true;
+      } catch (e) { lastErr = e; }
     }
+    if (fillOn && !alt && (type === 'movie' || type === 'series')) {
+      try {
+        const tt = await this.altId(type, id, part);
+        if (tt) { const m = await this.fetchMeta(type, tt, true); if (m && !StremioEngine.thinMeta(m)) return part && part.id === id && /^tt\d+$/.test(String(id)) ? StremioEngine.fillMeta(part, m) : { ...StremioEngine.fillMeta(m, part || {}), id: m.id || tt, _fromId: id }; }
+      } catch (e) { /* the page keeps what it has */ }
+      if (!part || StremioEngine.thinMeta(part)) { try { Health.add('err:meta_empty', 5); } catch (e) { /* counts off */ } }
+    }
+    if (part) return part;
     // an addon that answered "not mine" counts; throw only when every addon failed
     if (lastErr && !answered) throw lastErr;
     return null;
+  }
+  static metaFillOff() { try { return localStorage.getItem('mkc:metaFillOff') === '1'; } catch (e) { return false; } }
+  /* a film or show page with nothing to show: no name, no synopsis, or no picture at all */
+  static thinMeta(m) {
+    if (!m || (m.type !== 'movie' && m.type !== 'series')) return false;
+    return !m.name || !m.description || !(m.background || m.poster);
+  }
+  /* base keeps every field it has; empty ones (and a missing episode list) come from more */
+  static fillMeta(base, more) {
+    if (!more) return base;
+    const out = { ...base }, empty = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+    for (const k of Object.keys(more)) if (k !== 'id' && k !== '_addon' && empty(out[k]) && !empty(more[k])) out[k] = more[k];
+    return out;
+  }
+  /* the IMDb id behind an id nothing could look up: its TMDB id, else the exact name (and year) in a Cinemeta search */
+  async altId(type, id, part) {
+    const s = String(id || ''); this.altIds = this.altIds || new Map();
+    const k = type + '|' + s; if (this.altIds.has(k)) return this.altIds.get(k);
+    const p = (async () => {
+      const own = /^tt\d+$/.test(s) ? s : '';
+      const tm = /^tmdb[:_](?:(movie|series|tv|show)[:_])?(\d+)$/i.exec(s);
+      if (tm) {
+        const kind = type === 'series' ? 'tv' : 'movie', n = tm[2];
+        let j = null;
+        try { if (typeof TMDB === 'object' && TMDB.key()) j = await TMDB.get(`${kind}/${n}/external_ids`); } catch (e) { j = null; }
+        if (!j) { try { if (typeof MetaBackup === 'object') j = await MetaBackup.relay('ids', { kind, id: n }); } catch (e) { j = null; } }
+        const tt = j && /^tt\d+$/.test(j.imdb_id || '') ? j.imdb_id : '';
+        if (tt) return tt;
+      }
+      /* ids of anime lists, the viewer's own files and MKCinema's own rows are never matched by name */
+      if (/^(kitsu|mal|anilist|anidb|xtv|it|tg|ss|rb|pod|plex|ph|mklan|mkjf|local|link|lan|iptv|file|cloud|studio|yt)[:_]|:\/\//i.test(s)) return '';
+      let seed = null; try { seed = S.metas.get(s); } catch (e) { seed = null; }
+      const name = (part && part.name) || (seed && seed.name) || '';
+      const yr = (m) => { const y = /\d{4}/.exec(String((m && (m.releaseInfo || m.year || m.released)) || '')); return y ? Number(y[0]) : 0; };
+      const want = typeof normTitle === 'function' ? normTitle(name) : String(name).toLowerCase().trim(), y0 = yr(part) || yr(seed);
+      if (!want) return '';
+      const cm = this.addons.find((a) => a.enabled && /cinemeta/i.test(a.baseUrl || ''));
+      const base = (cm && cm.baseUrl) || 'https://v3-cinemeta.strem.io';
+      const j = await this.http(`${base}/catalog/${type}/top/search=${encodeURIComponent(name)}.json`, { ttl: 30 * 60 * 1000 });
+      const hit = ((j && j.metas) || []).find((m) => m && /^tt\d+$/.test(m.imdb_id || m.id || '') && (m.imdb_id || m.id) !== own
+        && (typeof normTitle === 'function' ? normTitle(m.name) : String(m.name || '').toLowerCase().trim()) === want && (!y0 || !yr(m) || Math.abs(yr(m) - y0) <= 1));
+      return hit ? (hit.imdb_id || hit.id) : '';
+    })().catch(() => '');
+    this.altIds.set(k, p); if (this.altIds.size > 200) this.altIds.delete(this.altIds.keys().next().value);
+    return p;
   }
 
   /* 3.0.5: names and text that arrive with HTML entities in them (O&apos;Guin) are decoded once, so they don't show as code */
@@ -921,7 +988,7 @@ class StremioEngine {
     const ENT = /&(?:amp|apos|quot|lt|gt|#39|#x27|#\d{2,5});/;
     const de = (v) => (typeof v === 'string' && ENT.test(v) ? v.replace(/&(amp|apos|quot|lt|gt|#39|#x27|#(\d{2,5}));/g, (x, k, n) => (n ? String.fromCharCode(Number(n)) : { amp: '&', apos: "'", quot: '"', lt: '<', gt: '>', '#39': "'", '#x27': "'" }[k])) : v);
     try {
-      ['name', 'description', 'director', 'releaseInfo', 'country', 'awards'].forEach((k) => { m[k] = Array.isArray(m[k]) ? m[k].map(de) : de(m[k]); });
+      ['name', 'description', 'director', 'releaseInfo', 'country', 'awards'].forEach((k) => { if (k in m) m[k] = Array.isArray(m[k]) ? m[k].map(de) : de(m[k]); }); // never adds an empty key that would hide the card's own name
       ['cast', 'writer', 'genres', 'genre'].forEach((k) => { if (Array.isArray(m[k])) m[k] = m[k].map(de); });
       if (Array.isArray(m.links)) m.links = m.links.map((l) => (l && typeof l.name === 'string' && ENT.test(l.name) ? { ...l, name: de(l.name) } : l));
       if (Array.isArray(m.videos)) m.videos.forEach((v) => { if (v && typeof v === 'object') { if (typeof v.name === 'string') v.name = de(v.name); if (typeof v.title === 'string') v.title = de(v.title); if (typeof v.overview === 'string') v.overview = de(v.overview); } });

@@ -654,6 +654,8 @@ async function openDetail(seed, { videoId } = {}) {
   try { meta = (await mp) || seed; } catch (e) { toast(`Showing basic details only (${e.message})`, 'err'); }
   if (token !== D.token) return;
   meta = remember({ ...seed, ...meta }); D.meta = meta;
+  /* 3.25.3 meta-fill: the title was found under its IMDb id; a watchlist entry saved under the old id moves to it, so it opens complete next time */
+  if (meta._fromId && meta.id !== seed.id) { try { const w = S.watchlist.findIndex((x) => x.id === seed.id); if (w >= 0 && !inWatchlist(meta.id)) { S.watchlist[w] = { ...S.watchlist[w], id: meta.id, type: meta.type, name: meta.name, poster: metaPoster(meta), background: metaBg(meta), releaseInfo: yearOf(meta) }; Store.set('watchlist', S.watchlist); } } catch (e) { /* the list keeps the old entry */ } }
   if (meta.type === 'series' && meta.videos && meta.videos.length) {
     const target = videoId && meta.videos.find((v) => videoIdFor(meta, v) === videoId);
     const resumeV = !target && continueItems().find((p) => p.metaId === meta.id);

@@ -11,7 +11,7 @@ span.st-logo svg { height: 15px; width: auto; display: block; }
 #stHub .st-find input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--kffffff,#fff); font: inherit; font-size: 14px; }
 #stHub .st-find:focus-within { border-color: rgba(var(--kffffff-c,255,255,255),.35); }
 #stHub .chip svg { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
-#stHub .st-row { margin-bottom: 8px; }
+#stHub .stx-row { margin-bottom: 8px; }
 .st-muted { color: rgba(var(--kffffff-c,255,255,255),.6); font-size: 14px; margin: 6px 0 14px; }
 .st-code { display: flex; gap: 22px; align-items: center; padding: 16px; margin: 0 0 18px; border-radius: 14px; background: rgba(var(--kffffff-c,255,255,255),.05); border: 1px solid rgba(var(--kffffff-c,255,255,255),.1); max-width: 620px; }
 .st-code p { margin: 0 0 8px; color: rgba(var(--kffffff-c,255,255,255),.75); font-size: 14px; line-height: 1.45; }
@@ -77,3 +77,115 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
 #stLayer .stp-party .party-body { padding: 0; margin: 0; }
 #stLayer .stp-party .pz-cards { grid-template-columns: 1fr; }
 #stLayer .stp-party .pz-title, #stLayer .stp-party .pz-lede { display: none; }
+/* ===== 3.23 (the owner 12-07): streams look and browse like films and series ===== */
+/* the sports banner and Up next belong to Channels: Live streams starts at the top */
+html.st-tab #lhHub .lh-top { display: none !important; }
+/* cards: the picture stays clean (LIVE and viewers on it), name and kind of stream under it. TVs keep the words on the picture */
+.st-card .stx-v { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.62); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.2; }
+.st-card .stx-v svg { width: 11px; height: 11px; }
+.st-card .stx-cap { display: block; padding: 9px 2px 0; min-width: 0; }
+.st-card .stx-cap b { display: flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 650; color: var(--kffffff,#fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .stx-cap small { display: block; margin-top: 2px; padding-left: 14px; font-size: 12.5px; color: rgba(var(--kffffff-c,255,255,255),.58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .stx-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--stc); }
+html:not(.tv) .st-card .st-info, html:not(.tv) .st-card .card-inner .layer.l1 { display: none; }
+.tv .st-card .stx-cap, .tv .st-card .stx-v { display: none; }
+.st-card.wide { height: auto !important; }
+/* every row heading: one tap puts the row on Home */
+.stx-row .row-head, .stx-home .row-head { align-items: center; }
+.stx-row .stx-hm { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; }
+.stx-row .stx-hm svg { width: 16px; height: 16px; }
+.stx-row .stx-hm.on { color: var(--kffffff,#fff); }
+/* the toolbar: services and find side by side, one line on computers, two on phones */
+#stHub .st-bar { gap: 10px 12px; }
+#stHub .stx-who svg { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+/* Twitch sign-in: a card that says what it brings */
+#stHub .stx-sign { display: flex; align-items: center; gap: 14px; max-width: 680px; margin: 0 0 22px; padding: 14px 14px 14px 16px; border-radius: 18px; background: linear-gradient(120deg, rgba(145,70,255,.16), rgba(var(--kffffff-c,255,255,255),.035) 55%); border: 1px solid rgba(var(--kffffff-c,255,255,255),.09); }
+#stHub .stx-sign-ic { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: rgba(145,70,255,.16); border: 1px solid rgba(145,70,255,.28); }
+#stHub .stx-sign-ic .st-logo, #stHub .stx-sign-ic .st-logo svg { height: 13px; }
+#stHub .stx-sign-t { flex: 1; min-width: 0; }
+#stHub .stx-sign-t b { display: block; font-size: 15.5px; font-weight: 650; color: var(--kffffff,#fff); }
+#stHub .stx-sign-t small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: rgba(var(--kffffff-c,255,255,255),.62); }
+#stHub .stx-sign .btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; }
+#stHub .stx-sign .btn svg { width: 16px; height: 16px; }
+/* the featured stream and the stream page share one look: picture, LIVE, name, Watch / Follow / Details */
+.stx-hero, .stx-dh { position: relative; color: var(--kffffff,#fff); }
+.stx-hi { position: relative; background: #0b0b0c; overflow: hidden; }
+.stx-hi img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stx-hi .st-noimg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 650; color: rgba(255,255,255,.7); background: linear-gradient(135deg, #1b1b1f, #0e0e10); }
+.stx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: rgba(var(--kffffff-c,255,255,255),.78); }
+.stx-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.stx-meta svg { width: 13px; height: 13px; }
+.stx-meta .st-live { background: #e5373b; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 7px; border-radius: 5px; line-height: 1.2; }
+.stx-hn { margin: 0; font-size: clamp(26px, 4.2vw, 46px); line-height: 1.05; font-weight: 750; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.stx-ht { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; color: rgba(var(--kffffff-c,255,255,255),.72); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 640px; }
+.stx-acts { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.stx-acts .stx-go { display: inline-flex; align-items: center; gap: 12px; }
+.stx-acts .stx-go .sp-l { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; text-align: left; }
+.stx-acts .stx-go .sp-l small { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; margin-top: 2px; font-weight: 600; }
+.stx-pill { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(var(--kffffff-c,255,255,255),.07); border: 1px solid rgba(var(--kffffff-c,255,255,255),.12); }
+.stx-pill button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: none; color: var(--kffffff,#fff); display: grid; place-items: center; cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+.stx-pill button:active { transform: scale(.92); }
+.stx-pill button[aria-pressed="true"] { color: #53d769; }
+.stx-pill svg { width: 22px; height: 22px; }
+/* featured stream on top of Live streams */
+#stHub .stx-hero { margin: 0 0 22px; border-radius: 22px; overflow: hidden; background: #0b0b0c; border: 1px solid rgba(var(--kffffff-c,255,255,255),.07); }
+#stHub .stx-hero .stx-hi { height: min(40vw, 54vh); min-height: 240px; }
+#stHub .stx-hero .stx-hi::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.55) 38%, rgba(0,0,0,0) 70%), linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0) 60%); }
+/* the featured stream always sits on a darkened picture: white words in every look, Matinee too */
+#stHub .stx-hero .stx-hb, #stHub .stx-hero .stx-hn, #stHub .stx-hero .stx-pill button { color: #fff; }
+#stHub .stx-hero .stx-meta { color: rgba(255,255,255,.82); }
+#stHub .stx-hero .stx-ht { color: rgba(255,255,255,.75); }
+#stHub .stx-hero .stx-pill button[aria-pressed="true"] { color: #53d769; }
+#stHub .stx-hero .stx-pill { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
+#stHub .stx-hero .stx-hb { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 32px; z-index: 1; max-width: 760px; }
+/* the stream page */
+#stDetail { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 8990; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--k000000,#000); color: var(--kffffff,#fff); padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+#stDetail[hidden] { display: none; }
+#stDetail .stx-dtop { position: absolute; left: 0; top: 0; z-index: 3; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0; }
+#stDetail .stx-dx { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; cursor: pointer; }
+#stDetail .stx-dx svg { width: 22px; height: 22px; }
+#stDetail .stx-dh .stx-hi { height: min(70vh, 56.25vw); min-height: 220px; }
+#stDetail .stx-dh .stx-hi::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--k000000,#000) 8%, rgba(0,0,0,0) 64%); }
+#stDetail .stx-dh .stx-hb { position: relative; z-index: 1; margin-top: -150px; padding: 0 clamp(18px, 4vw, 56px); max-width: 820px; }
+#stDetail .stx-drows { padding: 18px clamp(18px, 4vw, 56px) 0; }
+#stDetail .stx-drows .row { margin-top: 10px; }
+/* phones */
+@media (max-width: 700px) {
+  #stHub .stx-hero { border-radius: 18px; }
+  #stHub .stx-hero .stx-hi { height: 118vw; max-height: 520px; }
+  #stHub .stx-hero .stx-hi::after { background: linear-gradient(0deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.6) 40%, rgba(0,0,0,0) 72%); }
+  #stHub .stx-hero .stx-hb { padding: 18px 18px 20px; }
+  #stHub .stx-hero .stx-hn, #stDetail .stx-hn { font-size: 30px; }
+  .stx-acts { gap: 10px; }
+  .stx-acts .stx-go { flex: 1 1 auto; justify-content: center; }
+  #stHub .st-seg { flex: 1 1 100%; display: flex; }
+  #stHub .st-seg button { flex: 1; justify-content: center; }
+  #stHub .st-find { flex: 1 1 100%; max-width: none; height: 44px; border-radius: 14px; }
+  #stHub .stx-sign { flex-wrap: wrap; padding: 16px; }
+  #stHub .stx-sign .btn { flex: 1 0 100%; justify-content: center; height: 44px; }
+  #stDetail .stx-dh .stx-hi { height: 66vw; min-height: 0; }
+  #stDetail .stx-dh .stx-hb { margin-top: -64px; }
+  #stHub .st-card.wide, #stDetail .st-card.wide { width: clamp(210px, 62vw, 280px) !important; }
+  .stx-row .row-head { flex-wrap: wrap; row-gap: 8px; }
+  .stx-row .row-head .row-title { flex: 1 1 100%; }
+  .stx-row .stx-hm { margin-left: 0; height: 32px; padding: 0 12px; font-size: 13px; }
+}
+/* phone turned sideways (full screen while a stream plays): picture as big as it goes, a slim list beside it, never over it */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  #stLayer { padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); box-sizing: border-box; }
+  #stLayer .stp-side { flex-basis: min(25vw, 260px); padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  #stLayer .stp-i { gap: 8px; padding: 4px; }
+  #stLayer .stp-i img, #stLayer .stp-noimg { width: 64px; border-radius: 6px; }
+  #stLayer .stp-i b { font-size: 12.5px; }
+  #stLayer .stp-nm b { font-size: 14px; }
+  #stLayer .stp-back { width: 34px; height: 34px; }
+  #stLayer .stp-acts { gap: 6px; }
+  #stLayer .stp-acts .chip { height: 32px; padding: 0 10px; font-size: 12.5px; }
+  #stLayer .stp-tabs { flex-wrap: nowrap; }
+  #stLayer .stp-tabs button { min-width: 0; padding: 0 6px; font-size: 12.5px; white-space: nowrap; }
+  #stLayer .stp-tabs svg { display: none; }
+  #stLayer .stp-acts .chip.stp-fol { height: 32px; min-height: 0; padding: 0 10px; font-size: 12.5px; }
+  #stDetail .stx-dh .stx-hi { height: 78vh; }
+  #stDetail .stx-dh .stx-hb { margin-top: -130px; }
+}
+

@@ -507,3 +507,11 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 - Verified by: worker harness 11/11 (direct TMDB and Supabase modes); browser harness 10/10 on the minified build; web-src check, minify, es-check 0, onclick stubs 0, smoke desktop + phone OK.
 - Risk: free Workers cap 100k requests/day; past it /tm/ fails and the app falls back to Supabase on its own.
 - Bug (found on the live worker, fixed): the worker copied Supabase's answer headers, including its `set-cookie` bot cookie; Cloudflare's cache silently refuses answers with set-cookie, so nothing was ever cached (every lookup went to Supabase). Now only content-type, cache-control and nosniff pass, and the cache key uses the zone's own host. Verified live: 1st lookup `sb`, next 3 `hit`. File: tools/mkc-tm/index.js.
+
+### 2026-12-07 05:40 · Live TV › Live streams · rows squeezed into one giant card on phones
+- Status: fixed+verified (harness), handed to release with the 3.23 streams look (owner-requested redesign)
+- Found: the Live streams rows used class `st-row`, which is also the Settings list row style in mkc-252css (`display:flex; justify-content:space-between`), so each row became a title column beside one huge card.
+- Fix: rows use `stx-row`; same block also gets the owner-requested look (cards with names below, featured stream, stream page, landscape full screen on phones, Add to Home per row, Settings › Live streams).
+- Files: src/app/js/mk-319-streamers-streamers-twitch-kick.js, src/app/css/mk-319-streamers-css-streamers-live-tv.css, app/index.html
+- Verified by: web-src check; minify + csp-hash; es-check minified 0 (1 allowed); onclick stub grep 0; smoke-web app + minified OK; Playwright phone/landscape/desktop/TV on the minified copy, 0 page errors.
+- New strings: On Home; Bring your Twitch follows; Sign in once with a code and everyone you follow on Twitch shows up here.; Streamers you watched; Added to Home; Removed from Home; Live streams on Home; Twitch account; Twitch, Kick and rows on Home; Live TV › Live streams; Settings intro and help lines.

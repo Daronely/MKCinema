@@ -80771,7 +80771,7 @@ span.st-logo svg { height: 15px; width: auto; display: block; }
 #stHub .st-find input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--kffffff,#fff); font: inherit; font-size: 14px; }
 #stHub .st-find:focus-within { border-color: rgba(var(--kffffff-c,255,255,255),.35); }
 #stHub .chip svg { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
-#stHub .st-row { margin-bottom: 8px; }
+#stHub .stx-row { margin-bottom: 8px; }
 .st-muted { color: rgba(var(--kffffff-c,255,255,255),.6); font-size: 14px; margin: 6px 0 14px; }
 .st-code { display: flex; gap: 22px; align-items: center; padding: 16px; margin: 0 0 18px; border-radius: 14px; background: rgba(var(--kffffff-c,255,255,255),.05); border: 1px solid rgba(var(--kffffff-c,255,255,255),.1); max-width: 620px; }
 .st-code p { margin: 0 0 8px; color: rgba(var(--kffffff-c,255,255,255),.75); font-size: 14px; line-height: 1.45; }
@@ -80837,6 +80837,118 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
 #stLayer .stp-party .party-body { padding: 0; margin: 0; }
 #stLayer .stp-party .pz-cards { grid-template-columns: 1fr; }
 #stLayer .stp-party .pz-title, #stLayer .stp-party .pz-lede { display: none; }
+/* ===== 3.23 (the owner 12-07): streams look and browse like films and series ===== */
+/* the sports banner and Up next belong to Channels: Live streams starts at the top */
+html.st-tab #lhHub .lh-top { display: none !important; }
+/* cards: the picture stays clean (LIVE and viewers on it), name and kind of stream under it. TVs keep the words on the picture */
+.st-card .stx-v { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.62); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.2; }
+.st-card .stx-v svg { width: 11px; height: 11px; }
+.st-card .stx-cap { display: block; padding: 9px 2px 0; min-width: 0; }
+.st-card .stx-cap b { display: flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 650; color: var(--kffffff,#fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .stx-cap small { display: block; margin-top: 2px; padding-left: 14px; font-size: 12.5px; color: rgba(var(--kffffff-c,255,255,255),.58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card .stx-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--stc); }
+html:not(.tv) .st-card .st-info, html:not(.tv) .st-card .card-inner .layer.l1 { display: none; }
+.tv .st-card .stx-cap, .tv .st-card .stx-v { display: none; }
+.st-card.wide { height: auto !important; }
+/* every row heading: one tap puts the row on Home */
+.stx-row .row-head, .stx-home .row-head { align-items: center; }
+.stx-row .stx-hm { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; }
+.stx-row .stx-hm svg { width: 16px; height: 16px; }
+.stx-row .stx-hm.on { color: var(--kffffff,#fff); }
+/* the toolbar: services and find side by side, one line on computers, two on phones */
+#stHub .st-bar { gap: 10px 12px; }
+#stHub .stx-who svg { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+/* Twitch sign-in: a card that says what it brings */
+#stHub .stx-sign { display: flex; align-items: center; gap: 14px; max-width: 680px; margin: 0 0 22px; padding: 14px 14px 14px 16px; border-radius: 18px; background: linear-gradient(120deg, rgba(145,70,255,.16), rgba(var(--kffffff-c,255,255,255),.035) 55%); border: 1px solid rgba(var(--kffffff-c,255,255,255),.09); }
+#stHub .stx-sign-ic { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: rgba(145,70,255,.16); border: 1px solid rgba(145,70,255,.28); }
+#stHub .stx-sign-ic .st-logo, #stHub .stx-sign-ic .st-logo svg { height: 13px; }
+#stHub .stx-sign-t { flex: 1; min-width: 0; }
+#stHub .stx-sign-t b { display: block; font-size: 15.5px; font-weight: 650; color: var(--kffffff,#fff); }
+#stHub .stx-sign-t small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: rgba(var(--kffffff-c,255,255,255),.62); }
+#stHub .stx-sign .btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; }
+#stHub .stx-sign .btn svg { width: 16px; height: 16px; }
+/* the featured stream and the stream page share one look: picture, LIVE, name, Watch / Follow / Details */
+.stx-hero, .stx-dh { position: relative; color: var(--kffffff,#fff); }
+.stx-hi { position: relative; background: #0b0b0c; overflow: hidden; }
+.stx-hi img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stx-hi .st-noimg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 650; color: rgba(255,255,255,.7); background: linear-gradient(135deg, #1b1b1f, #0e0e10); }
+.stx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: rgba(var(--kffffff-c,255,255,255),.78); }
+.stx-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.stx-meta svg { width: 13px; height: 13px; }
+.stx-meta .st-live { background: #e5373b; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 7px; border-radius: 5px; line-height: 1.2; }
+.stx-hn { margin: 0; font-size: clamp(26px, 4.2vw, 46px); line-height: 1.05; font-weight: 750; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.stx-ht { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; color: rgba(var(--kffffff-c,255,255,255),.72); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 640px; }
+.stx-acts { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.stx-acts .stx-go { display: inline-flex; align-items: center; gap: 12px; }
+.stx-acts .stx-go .sp-l { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; text-align: left; }
+.stx-acts .stx-go .sp-l small { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; margin-top: 2px; font-weight: 600; }
+.stx-pill { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(var(--kffffff-c,255,255,255),.07); border: 1px solid rgba(var(--kffffff-c,255,255,255),.12); }
+.stx-pill button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: none; color: var(--kffffff,#fff); display: grid; place-items: center; cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+.stx-pill button:active { transform: scale(.92); }
+.stx-pill button[aria-pressed="true"] { color: #53d769; }
+.stx-pill svg { width: 22px; height: 22px; }
+/* featured stream on top of Live streams */
+#stHub .stx-hero { margin: 0 0 22px; border-radius: 22px; overflow: hidden; background: #0b0b0c; border: 1px solid rgba(var(--kffffff-c,255,255,255),.07); }
+#stHub .stx-hero .stx-hi { height: min(40vw, 54vh); min-height: 240px; }
+#stHub .stx-hero .stx-hi::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.55) 38%, rgba(0,0,0,0) 70%), linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0) 60%); }
+/* the featured stream always sits on a darkened picture: white words in every look, Matinee too */
+#stHub .stx-hero .stx-hb, #stHub .stx-hero .stx-hn, #stHub .stx-hero .stx-pill button { color: #fff; }
+#stHub .stx-hero .stx-meta { color: rgba(255,255,255,.82); }
+#stHub .stx-hero .stx-ht { color: rgba(255,255,255,.75); }
+#stHub .stx-hero .stx-pill button[aria-pressed="true"] { color: #53d769; }
+#stHub .stx-hero .stx-pill { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
+#stHub .stx-hero .stx-hb { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 32px; z-index: 1; max-width: 760px; }
+/* the stream page */
+#stDetail { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 8990; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--k000000,#000); color: var(--kffffff,#fff); padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+#stDetail[hidden] { display: none; }
+#stDetail .stx-dtop { position: absolute; left: 0; top: 0; z-index: 3; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0; }
+#stDetail .stx-dx { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; cursor: pointer; }
+#stDetail .stx-dx svg { width: 22px; height: 22px; }
+#stDetail .stx-dh .stx-hi { height: min(70vh, 56.25vw); min-height: 220px; }
+#stDetail .stx-dh .stx-hi::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--k000000,#000) 8%, rgba(0,0,0,0) 64%); }
+#stDetail .stx-dh .stx-hb { position: relative; z-index: 1; margin-top: -150px; padding: 0 clamp(18px, 4vw, 56px); max-width: 820px; }
+#stDetail .stx-drows { padding: 18px clamp(18px, 4vw, 56px) 0; }
+#stDetail .stx-drows .row { margin-top: 10px; }
+/* phones */
+@media (max-width: 700px) {
+  #stHub .stx-hero { border-radius: 18px; }
+  #stHub .stx-hero .stx-hi { height: 118vw; max-height: 520px; }
+  #stHub .stx-hero .stx-hi::after { background: linear-gradient(0deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.6) 40%, rgba(0,0,0,0) 72%); }
+  #stHub .stx-hero .stx-hb { padding: 18px 18px 20px; }
+  #stHub .stx-hero .stx-hn, #stDetail .stx-hn { font-size: 30px; }
+  .stx-acts { gap: 10px; }
+  .stx-acts .stx-go { flex: 1 1 auto; justify-content: center; }
+  #stHub .st-seg { flex: 1 1 100%; display: flex; }
+  #stHub .st-seg button { flex: 1; justify-content: center; }
+  #stHub .st-find { flex: 1 1 100%; max-width: none; height: 44px; border-radius: 14px; }
+  #stHub .stx-sign { flex-wrap: wrap; padding: 16px; }
+  #stHub .stx-sign .btn { flex: 1 0 100%; justify-content: center; height: 44px; }
+  #stDetail .stx-dh .stx-hi { height: 66vw; min-height: 0; }
+  #stDetail .stx-dh .stx-hb { margin-top: -64px; }
+  #stHub .st-card.wide, #stDetail .st-card.wide { width: clamp(210px, 62vw, 280px) !important; }
+  .stx-row .row-head { flex-wrap: wrap; row-gap: 8px; }
+  .stx-row .row-head .row-title { flex: 1 1 100%; }
+  .stx-row .stx-hm { margin-left: 0; height: 32px; padding: 0 12px; font-size: 13px; }
+}
+/* phone turned sideways (full screen while a stream plays): picture as big as it goes, a slim list beside it, never over it */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  #stLayer { padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); box-sizing: border-box; }
+  #stLayer .stp-side { flex-basis: min(25vw, 260px); padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  #stLayer .stp-i { gap: 8px; padding: 4px; }
+  #stLayer .stp-i img, #stLayer .stp-noimg { width: 64px; border-radius: 6px; }
+  #stLayer .stp-i b { font-size: 12.5px; }
+  #stLayer .stp-nm b { font-size: 14px; }
+  #stLayer .stp-back { width: 34px; height: 34px; }
+  #stLayer .stp-acts { gap: 6px; }
+  #stLayer .stp-acts .chip { height: 32px; padding: 0 10px; font-size: 12.5px; }
+  #stLayer .stp-tabs { flex-wrap: nowrap; }
+  #stLayer .stp-tabs button { min-width: 0; padding: 0 6px; font-size: 12.5px; white-space: nowrap; }
+  #stLayer .stp-tabs svg { display: none; }
+  #stLayer .stp-acts .chip.stp-fol { height: 32px; min-height: 0; padding: 0 10px; font-size: 12.5px; }
+  #stDetail .stx-dh .stx-hi { height: 78vh; }
+  #stDetail .stx-dh .stx-hb { margin-top: -130px; }
+}
+
 </style>
 <script id="mk-319-streamers">
 /* 3.19 Streamers: Twitch and Kick inside MKCinema (the owner 12-05). Off until the person turns Twitch or Kick on (the shared
@@ -80847,12 +80959,17 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
    nothing is drawn over the player: our list sits beside it. Lists come from the official APIs through the
    streamers-relay edge function (app tokens need a secret that can't ship in the app). Twitch sign-in uses Twitch's own
    code sign-in (twitch.tv/activate), only to read who you follow; the token stays on this device.
-   Kids seats never see any of it. Rollback: localStorage mkc:stOff=1. */
+   Kids seats never see any of it. Rollback: localStorage mkc:stOff=1.
+   3.23 (the owner 12-07, phones): streams browse like films and series. Rows of cards with the name below the picture
+   (the rows had been squeezed into one big card by the Settings list style .st-row), a featured live stream on top, a
+   stream page like a title page (Watch, Follow, More like this), the player full screen and sideways on phones like
+   the film player, "Streamers you watched" (this device only), one-tap "Add to Home" on every row (CFG.stHome) and
+   Settings › Live streams. TVs keep OK = play. */
 (function () {
   'use strict';
   if (typeof CFG === 'undefined' || typeof rowShell !== 'function' || typeof go !== 'function') return;
   try { if (localStorage.getItem('mkc:stOff') === '1') return; } catch (e) { /* storage off */ }
-  var DEFS = { stTwitch: false, stKick: false, stFollow: [], stMature: false };
+  var DEFS = { stTwitch: false, stKick: false, stFollow: [], stMature: false, stHome: ['live'] };
   if (typeof CFG_DEFAULTS === 'object') Object.keys(DEFS).forEach(function (k) { if (!(k in CFG_DEFAULTS)) CFG_DEFAULTS[k] = DEFS[k]; });
   Object.keys(DEFS).forEach(function (k) { if (!(k in CFG) || CFG[k] == null) CFG[k] = Array.isArray(DEFS[k]) ? DEFS[k].slice() : DEFS[k]; });
   var D = document, $1 = function (s, r) { return (r || D).querySelector(s); }, $all = function (s, r) { return Array.prototype.slice.call((r || D).querySelectorAll(s)); };
@@ -80876,7 +80993,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
     tab: '<path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/>',
     back: '<path d="m15 18-6-6 6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
-    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', homeAdd: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h6"/><path d="M19 9.5V13"/><path d="M18 16v6"/><path d="M15 19h6"/>', homeOn: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h6"/><path d="M19 9.5V13"/><path d="m14.5 19 2.5 2.5 4.5-5"/>', play: '<polygon points="6 3 20 12 6 21 6 3"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
     party: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   };
 
@@ -80912,13 +81029,19 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
     items: function (qs) { return this.get(qs).then(function (j) { return arr(j && j.items).filter(function (i) { return i && i.id; }); }); },
     clean: function (list) { var adult = CFG.stMature === true; return list.filter(function (i) { return adult || (!i.mature && !i.bet); }); },
     top: function (s) { var l = lang(); return this.items((s === 'tw' ? 'tw' : 'kk') + '=top' + (l ? '&lang=' + l : '')).then(this.clean.bind(this)); },
-    live: function () {
-      var self = this, f = Follow.list(), out = [];
+    live: function (who) {
+      var self = this, f = who || Follow.list(), out = [];
       return Promise.all(svcs().map(function (s) {
         var ids = f.filter(function (x) { return x.s === s; }).map(function (x) { return x.id; });
         if (!ids.length) return null;
         return self.items(s + '=live&u=' + encodeURIComponent(ids.join(','))).then(function (l) { l.forEach(function (i) { if (i.live !== false) out.push(i); }); }).catch(function () { /* that service is quiet */ });
       })).then(function () { return out.sort(function (a, b) { return (b.v || 0) - (a.v || 0); }); });
+    },
+    // 3.23: the streamers you watched on this device that are live now, last watched first
+    recent: function () {
+      var r = Recent.list(); if (!r.length) return Promise.resolve([]);
+      var at = function (i) { for (var n = 0; n < r.length; n++) if (r[n].s === i.s && r[n].id === String(i.id).toLowerCase()) return n; return 99; };
+      return this.live(r).then(function (l) { return l.sort(function (a, b) { return at(a) - at(b); }); });
     },
     find: function (q) {
       var self = this; q = String(q || '').trim(); if (!q) return Promise.resolve([]);
@@ -80944,6 +81067,51 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       var l = this.list(), n = 0;
       list.forEach(function (i) { if (!l.some(function (x) { return x.s === i.s && x.id === i.id; })) { l.push({ s: i.s, id: i.id, n: i.n || i.id }); n++; } });
       ok(function () { setCfg('stFollow', l.slice(0, Follow.MAX)); }); Api.mem = {}; return n;
+    },
+  };
+
+  /* ================= 3.23 streamers you watched: this device only, never synced ================= */
+  var Recent = {
+    KEY: 'mkc:stRecent', MAX: 20,
+    list: function () { return arr(ok(function () { return JSON.parse(localStorage.getItem(Recent.KEY) || '[]'); }, [])).filter(function (x) { return x && SV[x.s] && /^[a-z0-9_-]{1,25}$/.test(String(x.id || '')); }); },
+    add: function (i) {
+      if (!i || !SV[i.s] || kids()) return; var id = String(i.id || '').toLowerCase(); if (!/^[a-z0-9_-]{1,25}$/.test(id)) return;
+      var l = this.list().filter(function (x) { return !(x.s === i.s && x.id === id); }); l.unshift({ s: i.s, id: id, n: String(i.n || id).slice(0, 40) });
+      ok(function () { localStorage.setItem(Recent.KEY, JSON.stringify(l.slice(0, Recent.MAX))); });
+    },
+  };
+
+  /* ================= 3.23 the rows: one list for Live TV › Live streams and for Home (CFG.stHome = the rows on Home) ================= */
+  var uniq = function (l) { var seen = {}; return l.filter(function (i) { var k = i.s + ':' + String(i.id).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); };
+  var none = function () { return []; };
+  var Rows = {
+    title: function (k) { return k === 'live' ? 'Live streams' : k === 'recent' ? 'Streamers you watched' : k === 'fol' ? 'Live streams from who you follow' : k === 'toptw' ? 'Top live streams on Twitch' : k === 'topkk' ? 'Top live streams on Kick' : String(k).slice(4); },
+    ok: function (k) { return k === 'live' || k === 'recent' || k === 'fol' || k === 'toptw' || k === 'topkk' || (/^cat:.{1,60}$/.test(k)); },
+    // every service that is on, top streams together, most watched first
+    all: function () { return Promise.all(svcs().map(function (s) { return Api.top(s).catch(none); })).then(function (r) { return [].concat.apply([], r).sort(function (a, b) { return (b.v || 0) - (a.v || 0); }); }); },
+    load: function (k) {
+      if (k === 'recent') return Api.recent();
+      if (k === 'fol') return Api.live();
+      if (k === 'toptw' || k === 'topkk') return on(k.slice(3)) ? Api.top(k.slice(3)) : Promise.resolve([]);
+      if (k.indexOf('cat:') === 0) { var c = k.slice(4).toLowerCase(); return this.all().then(function (l) { return l.filter(function (i) { return String(i.cat || '').toLowerCase() === c; }); }); }
+      // 'live': who you watched and who you follow first, then the top of each service
+      return Promise.all([Api.recent().catch(none), Api.live().catch(none)].concat(svcs().map(function (s) { return Api.top(s).catch(none).then(function (l) { return l.slice(0, 12); }); })))
+        .then(function (r) { return uniq([].concat.apply([], r)); });
+    },
+    home: function () { var v = CFG.stHome; return Array.isArray(v) ? v.filter(function (k) { return typeof k === 'string' && Rows.ok(k); }).slice(0, 12) : ['live']; },
+    onHome: function (k) { return this.home().indexOf(k) >= 0; },
+    toggle: function (k) {
+      var add = !this.onHome(k), l = this.home().filter(function (x) { return x !== k; }); if (add) l.push(k);
+      ok(function () { setCfg('stHome', l); }); ok(function () { Account.schedule(); });
+      note(add ? 'Added to Home' : 'Removed from Home', 'ok'); return add;
+    },
+    // the "Add to Home" switch in a row's heading
+    chip: function (sec, k) {
+      var head = $1('.row-head', sec); if (!head || kids()) return;
+      var b = D.createElement('button'); b.type = 'button'; b.className = 'chip stx-hm'; b.setAttribute('data-nav', ''); b.setAttribute('data-sthome', '');
+      var paint = function () { var y = Rows.onHome(k); b.classList.toggle('on', y); b.setAttribute('aria-pressed', String(y)); b.innerHTML = SVG(y ? IC.homeOn : IC.homeAdd, 16) + '<span>' + h(y ? 'On Home' : 'Add to Home') + '</span>'; b.setAttribute('aria-label', y ? 'On Home' : 'Add to Home'); b.title = y ? 'On Home' : 'Add to Home'; };
+      paint(); b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); Rows.toggle(k); paint(); });
+      head.appendChild(b);
     },
   };
 
@@ -81013,12 +81181,16 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
         + '<div class="card-inner"><div class="layer l0">' + (img ? '<img src="' + h(img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nofb="1">' : '<span class="st-noimg" translate="no">' + h(i.n || i.id) + '</span>') + '</div><div class="layer l1"></div><div class="layer l2">'
         + (live ? '<span class="st-live" translate="no">LIVE</span>' : '')
         + '<div class="info st-info"><div class="pills"><span class="pill st-svc mk-svc mk-svc-' + (i.s === 'tw' ? 'tw' : 'kick') + '" style="--stc:' + SV[i.s].c + '" translate="no">' + SV[i.s].n + '</span>' + (live && i.v ? '<span class="pill">' + SVG(IC.user, 11) + fmtV(i.v) + '</span>' : '') + (!live ? '<span class="pill">' + h('Offline') + '</span>' : '') + (i.cat ? '<span class="pill st-cat" translate="no">' + h(i.cat) + '</span>' : '') + '</div>'
-        + '<div class="card-title" translate="no">' + h(i.n || i.id) + '</div></div></div></div></div>';
+        + '<div class="card-title" translate="no">' + h(i.n || i.id) + '</div></div>'
+        + (live && i.v ? '<span class="stx-v">' + SVG(IC.user, 11) + fmtV(i.v) + '</span>' : '') + '</div></div>'
+        + '<div class="stx-cap"><b translate="no"><i class="stx-dot" style="--stc:' + SV[i.s].c + '"></i>' + h(i.n || i.id) + '</b><small translate="no">' + h(i.cat || SV[i.s].n) + (live ? '' : ' · ' + h('Offline')) + '</small></div></div>';
     },
+    // 3.23: phones and computers get the stream's page first (like a film's), TVs play at once
+    go: function (i, items) { if (TVM) Player.open(i, items); else Detail.open(i, items); },
     bind: function (root, items, key) {
       var pick = function (e) { var c = e.target.closest && e.target.closest('[data-stc^="' + key + ':"]'); if (!c) return null; return items[Number(c.dataset.stc.split(':')[1])]; };
-      root.addEventListener('click', function (e) { var i = pick(e); if (!i) return; e.preventDefault(); e.stopPropagation(); Player.open(i, items); }, true);
-      root.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.keyCode !== 13 && e.keyCode !== 23) return; var i = pick(e); if (!i) return; e.preventDefault(); e.stopPropagation(); Player.open(i, items); }, true);
+      root.addEventListener('click', function (e) { var i = pick(e); if (!i) return; e.preventDefault(); e.stopPropagation(); Card.go(i, items); }, true);
+      root.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.keyCode !== 13 && e.keyCode !== 23) return; var i = pick(e); if (!i) return; e.preventDefault(); e.stopPropagation(); Card.go(i, items); }, true);
     },
   };
 
@@ -81055,8 +81227,10 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       var ss = svcs(); if (ss.indexOf(this.svc) < 0) this.svc = '';
       var who = TwAuth.who(), seq = ++this.seq;
       var seg = ss.length > 1 ? '<div class="segc st-seg" role="tablist" data-nav-band>' + [['', 'All']].concat(ss.map(function (s) { return [s, SV[s].n]; })).map(function (x) { return '<button type="button" role="tab" data-nav data-stsvc="' + x[0] + '" class="' + (Tab.svc === x[0] ? 'on' : '') + '"' + (x[0] ? ' translate="no"' : '') + '>' + (x[0] ? logo(x[0], x[1]) : '') + (x[0] === 'kk' ? '' : '<span>' + h(x[1]) + '</span>') + '</button>'; }).join('') + '</div>' : '';
-      var sign = on('tw') ? (who ? '<button type="button" class="chip" data-nav data-stout>' + SVG(IC.check, 14) + '<span>' + h('Twitch') + ': <b translate="no">' + h(who) + '</b></span></button>' : '<button type="button" class="chip st-sign" data-nav data-stsign>' + SVG(IC.user, 14) + h('Sign in with Twitch') + '</button>') : '';
-      box.innerHTML = '<div class="st-bar" data-nav-band>' + seg + '<label class="st-find">' + SVG(IC.search, 16) + '<input type="search" data-nav enterkeyhint="search" placeholder="' + h('Find a streamer to follow') + '" aria-label="' + h('Find a streamer to follow') + '"></label>' + sign + '</div><div id="stSignBox"></div><div id="stFound"></div><div id="stRows"></div>';
+      var sign = on('tw') && who ? '<button type="button" class="chip stx-who" data-nav data-stout>' + SVG(IC.check, 14) + '<span translate="no">' + h('Twitch') + ': <b>' + h(who) + '</b></span></button>' : '';
+      // 3.23: signing in is a card that says what it brings, in the look of the app's other cards (it was a bare chip)
+      var card = on('tw') && !who ? '<div class="stx-sign"><span class="stx-sign-ic">' + logo('tw', 'Twitch') + '</span><div class="stx-sign-t"><b>' + h('Bring your Twitch follows') + '</b><small>' + h('Sign in once with a code and everyone you follow on Twitch shows up here.') + '</small></div><button type="button" class="btn btn-ghost btn-sm st-sign" data-nav data-stsign>' + SVG(IC.user, 16) + '<span>' + h('Sign in with Twitch') + '</span></button></div>' : '';
+      box.innerHTML = (TVM ? '' : '<div id="stHero"></div>') + '<div class="st-bar" data-nav-band>' + seg + '<label class="st-find">' + SVG(IC.search, 16) + '<input type="search" data-nav enterkeyhint="search" placeholder="' + h('Find a streamer to follow') + '" aria-label="' + h('Find a streamer to follow') + '"></label>' + sign + '</div>' + card + '<div id="stSignBox"></div><div id="stFound"></div><div id="stRows"></div>';
       $all('[data-stsvc]', box).forEach(function (b) { b.addEventListener('click', function () { Tab.svc = b.dataset.stsvc; Tab.draw(); }); });
       var si = $1('[data-stsign]', box); if (si) si.addEventListener('click', function () { Tab.signIn(); });
       var so = $1('[data-stout]', box); if (so) so.addEventListener('click', function () { TwAuth.out(); note('Signed out of Twitch'); Tab.draw(); });
@@ -81067,24 +81241,43 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
     },
     rows: function (seq) {
       var el = $1('#stRows'); if (!el) return;
-      var want = this.svc ? [this.svc] : svcs(), parts = [];
-      var sec = function (id, title) { var s = rowShell(title, '', { id: id }); s.classList.add('st-row'); el.appendChild(s); return s; };
-      if (Follow.list().some(function (x) { return want.indexOf(x.s) >= 0; })) {
-        var fs = sec('stFol', 'Live streams from who you follow');
-        parts.push(Api.live().then(function (l) {
-          if (seq !== Tab.seq) return; l = l.filter(function (i) { return want.indexOf(i.s) >= 0; });
-          if (!l.length) { fillRail(fs, '', 'None of the streamers you follow are live right now.'); return; }
-          fillRail(fs, l.map(function (i, n) { return Card.html(i, n, 'fol'); }).join('')); Card.bind(fs, l, 'fol');
-        }).catch(function (e) { Tab.fail(fs, e); }));
-      }
-      want.forEach(function (s) {
-        var ts = sec('stTop' + s, s === 'tw' ? 'Top live streams on Twitch' : 'Top live streams on Kick');
-        parts.push(Api.top(s).then(function (l) {
-          if (seq !== Tab.seq) return; l = l.slice(0, 24);
-          fillRail(ts, l.map(function (i, n) { return Card.html(i, n, 'top' + s); }).join(''), 'Nothing is streaming live right now.'); Card.bind(ts, l, 'top' + s);
-        }).catch(function (e) { Tab.fail(ts, e); }));
+      var want = this.svc ? [this.svc] : svcs(), parts = [], got = {}, n = 0, mine = function (l) { return l.filter(function (i) { return want.indexOf(i.s) >= 0; }); };
+      var IDS = { recent: 'stRecent', fol: 'stFol', toptw: 'stToptw', topkk: 'stTopkk' };
+      var sec = function (k) {
+        var s = rowShell(Rows.title(k), '', { id: IDS[k] || 'stCat' + n }); s.classList.add('stx-row'); s.dataset.stk = k;
+        if (k.indexOf('cat:') === 0) { var t = $1('.row-title', s); if (t) t.setAttribute('translate', 'no'); }
+        Rows.chip(s, k); el.appendChild(s); return s;
+      };
+      var fill = function (s, k, l) { var bk = 'r' + (n++); fillRail(s, l.map(function (i, x) { return Card.html(i, x, bk); }).join('')); Card.bind(s, l, bk); };
+      var keys = [];
+      if (Recent.list().some(function (x) { return want.indexOf(x.s) >= 0; })) keys.push('recent');
+      if (Follow.list().some(function (x) { return want.indexOf(x.s) >= 0; })) keys.push('fol');
+      want.forEach(function (s) { keys.push('top' + s); });
+      keys.forEach(function (k) {
+        var s = sec(k);
+        parts.push(Rows.load(k).then(function (l) {
+          if (seq !== Tab.seq) return; l = mine(l).slice(0, 24); got[k] = l;
+          if (!l.length) { if (k === 'recent') s.remove(); else fillRail(s, '', k === 'fol' ? 'None of the streamers you follow are live right now.' : 'Nothing is streaming live right now.'); return; }
+          fill(s, k, l);
+        }).catch(function (e) { if (k === 'recent') s.remove(); else Tab.fail(s, e); }));
       });
-      return Promise.all(parts);
+      return Promise.all(parts).then(function () {
+        if (seq !== Tab.seq) return;
+        var top = [].concat.apply([], want.map(function (s) { return got['top' + s] || []; })).sort(function (a, b) { return (b.v || 0) - (a.v || 0); });
+        var mineL = (got.recent || []).concat(got.fol || []);
+        Tab.hero(mineL[0] || top[0], uniq(mineL.concat(top)));
+        // a row for each kind of stream that has three or more live now, like genres for films
+        var cats = {}, sum = function (l) { return l.reduce(function (t, i) { return t + (i.v || 0); }, 0); };
+        top.forEach(function (i) { var c = String(i.cat || '').trim(); if (c) (cats[c] = cats[c] || []).push(i); });
+        Object.keys(cats).filter(function (c) { return cats[c].length >= 3; }).sort(function (a, b) { return sum(cats[b]) - sum(cats[a]); }).slice(0, 4).forEach(function (c) { fill(sec('cat:' + c), 'cat:' + c, cats[c]); });
+      });
+    },
+    // the featured live stream on top of the tab (phones and computers): like the Home banner
+    hero: function (i, list) {
+      var el = $1('#stHero'); if (!el) return; if (!i) { el.innerHTML = ''; return; }
+      el.innerHTML = Look.hero(i, 'stx-hero');
+      Look.bindActs(el, i, list, function () { Tab.hero(i, list); });
+      var inf = $1('[data-sti]', el); if (inf) inf.addEventListener('click', function () { Detail.open(i, list); });
     },
     fail: function (sec, e) {
       var m = String(e && e.message) === 'setup' ? 'Twitch and Kick lists are not switched on yet. They will appear here soon.' : 'Twitch and Kick did not answer. Try again in a minute.';
@@ -81103,7 +81296,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
           return '<div class="st-fi"><button type="button" class="st-fp" data-nav data-stfp="' + n + '">' + (i.av ? '<img src="' + h(i.av) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="st-av">' + h(String(i.n || i.id).slice(0, 1).toUpperCase()) + '</span>') + '<span><b translate="no">' + h(i.n || i.id) + '</b><small><span class="st-svc" style="--stc:' + SV[i.s].c + '" translate="no">' + SV[i.s].n + '</span>' + (i.live ? ' · <span translate="no">LIVE</span>' : '') + (i.cat ? ' · <span translate="no">' + h(i.cat) + '</span>' : '') + '</small></span></button>'
             + '<button type="button" class="chip' + (f ? ' on' : '') + '" data-nav data-stff="' + n + '">' + SVG(f ? IC.check : IC.plus, 14) + h(f ? 'Followed' : 'Follow') + '</button></div>';
         }).join('') + '</div>';
-        $all('[data-stfp]', box).forEach(function (b) { b.addEventListener('click', function () { Player.open(l[+b.dataset.stfp], l); }); });
+        $all('[data-stfp]', box).forEach(function (b) { b.addEventListener('click', function () { Card.go(l[+b.dataset.stfp], l); }); });
         $all('[data-stff]', box).forEach(function (b) { b.addEventListener('click', function () { var i = l[+b.dataset.stff], f = !Follow.has(i.s, i.id); Follow.set(i, f); b.classList.toggle('on', f); b.innerHTML = SVG(f ? IC.check : IC.plus, 14) + h(f ? 'Followed' : 'Follow'); }); });
       }).catch(function (e) { if (seq === Tab.fseq) box.innerHTML = '<p class="st-muted">' + h(String(e && e.message) === 'setup' ? 'Twitch and Kick lists are not switched on yet. They will appear here soon.' : 'Twitch and Kick did not answer. Try again in a minute.') + '</p>'; });
     },
@@ -81127,25 +81320,98 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
     },
   };
 
+  /* ================= 3.23 the look shared by the featured stream and the stream page ================= */
+  // Twitch pictures come in any size: the big ones ask for 1280x720 (the small one stays as the fallback)
+  var big = function (u) { return String(u || '').replace(/-640x360\.jpg(\?|$)/, '-1280x720.jpg$1'); };
+  var Look = {
+    meta: function (i) {
+      var live = i.live !== false;
+      return (live ? '<span class="st-live" translate="no">LIVE</span>' : '<span>' + h('Offline') + '</span>') + '<span class="st-svc" style="--stc:' + SV[i.s].c + '" translate="no">' + SV[i.s].n + '</span>'
+        + (live && i.v ? '<span>' + SVG(IC.user, 13) + fmtV(i.v) + '</span>' : '') + (i.cat ? '<span translate="no">' + h(i.cat) + '</span>' : '');
+    },
+    acts: function (i, info) {
+      var f = Follow.has(i.s, i.id);
+      return '<div class="stx-acts"><button type="button" class="btn btn-bolt cta stx-go" data-nav data-stw><span class="cta-ring" aria-hidden="true"></span>' + SVG(IC.play, 22) + '<span class="sp-l">' + h('Watch') + '<small translate="no">' + SV[i.s].n + '</small></span></button>'
+        + '<span class="stx-pill"><button type="button" data-nav data-stf aria-pressed="' + f + '" aria-label="' + h(f ? 'Followed' : 'Follow') + '" title="' + h(f ? 'Followed' : 'Follow') + '">' + SVG(f ? IC.check : IC.plus, 22) + '</button>'
+        + (info ? '<button type="button" data-nav data-sti aria-label="' + h('Details') + '" title="' + h('Details') + '">' + SVG(IC.info, 22) + '</button>' : '') + '</span></div>';
+    },
+    hero: function (i, cls, info) {
+      return '<div class="' + cls + '"><div class="stx-hi">' + (i.img ? '<img src="' + h(big(i.img)) + '" alt="" decoding="async" referrerpolicy="no-referrer">' : '<span class="st-noimg" translate="no">' + h(i.n || i.id) + '</span>') + '</div>'
+        + '<div class="stx-hb"><p class="stx-meta">' + this.meta(i) + '</p><h2 class="stx-hn" translate="no">' + h(i.n || i.id) + '</h2>' + (i.t ? '<p class="stx-ht" translate="no">' + h(i.t) + '</p>' : '') + this.acts(i, info !== false) + '</div></div>';
+    },
+    bindActs: function (el, i, list, redraw) {
+      var im = $1('.stx-hi img', el); if (im && i.img && big(i.img) !== i.img) im.addEventListener('error', function () { im.src = i.img; }, { once: true });
+      var w = $1('[data-stw]', el); if (w) w.addEventListener('click', function () { Player.open(i, list); });
+      var f = $1('[data-stf]', el); if (f) f.addEventListener('click', function () { var y = !Follow.has(i.s, i.id); Follow.set(i, y); if (y) note('Followed', 'ok'); redraw(); var n = $1('[data-stf]', el); if (n) ok(function () { n.focus({ preventScroll: true }); }); });
+    },
+  };
+
+  /* ================= 3.23 the stream page (phones and computers): like a film's title page ================= */
+  var Detail = {
+    cur: null, list: [],
+    el: function () {
+      var el = $1('#stDetail'); if (el) return el;
+      el = D.createElement('div'); el.id = 'stDetail'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Live streams');
+      D.body.appendChild(el);
+      ok(function () { if (MENU_LAYERS.indexOf('stDetail') < 0) MENU_LAYERS.push('stDetail'); });
+      return el;
+    },
+    isOpen: function () { var e = $1('#stDetail'); return !!(e && !e.hidden); },
+    open: function (i, list) {
+      if (!i || !SV[i.s] || kids()) return;
+      var el = this.el(); this.cur = i; this.list = uniq(arr(list)).slice(0, 40);
+      this.draw(); if (el.hidden) { ok(function () { openLayer('stDetail'); }); el.hidden = false; }
+      el.scrollTop = 0;
+    },
+    draw: function () {
+      var el = this.el(), i = this.cur; if (!i) return;
+      el.innerHTML = '<div class="stx-dtop"><button type="button" class="stx-dx" data-nav data-stdx aria-label="' + h('Back') + '">' + SVG(IC.back, 22) + '</button></div>' + Look.hero(i, 'stx-dh', false) + '<div class="stx-drows"></div>';
+      $1('[data-stdx]', el).addEventListener('click', function () { Detail.close(); });
+      Look.bindActs(el, i, this.list, function () { var y = el.scrollTop; Detail.draw(); el.scrollTop = y; });
+      var rows = $1('.stx-drows', el), c = String(i.cat || '').toLowerCase(), list = this.list;
+      var other = function (x) { return !(x.s === i.s && String(x.id).toLowerCase() === String(i.id).toLowerCase()); };
+      Rows.all().catch(none).then(function (top) {
+        if (Detail.cur !== i || !rows.isConnected) return;
+        var pool = uniq(list.concat(top)).filter(other);
+        var like = c ? pool.filter(function (x) { return String(x.cat || '').toLowerCase() === c; }) : [];
+        var rest = pool.filter(function (x) { return like.indexOf(x) < 0; });
+        [['More like this', like, 'd1'], ['Live streams', rest, 'd2']].forEach(function (r) {
+          if (!r[1].length) return; var l = r[1].slice(0, 24), sec = rowShell(r[0], '', {}); sec.classList.add('stx-row'); rows.appendChild(sec);
+          fillRail(sec, l.map(function (x, n) { return Card.html(x, n, r[2]); }).join('')); Card.bind(sec, l, r[2]);
+        });
+      });
+    },
+    close: function () {
+      if (!this.isOpen()) return; var el = $1('#stDetail');
+      ok(function () { closeLayer('stDetail'); }); el.hidden = true; el.innerHTML = ''; this.cur = null;
+    },
+  };
+
   /* ================= Home: "Live now" row, movable with Arrange Home ================= */
   var Home = {
     seen: typeof WeakSet === 'function' ? new WeakSet() : null,
+    // 3.23: every row the person added with "Add to Home" (CFG.stHome; 'live' = the mixed row it always had)
     paint: function (rows) {
-      if ($1('#stRow', rows)) return;
-      var sec = rowShell('Live streams', '', { id: 'stRow' }); sec.dataset.rk = 'streamers-live';
-      var a = $1('#cwRow', rows) || rows.firstElementChild; if (a) a.after(sec); else rows.prepend(sec);
-      Promise.all([Api.live().catch(function () { return []; })].concat(svcs().map(function (s) { return Api.top(s).catch(function () { return []; }); }))).then(function (r) {
-        if (!sec.isConnected) return;
-        var seen = {}, l = [];
-        r[0].concat.apply(r[0], r.slice(1).map(function (x) { return x.slice(0, 12); })).forEach(function (i) { var k = i.s + ':' + i.id; if (!seen[k]) { seen[k] = 1; l.push(i); } });
-        if (!l.length) { sec.remove(); return; }
-        l = l.slice(0, 24); fillRail(sec, l.map(function (i, n) { return Card.html(i, n, 'home'); }).join('')); Card.bind(sec, l, 'home');
+      var keys = Rows.home(), last = $1('#cwRow', rows) || rows.firstElementChild;
+      $all('section.stx-home', rows).forEach(function (x) { if (keys.indexOf(x.dataset.stk) < 0) x.remove(); });
+      keys.forEach(function (k, n) {
+        var sec = $all('section.stx-home', rows).filter(function (x) { return x.dataset.stk === k; })[0];
+        if (sec) { last = sec; return; }
+        sec = rowShell(Rows.title(k), '', { id: k === 'live' ? 'stRow' : 'stRow' + n }); sec.classList.add('stx-home'); sec.dataset.stk = k;
+        sec.dataset.rk = k === 'live' ? 'streamers-live' : 'streamers-' + k.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+        if (k.indexOf('cat:') === 0) { var t = $1('.row-title', sec); if (t) t.setAttribute('translate', 'no'); }
+        if (last) last.after(sec); else rows.prepend(sec); last = sec;
+        Rows.load(k).then(function (l) {
+          if (!sec.isConnected) return; l = l.slice(0, 24);
+          if (!l.length) { sec.remove(); return; }
+          fillRail(sec, l.map(function (i, x) { return Card.html(i, x, 'h' + n); }).join('')); Card.bind(sec, l, 'h' + n);
+        }, function () { sec.remove(); });
       });
     },
     check: function () {
       var rows = $1('#homeRows'), f = rows && rows.firstElementChild; if (!f) return;
-      if (!on()) { var o = $1('#stRow', rows); if (o) o.remove(); return; }
-      if (this.seen && this.seen.has(f) && $1('#stRow', rows)) return;
+      if (!on()) { $all('section.stx-home', rows).forEach(function (o) { o.remove(); }); return; }
+      if (this.seen && this.seen.has(f) && ($1('section.stx-home', rows) || !Rows.home().length)) return;
       if (this.seen) this.seen.add(f);
       ok(function () { Home.paint(rows); });
     },
@@ -81161,9 +81427,22 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       el.innerHTML = '<div class="stp-v"></div><aside class="stp-side"></aside><span class="stp-sink" tabindex="-1"></span>';
       D.body.appendChild(el);
       ok(function () { if (MENU_LAYERS.indexOf('stLayer') < 0) MENU_LAYERS.push('stLayer'); });
+      // the phone said no to full screen (no tap close enough, e.g. a party opened it): the next tap on our list does it
+      el.addEventListener('pointerup', function () { if (Player.armed && Player.isOpen() && !D.fullscreenElement) Player.full(el); }, true);
       return el;
     },
     isOpen: function () { var e = $1('#stLayer'); return !!(e && !e.hidden); },
+    /* 3.23: phones and tablets play a live stream full screen and sideways, like a film (iPhone has no full screen
+       for a page element: the phone's own turn does it). Nothing is drawn over the service's player. */
+    touch: function () { return !TVM && ok(function () { return D.body.classList.contains('touch-ui'); }, false) && !/iPhone|iPod/.test(navigator.userAgent); },
+    armed: false,
+    full: function (el) {
+      var lock = function () { ok(function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { /* the phone keeps its turn */ }); }); };
+      this.armed = false;
+      if (D.fullscreenElement === el) { lock(); return; }
+      if (!el.requestFullscreen) return;
+      try { var r = el.requestFullscreen({ navigationUI: 'hide' }); if (r && r.then) r.then(lock, function () { Player.armed = true; }); } catch (e) { this.armed = true; }
+    },
     src: function (i) {
       var host = location.hostname;
       return i.s === 'tw' ? 'https://player.twitch.tv/?channel=' + encodeURIComponent(i.id) + '&parent=' + encodeURIComponent(host) + '&autoplay=true&muted=false'
@@ -81179,6 +81458,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       el.classList.toggle('stp-ph', !TVM && ok(function () { return matchMedia('(orientation: portrait) and (max-width: 820px)').matches; }, false));
       $1('.stp-v', el).innerHTML = '<iframe' + (SB ? ' sandbox="' + SB + '"' : '') + ' allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="' + h(SV[i.s].n) + '" referrerpolicy="strict-origin-when-cross-origin" src="' + h(this.src(i)) + '"></iframe>';
       ok(function () { openLayer('stLayer'); }); el.hidden = false; el.classList.remove('stp-hide');
+      Recent.add(i); if (this.touch()) this.full(el);
       this.foc = Math.max(0, this.list.findIndex(function (x) { return x.s === i.s && x.id === i.id; }));
       this.drawSide();
       // the follows list first: who you follow and is live now, then what you opened it from
@@ -81204,7 +81484,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       if (TVM && this.side) this.focusList();
     },
     swap: function (x) {
-      this.cur = x; $1('#stLayer').classList.toggle('stp-tw', x.s === 'tw'); var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x); SP.tell(); SP.note();
+      this.cur = x; Recent.add(x); $1('#stLayer').classList.toggle('stp-tw', x.s === 'tw'); var f = $1('#stLayer .stp-v iframe'); if (f) f.src = this.src(x); SP.tell(); SP.note();
       this.foc = Math.max(0, this.list.findIndex(function (y) { return y.s === x.s && y.id === x.id; })); this.drawSide();
     },
     redrawChip: function () { var b = $1('#stLayer [data-stpp]'); if (!b) return; var c = SP.code(); b.innerHTML = SVG(IC.party, 14) + (c ? '<span translate="no">' + h(c) + '</span> · ' + SP.count() : h('Watch party')); },
@@ -81215,12 +81495,14 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       if (!this.isOpen()) return; clearTimeout(this.hideT); SP.give(); this.chat = false;
       var el = $1('#stLayer'); $1('.stp-v', el).innerHTML = ''; $1('.stp-side', el).innerHTML = ''; el.classList.remove('stp-hide');
       var s = $1('.stp-sink', el); if (s.id === 'remote') s.removeAttribute('id');
+      this.armed = false; if (D.fullscreenElement === el) ok(function () { D.exitFullscreen().catch(function () { /* already out */ }); });
+      ok(function () { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); });
       ok(function () { closeLayer('stLayer'); }); el.hidden = true; this.cur = null; SP.tell();
       ok(function () { if (TVM && typeof Nav !== 'undefined') Nav.settle(); });
     },
     // TV remote: Up/Down move in the list, OK switches, Left/Right show the list, Back hides it then closes
     key: function (e) {
-      if (!Player.isOpen()) return;
+      if (!Player.isOpen()) { if (!TVM && e.key === 'Escape' && Detail.isOpen()) { e.preventDefault(); e.stopPropagation(); Detail.close(); } return; }
       var k = e.key, c = e.keyCode;
       if (!TVM) { if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); Player.close(); } return; }
       var up = k === 'ArrowUp' || c === 38, dn = k === 'ArrowDown' || c === 40, lr = k === 'ArrowLeft' || k === 'ArrowRight' || c === 37 || c === 39, okk = k === 'Enter' || c === 13 || c === 23;
@@ -81238,7 +81520,7 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
       // Back closes our list, then our player, before anything else
       ok(function () {
         var prev = back;
-        back = function () { if (Player.isOpen()) { var ae = D.activeElement; if (TVM && ae && ae.tagName === 'IFRAME' && $1('#stLayer').contains(ae)) { Player.showSide(); return; } if (TVM && Player.side && Player.cur) { Player.hideSide(); return; } Player.close(); return; } return prev.apply(this, arguments); };
+        back = function () { if (!Player.isOpen() && Detail.isOpen()) { Detail.close(); return; } if (Player.isOpen()) { var ae = D.activeElement; if (TVM && ae && ae.tagName === 'IFRAME' && $1('#stLayer').contains(ae)) { Player.showSide(); return; } if (TVM && Player.side && Player.cur) { Player.hideSide(); return; } Player.close(); return; } return prev.apply(this, arguments); };
       });
     },
   };
@@ -81340,17 +81622,51 @@ html.tv #stLayer .stp-side, .tv #stLayer .stp-side { flex-basis: 300px; }
     },
   };
 
+  /* ================= 3.23 Settings › Live streams (the owner: "easier in settings to find it") =================
+     Its own page under Watching, next to Music and Live TV: the two switches (the same ones as Settings › Home), and
+     once one is on: open the tab, the Twitch sign-in, and the Live streams row on Home. */
+  var Sett = {
+    away: function (f) { return function () { ok(function () { closeLayer('settings'); }); setTimeout(f, 250); }; },
+    sw: function (k) { return function (v) { ok(function () { setCfg(k, !!v); }); ok(function () { Account.schedule(); }); ok(function () { renderSettingsBody(); }); }; },
+    rows: function () {
+      if (kids()) return [];
+      var who = TwAuth.who(), l = [
+        { key: 'stSetTw', label: 'Twitch', help: 'The people you follow on Twitch, as soon as they go live.', type: 'toggle', get: function () { return CFG.stTwitch === true; }, set: this.sw('stTwitch') },
+        { key: 'stSetKk', label: 'Kick', help: 'The people you follow on Kick, as soon as they go live.', type: 'toggle', get: function () { return CFG.stKick === true; }, set: this.sw('stKick') },
+      ];
+      if (!on()) return l;
+      l.push({ key: 'stSetOpen', label: 'Live streams', help: 'Live TV › Live streams', type: 'button', text: 'Open', icon: 'radio', run: this.away(function () { Tab.enter(); }) });
+      l.push({ key: 'stSetHome', label: 'Live streams on Home', help: 'Who you follow and the top live streams, among your film and series rows. Every row in Live streams has its own Add to Home.', type: 'toggle', get: function () { return Rows.onHome('live'); }, set: function (v) { if (!!v !== Rows.onHome('live')) Rows.toggle('live'); } });
+      if (on('tw')) l.push(who
+        ? { key: 'stSetAcct', label: 'Twitch account', help: h('Signed in as ' + who), type: 'button', text: 'Sign out', icon: 'log-out', run: function () { TwAuth.out(); note('Signed out of Twitch'); ok(function () { renderSettingsBody(); }); } }
+        : { key: 'stSetAcct', label: 'Twitch account', help: 'Sign in once with a code and everyone you follow on Twitch shows up here.', type: 'button', text: 'Sign in', icon: 'log-in', run: this.away(function () { Tab.enter(); var n = 0, t = setInterval(function () { n++; if ($1('#stSignBox')) { clearInterval(t); Tab.signIn(); } else if (n > 40) clearInterval(t); }, 150); }) });
+      return l;
+    },
+    init: function () {
+      if (typeof SECTIONS === 'undefined' || SECTIONS.some(function (x) { return x.id === 'livestreams'; })) return;
+      var at = SECTIONS.findIndex(function (x) { return x.id === 'media'; });
+      SECTIONS.splice(at < 0 ? SECTIONS.length : at + 1, 0, { id: 'livestreams', icon: 'radio', label: 'Live streams', intro: 'Twitch and Kick streamers in their own official players, with your follows and Twitch chat beside the video.', rows: function () { return Sett.rows(); } });
+      ok(function () { SET_BLURB.livestreams = 'Twitch, Kick and rows on Home'; });
+      [ok(function () { return SetX.PLAN; }, null), ok(function () { return SET_GROUPS; }, null)].forEach(function (G) {
+        if (!G) return; var g = G.filter(function (x) { return x[1].indexOf('media') >= 0; })[0] || G.filter(function (x) { return x[0] === 'Watching'; })[0];
+        if (g && g[1].indexOf('livestreams') < 0) { var m = g[1].indexOf('media'); g[1].splice(m < 0 ? g[1].length : m + 1, 0, 'livestreams'); }
+      });
+      ok(function () { SetX.idx = null; SetX.gmap = null; });
+      ok(function () { if (typeof COMMANDS !== 'undefined' && !COMMANDS.some(function (c) { return c.label === 'Live streams'; })) COMMANDS.push({ label: 'Live streams', icon: 'radio', run: function () { if (on()) Tab.enter(); else openSettings('livestreams'); } }); });
+    },
+  };
+
   /* official logos (from each brand's press kit), read once from the patch's logos */
   var LOGO = { tw: 'logos/twitch.svg', kk: 'logos/kick.svg' };
   // the 3.19 YouTube hub keeps cleaned inline copies (window.MkLogos); the files are the fallback
   var logo = function (s, name) { var L = ok(function () { return window.MkLogos && window.MkLogos[s === 'tw' ? 'twitch' : 'kick']; }, ''); return L ? '<span class="st-logo st-logo-' + s + '" role="img" aria-label="' + h(name) + '">' + L + '</span>' : '<img class="st-logo st-logo-' + s + '" src="' + LOGO[s] + '" alt="' + h(name) + '">'; };
 
   // a switch turned off: tab and row go at once; turned on: they come at once
-  ok(function () { CFG_HOOKS.push(function (k) { if (k !== 'stTwitch' && k !== 'stKick' && k !== 'stFollow' && k !== 'stMature') return; Api.mem = k === 'stFollow' ? Api.mem : {}; Tab.sync(); if (Tab.act) Tab.draw(); var r = $1('#homeRows'); if (r) { var o = $1('#stRow', r); if (o) o.remove(); if (Home.seen) Home.seen = new WeakSet(); Home.check(); } }); });
+  ok(function () { CFG_HOOKS.push(function (k) { if (k !== 'stTwitch' && k !== 'stKick' && k !== 'stFollow' && k !== 'stMature' && k !== 'stHome') return; if (k !== 'stFollow' && k !== 'stHome') Api.mem = {}; if (k !== 'stHome') { Tab.sync(); if (Tab.act) Tab.draw(); } if (!on() && Detail.isOpen()) Detail.close(); var r = $1('#homeRows'); if (r) { $all('section.stx-home', r).forEach(function (o) { o.remove(); }); if (Home.seen) Home.seen = new WeakSet(); Home.check(); } }); });
 
-  window.MkStreamers = { Api: Api, Follow: Follow, TwAuth: TwAuth, Tab: Tab, Home: Home, Player: Player, Party: SP, on: on, KEYS: ['stTwitch', 'stKick'] };
+  window.MkStreamers = { Api: Api, Follow: Follow, TwAuth: TwAuth, Tab: Tab, Home: Home, Player: Player, Party: SP, Detail: Detail, Rows: Rows, Recent: Recent, on: on, KEYS: ['stTwitch', 'stKick'] };
   try { if (window.MkCreatorsAsk && Array.isArray(MkCreatorsAsk.KEYS)) ['stTwitch', 'stKick'].forEach(function (k) { if (MkCreatorsAsk.KEYS.indexOf(k) < 0) MkCreatorsAsk.KEYS.push(k); }); } catch (e) { /* the question is optional */ }
-  var start = function () { Player.init(); Tab.init(); Home.init(); Tab.sync(); ok(function () { SP.init(); }); };
+  var start = function () { Player.init(); Tab.init(); Home.init(); Tab.sync(); ok(function () { SP.init(); }); ok(function () { Sett.init(); }); };
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 </script>

@@ -310,14 +310,22 @@
       if (document.body.classList.contains('layer-open') || D.classList.contains('ezb-menu-open') || (q('#player') && !q('#player').hidden)) return;
       const a = document.activeElement, inCar = !!(a && a.closest && a.closest('#tmCar'));
       const loose = !a || a === document.body || a === D;
-      if (!inCar && !loose) return;
+      // 3.25.3 issue #461 (Google TV): focus can sit on the top buttons (#tmMenu, #tmSearch) or any other
+      // element outside the carousel that is not the body. Left/Right used to fall through to the page's
+      // Nav, which cannot move this carousel (the side cards are tabIndex -1), so the remote looked dead
+      // while Up/Down still worked. Outside the carousel the carousel is the only thing Left/Right can
+      // mean, so move it wherever focus is; only a text box keeps its arrows.
+      const typing = !!(a && a.tagName !== 'SELECT' && (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(button|checkbox|radio|range)$/.test(a.type || '')));
+      if (!inCar && !loose && typing) return;
+      if (!inCar && !loose && a.isContentEditable) return;
       const rtl = getComputedStyle(D).direction === 'rtl';
       const card = () => q(`#tmCar [data-tmg="${this.i}"]`);
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault(); e.stopImmediatePropagation();
+        if (!inCar && !loose) { const c = card(); if (c && HAS_NAV()) Nav.focus(c, true); } // bring the highlight with the move, as Up/Down do
         if (loose && HAS_NAV() && !tv()) Nav.kbOn();
         this.move((e.key === 'ArrowRight') !== rtl ? 1 : -1);
-      } else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); if (loose) { if (HAS_NAV() && !tv()) Nav.kbOn(); const c = card(); if (c && HAS_NAV()) Nav.focus(c, true); } }
+      } else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); if (!inCar) { if (HAS_NAV() && !tv()) Nav.kbOn(); const c = card(); if (c && HAS_NAV()) Nav.focus(c, true); } }
       else if (e.key === 'ArrowUp' && inCar) { e.preventDefault(); e.stopImmediatePropagation(); const m = q('#tmMenu'); if (m && m.offsetParent && HAS_NAV()) Nav.focus(m, true); }
       else if (e.key === 'Enter' && loose) { e.preventDefault(); e.stopImmediatePropagation(); this.open(this.groups[this.i]); }
     },

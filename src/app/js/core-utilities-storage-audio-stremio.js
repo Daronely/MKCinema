@@ -265,11 +265,56 @@ document.addEventListener('load', (e) => {
 /* 2.13.2 phones: Chrome's own lazy loading fetches posters several screens away, sideways inside rows too (~110 posters,
    ~3.8 MB, on the first Home load). Here a row's posters load once the row is within about two screens, and only as
    far as two screen widths past where the row is scrolled to. Same full-size images, just later. */
+/*mk-3242-widefit*/
+// 3.24.2 wide pictures on TVs: anime catalogs hand over full 1920x1080 fanart.tv pictures (~520 KB, ~8 MB of memory
+// once drawn) for a 320 px wide card, so Landscape/Wide rows filled slowly and ran TVs out of memory. On a TV the card
+// now shows fanart.tv's tiny copy at once, then a 640 px copy made on the device (two at a time), kept on the device so
+// the next start is instant. Rollback: localStorage mkc:wideFitOff=1
+const WideFit = window.WideFit = {
+  off: (() => { try { return localStorage.getItem('mkc:wideFitOff') === '1'; } catch (e) { return false; } })(),
+  q: [], busy: 0, MAX: 2, W: 640, urls: [], n: 0,
+  want(u) { return IS_TV && !this.off && typeof u === 'string' && /^https:\/\/assets\.fanart\.tv\/fanart\//.test(u) && typeof createImageBitmap === 'function' && !!window.fetch && !!window.caches; },
+  take(im, u) {
+    if (!this.want(u) || !im || !im.closest || !im.closest('.card')) return false;
+    const pre = u.replace('//assets.fanart.tv/fanart/', '//assets.fanart.tv/preview/');
+    im.dataset.wfFull = u; im.dataset.wfPre = pre; im.src = pre; this.q.push(im); this.pump(); return true;
+  },
+  pump() {
+    while (this.busy < this.MAX && this.q.length) {
+      // the picture nearest the middle of the screen first, so what you look at sharpens first
+      this.q = this.q.filter((x) => x.isConnected && x.dataset.wfFull); if (!this.q.length) return;
+      const cx = innerWidth / 2, cy = innerHeight / 2; let bi = 0, bd = Infinity;
+      for (let i = 0; i < this.q.length; i++) { const r = this.q[i].getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - cy) * 3 + Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; bi = i; } }
+      const im = this.q.splice(bi, 1)[0];
+      this.busy++; this.one(im).catch(() => {}).then(() => { this.busy--; this.pump(); });
+    }
+  },
+  async small(u) {
+    let c = null; try { c = await caches.open('mk-wide-fit'); const hit = await c.match(u); if (hit) return await hit.blob(); } catch (e) { c = null; }
+    const r = await fetch(u, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('http ' + r.status);
+    const bm = await createImageBitmap(await r.blob(), { resizeWidth: this.W, resizeQuality: 'medium' });
+    const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; cv.getContext('2d').drawImage(bm, 0, 0); try { bm.close(); } catch (e) { /* old engine */ }
+    const out = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.84)); cv.width = cv.height = 0;
+    if (!out) throw new Error('no blob');
+    if (c) { try { await c.put(u, new Response(out, { headers: { 'content-type': 'image/jpeg' } })); if (++this.n % 25 === 0) this.trim(c); } catch (e) { /* storage full */ } }
+    return out;
+  },
+  async trim(c) { try { const ks = await c.keys(); for (let i = 0; i < ks.length - 400; i++) await c.delete(ks[i]); } catch (e) { /* fine */ } },
+  async one(im) {
+    const u = im.dataset.wfFull, pre = im.dataset.wfPre;
+    let b = null; try { b = await this.small(u); } catch (e) { b = null; }
+    if (!im.isConnected || im.dataset.wfFull !== u || im.getAttribute('src') !== pre) return; // the card changed meanwhile
+    delete im.dataset.wfFull;
+    if (!b) { im.src = u; return; } // could not shrink it here: the picture as the catalog gave it
+    const o = URL.createObjectURL(b); im.src = o; this.urls.push([o, im]);
+    if (this.urls.length > 300) this.urls = this.urls.filter(([x, el]) => { if (el.isConnected && el.getAttribute('src') === x) return true; URL.revokeObjectURL(x); return false; });
+  },
+};
 const PhoneImgs = {
   on: TOUCH_UI || IS_TV,
   BLANK: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
   rails: new Set(), io: null, raf: 0,
-  show(im) { const u = im.dataset.lsrc; if (!u) return; delete im.dataset.lsrc; im.src = u; },
+  show(im) { const u = im.dataset.lsrc; if (!u) return; delete im.dataset.lsrc; if (window.WideFit && WideFit.take(im, u)) return; im.src = u; },
   // load a row's posters up to three row-widths past where it is scrolled to (layout offsets, so posters sliding in
   // with an animation count where they will rest)
   wake(rail) {

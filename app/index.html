@@ -3819,11 +3819,56 @@ document.addEventListener('load', (e) => {
 /* 2.13.2 phones: Chrome's own lazy loading fetches posters several screens away, sideways inside rows too (~110 posters,
    ~3.8 MB, on the first Home load). Here a row's posters load once the row is within about two screens, and only as
    far as two screen widths past where the row is scrolled to. Same full-size images, just later. */
+/*mk-3242-widefit*/
+// 3.24.2 wide pictures on TVs: anime catalogs hand over full 1920x1080 fanart.tv pictures (~520 KB, ~8 MB of memory
+// once drawn) for a 320 px wide card, so Landscape/Wide rows filled slowly and ran TVs out of memory. On a TV the card
+// now shows fanart.tv's tiny copy at once, then a 640 px copy made on the device (two at a time), kept on the device so
+// the next start is instant. Rollback: localStorage mkc:wideFitOff=1
+const WideFit = window.WideFit = {
+  off: (() => { try { return localStorage.getItem('mkc:wideFitOff') === '1'; } catch (e) { return false; } })(),
+  q: [], busy: 0, MAX: 2, W: 640, urls: [], n: 0,
+  want(u) { return IS_TV && !this.off && typeof u === 'string' && /^https:\/\/assets\.fanart\.tv\/fanart\//.test(u) && typeof createImageBitmap === 'function' && !!window.fetch && !!window.caches; },
+  take(im, u) {
+    if (!this.want(u) || !im || !im.closest || !im.closest('.card')) return false;
+    const pre = u.replace('//assets.fanart.tv/fanart/', '//assets.fanart.tv/preview/');
+    im.dataset.wfFull = u; im.dataset.wfPre = pre; im.src = pre; this.q.push(im); this.pump(); return true;
+  },
+  pump() {
+    while (this.busy < this.MAX && this.q.length) {
+      // the picture nearest the middle of the screen first, so what you look at sharpens first
+      this.q = this.q.filter((x) => x.isConnected && x.dataset.wfFull); if (!this.q.length) return;
+      const cx = innerWidth / 2, cy = innerHeight / 2; let bi = 0, bd = Infinity;
+      for (let i = 0; i < this.q.length; i++) { const r = this.q[i].getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - cy) * 3 + Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; bi = i; } }
+      const im = this.q.splice(bi, 1)[0];
+      this.busy++; this.one(im).catch(() => {}).then(() => { this.busy--; this.pump(); });
+    }
+  },
+  async small(u) {
+    let c = null; try { c = await caches.open('mk-wide-fit'); const hit = await c.match(u); if (hit) return await hit.blob(); } catch (e) { c = null; }
+    const r = await fetch(u, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('http ' + r.status);
+    const bm = await createImageBitmap(await r.blob(), { resizeWidth: this.W, resizeQuality: 'medium' });
+    const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; cv.getContext('2d').drawImage(bm, 0, 0); try { bm.close(); } catch (e) { /* old engine */ }
+    const out = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.84)); cv.width = cv.height = 0;
+    if (!out) throw new Error('no blob');
+    if (c) { try { await c.put(u, new Response(out, { headers: { 'content-type': 'image/jpeg' } })); if (++this.n % 25 === 0) this.trim(c); } catch (e) { /* storage full */ } }
+    return out;
+  },
+  async trim(c) { try { const ks = await c.keys(); for (let i = 0; i < ks.length - 400; i++) await c.delete(ks[i]); } catch (e) { /* fine */ } },
+  async one(im) {
+    const u = im.dataset.wfFull, pre = im.dataset.wfPre;
+    let b = null; try { b = await this.small(u); } catch (e) { b = null; }
+    if (!im.isConnected || im.dataset.wfFull !== u || im.getAttribute('src') !== pre) return; // the card changed meanwhile
+    delete im.dataset.wfFull;
+    if (!b) { im.src = u; return; } // could not shrink it here: the picture as the catalog gave it
+    const o = URL.createObjectURL(b); im.src = o; this.urls.push([o, im]);
+    if (this.urls.length > 300) this.urls = this.urls.filter(([x, el]) => { if (el.isConnected && el.getAttribute('src') === x) return true; URL.revokeObjectURL(x); return false; });
+  },
+};
 const PhoneImgs = {
   on: TOUCH_UI || IS_TV,
   BLANK: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
   rails: new Set(), io: null, raf: 0,
-  show(im) { const u = im.dataset.lsrc; if (!u) return; delete im.dataset.lsrc; im.src = u; },
+  show(im) { const u = im.dataset.lsrc; if (!u) return; delete im.dataset.lsrc; if (window.WideFit && WideFit.take(im, u)) return; im.src = u; },
   // load a row's posters up to three row-widths past where it is scrolled to (layout offsets, so posters sliding in
   // with an animation count where they will rest)
   wake(rail) {
@@ -5054,6 +5099,7 @@ function nextHero() {
   if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight) { S.heroAway = true; S.heroTimer = setTimeout(nextHero, 3000); return; }
   if (S.heroAway) { S.heroAway = false; S.heroTimer = setTimeout(nextHero, IS_TV ? 14000 : 9000); return; }
   if (IS_TV && performance.now() - TV_KEY_AT < 8000) { S.heroTimer = setTimeout(nextHero, 3000); return; }
+  if (S.heroHold) { S.heroTimer = setTimeout(nextHero, 3000); return; } /* 3.24 banner paused */
   showHero(S.heroIdx + 1, 1);
 }
 function showHero(i, dir = 1) {
@@ -7796,7 +7842,7 @@ async function boot() {
   const views = ['movie', 'series', 'tv', 'library', 'studio', 'calendar'], first = Layout.get().start;
   if (views.includes(start)) go(start); else if (views.includes(first) && !/^(play\?|resume\?|remote=|party=|mirror=|login=|tvlist=)/.test(start)) go(first); else renderHome();
   if (!/^(login|tvlist)=/.test(start)) maybeTour();
-  Deep.handle(); Governor.init(); PWA.init(); Support.maybe();
+  Party.restore(); Deep.handle(); Governor.init(); PWA.init(); Support.maybe();
   setTimeout(() => Layout.ask(), 1500);
   if (IS_TV) { setTimeout(() => Nav.settle(), 1200); setTimeout(() => Nav.settle(), 3500); }
   if (navigator.getGamepads && Array.from(navigator.getGamepads()).some(Boolean)) Pad.start();
@@ -10816,6 +10862,86 @@ const Party = {
     const now = Date.now(); if (now - (this.reAt.get(from) || 0) < 4000) return; this.reAt.set(from, now);
     this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost(), _to: from });
   },
+  /* 3.23.1 party return: a screen that left (app switched, phone call, locked, page reloaded or dropped by the phone,
+     network changed) comes back whole. Each link to a person has an id (lk); signals carry it and the id they expect at
+     the other end (rk), so a fresh link from the other side is answered with a fresh link instead of an old one that
+     can never connect again. retOn() false = mkc:partyRetOff rollback */
+  retOn() { try { return localStorage.getItem('mkc:partyRetOff') !== '1'; } catch (e) { return true; } },
+  dead(s) { return !!s && s.getTracks().length > 0 && s.getTracks().every((t) => t.readyState === 'ended'); },
+  relink(p, why) {
+    const keep = {}; ['name', 'voice', 'of', 'camOn', 'face', 'g', 'rtt'].forEach((k) => { if (p[k] !== undefined) keep[k] = p[k]; });
+    try { p.pc.close(); } catch (e) { /* closed */ } if (p.audio) p.audio.remove();
+    if (typeof Cams !== 'undefined') Cams.untile(p.id);
+    this.peers.delete(p.id); this.speaking.delete(p.id);
+    const n = this.peerFor(p.id, p.name); Object.assign(n, keep); n.seen = n.relAt = Date.now();
+    try { Health.add('note:party_relink', 5); } catch (e) { /* counts off */ }
+    return n;
+  },
+  /* a link that stays broken while the person is still talking (network change, the other side slept): ICE restart
+     first, then a fresh link. The side that opens the data channel goes first so both don't rebuild at once */
+  mend(now) {
+    this.peers.forEach((p) => {
+      const st = p.pc.connectionState, dead = st === 'failed' || st === 'disconnected' || st === 'closed', slow = (st === 'new' || st === 'connecting') && now - (p.made || now) > 6000;
+      if (!dead && !slow) { p.badAt = 0; p.iceAt = 0; return; }
+      if (!p.badAt) { p.badAt = now; return; }
+      if (now - (p.seen || 0) > 15000) return; // gone people leave by the 20 s rule
+      const t = now - p.badAt;
+      if (st === 'closed' || t >= (p.polite ? 2 : 1) * (slow ? 4000 : 10000)) { this.relink(p, st); return; }
+      if (dead && t > 4000 && !p.polite && !p.iceAt) { p.iceAt = now; try { p.pc.restartIce(); } catch (e) { /* older browser */ } }
+    });
+  },
+  /* back on screen, back from a frozen page or on a new network */
+  wake(why) {
+    if (!this.code || !this.retOn()) return;
+    const now = Date.now(), gap = now - (this.beatAt || now); this.beatAt = now;
+    if (why !== 'track') {
+      // this screen was the one away: people it hasn't heard from get 10 s more before they count as gone
+      this.peers.forEach((p) => { p.seen = Math.max(p.seen || 0, now - 10000); });
+      // a realtime socket that died while the page slept looks open until a heartbeat fails: test it now, not in 30 s
+      if (gap > 8000 || why === 'online' || why === 'show') realtimeClient().then((c) => { const r = c && c.realtime; if (!r || typeof r.sendHeartbeat !== 'function') return; Promise.resolve(r.sendHeartbeat()).catch(() => {}); setTimeout(() => { try { Promise.resolve(r.sendHeartbeat()).catch(() => {}); } catch (e) { /* gone */ } }, 2000); }).catch(() => {});
+      this.retryAt = 0;
+      const hi = () => { if (this.bus && this.code) this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); };
+      hi(); if (gap > 20000 || why === 'online') setTimeout(hi, 3500); // once more after a dead socket was replaced
+      if (why === 'online') this.peers.forEach((p) => { if (!p.polite && p.pc.signalingState !== 'closed') { try { p.pc.restartIce(); } catch (e) { /* older browser */ } } });
+    }
+    if (document.hidden) return;
+    // a phone call or the system can stop the mic, the camera and the voices' sound: bring back what was on
+    if (this.actx && this.actx.state !== 'running') this.actx.resume().catch(() => {});
+    this.peers.forEach((p) => { if (p.audio && p.audio.paused) p.audio.play().catch(() => {}); });
+    this.reviveMic();
+    if (typeof Cams !== 'undefined' && Cams.revive) Cams.revive();
+    // a guest catches up with the room at once (a paused film is not restarted while the page is hidden)
+    const st = typeof PartyLine !== 'undefined' ? PartyLine.lastSt : null;
+    if (why !== 'track' && st && !this.isHost() && st._from === this.hostId) { this.behind = false; this.applyState(st); }
+  },
+  async reviveMic() {
+    if (!this.dead(this.mic) || this.micBusy || document.hidden) return; this.micBusy = true;
+    let s = null; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { s = null; }
+    this.micBusy = false;
+    if (!this.dead(this.mic) || !this.code) { if (s) s.getTracks().forEach((t) => t.stop()); return; } // turned off meanwhile
+    // the call may still hold the mic: try again for half a minute, then show it as off
+    if (!s) { this.micTries = (this.micTries || 0) + 1; if (this.micTries < 6) setTimeout(() => this.reviveMic(), 5000); else { this.micTries = 0; this.mic = null; this.render(); } return; }
+    this.micTries = 0; const t = s.getAudioTracks()[0]; this.mic = s; t.addEventListener('ended', () => this.wake('track'));
+    this.peers.forEach((p) => { const snd = p.pc.getSenders().find((x) => x.track && x.track.kind === 'audio'); if (snd) snd.replaceTrack(t).catch(() => {}); else { try { p.pc.addTrack(t, s); } catch (e) { /* closed */ } } });
+    this.render();
+  },
+  /* the party survives the page being reloaded or dropped by the phone (same id, so the room knows who is back) */
+  save() {
+    if (!this.code || !this.retOn()) return;
+    const d = JSON.stringify({ c: this.code, id: this.me.id, h: this.realHost === this.me.id && !this.elected ? 1 : 0, at: Date.now() });
+    try { sessionStorage.setItem('mkc:partyNow', d); if (window.MKAndroid) localStorage.setItem('mkc:partyNow', d); } catch (e) { /* private mode */ }
+  },
+  forget() { try { sessionStorage.removeItem('mkc:partyNow'); localStorage.removeItem('mkc:partyNow'); } catch (e) { /* private mode */ } },
+  restore() {
+    if (this.code || !this.retOn()) return;
+    let d = null, app = false;
+    try { d = JSON.parse(sessionStorage.getItem('mkc:partyNow') || 'null'); if (!d && window.MKAndroid) { d = JSON.parse(localStorage.getItem('mkc:partyNow') || 'null'); app = true; } } catch (e) { d = null; }
+    this.forget();
+    // the Android app's page can be rebuilt by the system (no tab to keep it): only a few minutes count there
+    if (!d || typeof d.c !== 'string' || !/^[A-Z0-9]{6}$/.test(d.c) || typeof d.id !== 'string' || !/^[a-z0-9]{10}$/.test(d.id) || !(Date.now() - d.at < (app ? 300000 : 600000))) return;
+    this.me.id = d.id; this.join(d.c, !!d.h, true);
+    try { Health.add('note:party_back', 5); } catch (e) { /* counts off */ }
+  },
   // 2.78: someone without an account joined from a link (shown as Guest, never made the host)
   guestFlag() { return typeof Account !== 'undefined' && !Account.user ? 1 : 0; },
   openPanel() {
@@ -10823,11 +10949,14 @@ const Party = {
     else { openLayer('partyLayer'); this.render(); }
   },
   async create() { await this.join(roomCode(), true); },
-  async join(code, creating) {
+  async join(code, creating, back) {
     code = String(code || '').trim().toUpperCase(); if (code.length !== 6) { toast('Party codes have 6 characters', 'err'); return; }
     if (this.code) this.leave(true);
     this.code = code; this.hostId = creating ? this.me.id : ''; this.realHost = this.hostId; this.elected = false; this.chat = []; this.peers.clear(); this.offsets.clear();
     this.bus = new Bus(`party-${code}`, (m) => this.onMsg(m), this.me.id);
+    // the realtime line came back by itself (new network, page awake again): say hello so the room lists this screen again
+    // and links whose set-up messages were lost while it was down start over
+    { const b = this.bus; b.onState = (up) => { if (this.bus !== b || !this.retOn()) return; const now = Date.now(); if (!up) { b.downAt = now; return; } b.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); [...this.peers.values()].forEach((p) => { if (p.pc.connectionState !== 'connected' && ((p.made || 0) <= (b.downAt || 0) + 1000 || now - (p.relAt || 0) > 3000)) this.relink(p, 'bus'); }); }; }
     this.render(); this.pill();
     const ok = await this.bus.connect();
     if (!ok) { toast('The realtime service did not answer. Only other tabs on this computer can join right now.', 'err', 7000); try { Health.add('err:party_connect', 5); } catch (e) { /* counts off */ } }
@@ -10836,11 +10965,13 @@ const Party = {
     // pings (clock offsets, and proof that a member is still there) only while someone else is in the room
     clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.peers.size) this.send({ t: 'ping', a: Date.now() }); }, 5000);
     Usage.partyStart(!!creating);
-    if (creating) toast(`Party ${code} is open. Share the code or link.`, 'ok', 5000);
+    if (creating && !back) toast(`Party ${code} is open. Share the code or link.`, 'ok', 5000);
+    this.beatAt = Date.now(); this.save();
     this.render(); this.pill();
   },
-  leave(quiet) {
+  leave(quiet, keep) {
     if (!this.code) return;
+    if (!keep) this.forget();
     Usage.partyEnd();
     if (typeof PartyPlus !== 'undefined') PartyPlus.reset();
     try { this.bus && this.bus.send({ t: 'bye' }); } catch (e) { /* ignore */ }
@@ -10871,6 +11002,7 @@ const Party = {
         if (typeof PartyGuest !== 'undefined' && PartyGuest.gate(m, from)) break;
         if (typeof PartyPlus !== 'undefined' && PartyPlus.gate(m, from)) break;
         m.name = String(m.name || 'Guest').slice(0, 40);
+        const had = this.peers.has(from) && this.retOn(); // a hello from someone already listed (back from another app) isn't news
         this.peerFor(from, m.name).seen = Date.now();
         // the room's creator is its host; a claim counts only while no host is here, so nobody can take over
         if (m.host && from !== this.hostId && !this.isHost() && !(this.hostId && this.peers.has(this.hostId))) { this.hostId = from; this.realHost = from; this.elected = false; this.render(); }
@@ -10878,9 +11010,9 @@ const Party = {
         else if (m.host && from !== this.hostId && this.elected && from === this.realHost && this.prOn()) { const was = this.isHost(); this.hostId = from; this.elected = false; this.sysLine(`${m.name} is the host now`); this.render(); try { Health.add('note:party_rejoin', 5); } catch (e) { /* counts off */ } if (was) video.playbackRate = CFG.speed || 1; }
         if (!m.reply) this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), reply: true, host: this.isHost(), _to: from });
         if (this.isHost() && P.ctx) setTimeout(() => this.broadcastState('welcome'), 600);
-        this.sysLine(`${m.name} joined`); break;
+        if (!had) this.sysLine(`${m.name} joined`); break;
       }
-      case 'signal': this.onSignal(from, m.data); break;
+      case 'signal': this.onSignal(from, m.data, m); break;
       case 'bye': { const n = (this.peers.get(from) || {}).name; this.dropPeer(from); this.sysLine(`${n || 'Someone'} left`); this.electHost(); break; }
       // playback follows the host only, with sane values: members (or anyone who knows the code) can't drive the room
       case 'state': if (from === this.hostId && this.stateOk(m)) { if (typeof PartyLine !== 'undefined') PartyLine.lastSt = m; this.applyState(m); } break;
@@ -10910,8 +11042,11 @@ const Party = {
   peerFor(id, name) {
     let p = this.peers.get(id); if (p) { if (name) p.name = name; this.renderMembers(); return p; }
     const pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] });
-    p = { id, name: name || 'Guest', pc, dc: null, polite: this.me.id > id, makingOffer: false, ignoreOffer: false, audio: null, an: null, rtt: 0, seen: Date.now() };
+    p = { id, name: name || 'Guest', pc, dc: null, polite: this.me.id > id, makingOffer: false, ignoreOffer: false, audio: null, an: null, rtt: 0, seen: Date.now(), lk: rid(6), rlk: '', made: Date.now() };
     this.peers.set(id, p);
+    pc.addEventListener('signalingstatechange', () => { if (pc.signalingState === 'have-local-offer') p.offerAt = Date.now(); });
+    // tell the other side which link this is, so it drops an old link of its own (after onSignal noted theirs)
+    if (this.retOn()) setTimeout(() => { if (this.peers.get(id) === p) this.signal(id, { hi: 1 }); }, 0);
     pc.onnegotiationneeded = async () => { try { p.makingOffer = true; await pc.setLocalDescription(); this.signal(id, { description: pc.localDescription && pc.localDescription.toJSON() }); } catch (e) { /* retried on the next change */ } finally { p.makingOffer = false; } };
     pc.onicecandidate = ({ candidate }) => { if (candidate) this.signal(id, { candidate: candidate.toJSON() }); };
     pc.ondatachannel = (e) => this.wire(p, e.channel);
@@ -10922,9 +11057,20 @@ const Party = {
     this.renderMembers(); return p;
   },
   wire(p, dc) { p.dc = dc; dc.onopen = () => this.renderMembers(); dc.onclose = () => this.renderMembers(); dc.onmessage = (e) => { try { const m = JSON.parse(e.data); if (!this.bus || this.bus.seen.has(m._id)) return; this.bus.seen.add(m._id); if (m._to && m._to !== this.me.id) return; this.onMsg(m); } catch (err) { /* bad message */ } }; },
-  signal(to, data) { this.bus && this.bus.send({ t: 'signal', _to: to, data }); },
-  async onSignal(from, { description, candidate } = {}) {
-    const p = this.peerFor(from), pc = p.pc;
+  signal(to, data) { const p = this.peers.get(to), on = p && this.retOn(); this.bus && this.bus.send({ t: 'signal', _to: to, data, lk: on ? p.lk : undefined, rk: on ? p.rlk : undefined }); },
+  async onSignal(from, { description, candidate, hi } = {}, m) {
+    let p = this.peers.get(from);
+    if (p && m && typeof m.lk === 'string' && m.lk && this.retOn()) {
+      if (m.rk && m.rk !== p.lk) return; // meant for a link this screen already replaced; its hi tells them the new one
+      // a fresh link there: answer with one here. Also when this link's own offer went out long ago to a link that never
+      // answered (the other side was asleep): it would ignore their offer and both would wait for good
+      const stale = !p.rlk && p.pc.signalingState === 'have-local-offer' && Date.now() - (p.offerAt || 0) > 1500;
+      if (m.lk !== p.rlk) { if ((p.rlk || stale) && !m.rk && Date.now() - (p.relAt || 0) > 3000) p = this.relink(p, p.rlk ? 'new' : 'stale'); else p.rlk = m.lk; }
+    }
+    if (!p) p = this.peerFor(from);
+    if (m && typeof m.lk === 'string' && !p.rlk) p.rlk = m.lk;
+    if (hi) return;
+    const pc = p.pc;
     try {
       if (description) {
         const collision = description.type === 'offer' && (p.makingOffer || pc.signalingState !== 'stable');
@@ -10946,6 +11092,7 @@ const Party = {
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Voice needs MKCinema on an https address, such as app.mkcinema.app', 'err', 6000); return; }
     try { this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch (e) { toast(e && e.name === 'NotFoundError' ? 'No microphone was found' : 'Microphone permission was not given', 'err'); return; }
+    this.mic.getTracks().forEach((t) => t.addEventListener('ended', () => this.wake('track')));
     this.peers.forEach((p) => this.mic.getTracks().forEach((t) => p.pc.addTrack(t, this.mic)));
     toast('Your mic is on. The film dips while anyone talks.', 'ok'); this.render();
   },
@@ -10988,6 +11135,8 @@ const Party = {
   heartbeat() {
     if (!this.code) return;
     const now = Date.now();
+    // timers stood still (page frozen, app in the background): this screen was away, not everyone else
+    if (this.retOn()) { if (this.beatAt && now - this.beatAt > 8000) this.wake('gap'); this.beatAt = now; this.save(); this.mend(now); }
     // a member that went quiet (power cut, killed browser, lost network) is dropped, and a lost host hands over
     let lost = false;
     this.peers.forEach((p) => {
@@ -10996,7 +11145,7 @@ const Party = {
     });
     if (lost) this.electHost();
     // a party whose realtime channel didn't come up, or dropped, keeps trying every 20 s
-    if (this.bus && !this.bus.online && this.bus.reconnect && now - (this.retryAt || 0) > 20000) { this.retryAt = now; const b = this.bus; b.reconnect().then((ok) => { if (ok && this.bus === b) b.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); }).catch(() => {}); }
+    if (this.bus && !this.bus.online && this.bus.reconnect && now - (this.retryAt || 0) > 20000) { this.retryAt = now; const b = this.bus; b.reconnect().then((ok) => { if (ok && this.bus === b) { if (b.onState && this.retOn()) b.onState(true); else b.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); } }).catch(() => {}); }
     if (this.isHost() && this.peers.size && P.ctx && !video.paused) this.broadcastState('beat');
     this.pill();
   },
@@ -11090,7 +11239,11 @@ const Party = {
 $('#pParty').onclick = () => (Party.code && $('#partyDrawer').classList.contains('open') ? closeDrawers() : Party.openPanel());
 $('#partyPillBtn').onclick = () => Party.openPanel();
 ['play', 'pause', 'seeked'].forEach((ev) => video.addEventListener(ev, () => Party.local(ev)));
-addEventListener('beforeunload', () => { Party.leave(true); });
+addEventListener('beforeunload', () => { Party.leave(true, true); }); // kept: a reload comes back to the party (3.23.1 party return)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Party.wake('show'); });
+addEventListener('pageshow', (e) => { if (e.persisted) Party.wake('show'); });
+document.addEventListener('resume', () => Party.wake('show'));
+addEventListener('online', () => Party.wake('online'));
 {
   // keep the floating party pill off the player, and back once it closes
   const base = syncLayers; syncLayers = function () { base(); Party.pill(); };
@@ -13049,7 +13202,7 @@ SET_PHONE.addEventListener('change', () => { if (!$('#settings').hidden) markSet
 }
 /* ---------------- About & licenses ----------------
    Third-party notices, verbatim. Stremio's MIT notice comes first because MKCinema builds on Stremio's add-on SDK and protocol. */
-const APP_VERSION = '3.24.0';
+const APP_VERSION = '3.25.1';
 const LIC_TEXT = {"stremio": "The MIT License (MIT)\n=====================\n\nCopyright © 2019 SmartCode OOD\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the “Software”), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.", "hls": "Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nsrc/remux/mp4-generator.js and src/demux/exp-golomb.ts implementation in this project\nare derived from the HLS library for video.js (https://github.com/videojs/videojs-contrib-hls)\n\nThat work is also covered by the Apache 2 License, following copyright:\nCopyright (c) 2013-2015 Brightcove\n\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.", "lucide": "ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.", "supa": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "webvlc": "MIT License\n\nCopyright (c) 2026 Addy Osmani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "express": "(The MIT License)\n\nCopyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "cors": "(The MIT License)\n\nCopyright (c) 2013 Troy Goode <troygoode@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", "nf": "The MIT License (MIT)\n\nCopyright (c) 2016 David Frank\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.", "ofl": "-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."};
 const OFL = `This Font Software is licensed under the SIL Open Font License, Version 1.1.\n\n${LIC_TEXT.ofl}`;
 const LIC_GROUPS = [
@@ -27098,6 +27251,14 @@ try { FromStremio.init(); } catch (e) { console.warn('From Stremio:', e); }
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.25.1', date: '2026-12-07', items: [
+    ['new', 'Top or side menu', 'On TVs and computers, the menu can sit down the left side or across the top. Choose in Settings › Appearance.'],
+    ['new', 'Highlighted poster turns wide', 'Stop on a poster for a moment and it opens out to its wide picture. Moving on turns it back. On TVs, in Settings › Appearance › Home.'],
+    ['new', 'Updates for 4K and film series', 'The bell on phones now also tells you when a film you saved comes out in 4K, or when a new film arrives in a series you watch.'],
+  ] },
+  { v: '3.25.0', date: '2026-12-07', items: [
+    ['new', 'New phone layout', 'On phones, sections now sit in a bar at the bottom, the banner fills the screen, and a bell shows new episodes of the series you follow.'],
+  ] },
   { v: '3.24.0', date: '2026-12-07', items: [
     ['new', 'New trophies', 'Every trophy in the Social Hub now has its own medal.'],
   ] },
@@ -30060,7 +30221,8 @@ const PartyLine = {
       const target = (st.media.url && P.stream && st.media.url === P.stream.url ? st.pos + PartyLine.manual : PartyLine.local(st)) + elapsed;
       this.applying = true; clearTimeout(this.applyT); this.applyT = setTimeout(() => { this.applying = false; }, 600);
       if (st.paused && !video.paused) video.pause();
-      if (!st.paused && video.paused) video.play().catch(() => toast('Tap play to join the party playback', 'info'));
+      // a hidden page (phone call, another app) doesn't restart a film the system paused; it catches up on return
+      if (!st.paused && video.paused) { if (document.hidden && this.retOn()) this.behind = true; else video.play().catch(() => toast('Tap play to join the party playback', 'info')); }
       if (P.remux && (Loader.hold || video.readyState < 3)) { this.renderMembers(); return; }
       const drift = pNow() - target, rate = st.rate || 1, seekAt = P.remux ? 3 : 1;
       clearTimeout(this.rateT);
@@ -38618,7 +38780,11 @@ const Cams = {
         if (tr.direction !== 'sendrecv' && tr.direction !== 'sendonly') tr.direction = 'sendrecv';
         if (tr.sender.track !== t) tr.sender.replaceTrack(t).catch(() => {});
         setTimeout(() => this.limit(tr.sender), 2500);
-      } else if (!p.pc.getSenders().some((x) => x.track === t)) { const snd = p.pc.addTrack(t, this.cam); setTimeout(() => this.limit(snd), 2500); }
+      } else {
+        const old = p.pc.getSenders().find((x) => x.track && x.track.kind === 'video' && x.track.readyState === 'ended');
+        if (old) old.replaceTrack(t).catch(() => {});
+        else if (!p.pc.getSenders().some((x) => x.track === t)) { const snd = p.pc.addTrack(t, this.cam); setTimeout(() => this.limit(snd), 2500); }
+      }
     } catch (e) { /* closed */ }
   },
   limit(snd) {
@@ -38637,14 +38803,25 @@ const Cams = {
     }));
     this.cam.getTracks().forEach((x) => x.stop()); this.cam = null; this.untile('me'); this.say(false);
   },
+  /* 3.23.1 party return: a camera the system stopped (phone call, app in the background) comes back once the page is seen */
+  want: { audio: false, video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } } },
+  watch(s) { s.getTracks().forEach((t) => t.addEventListener('ended', () => Party.wake('track'))); },
+  revive() {
+    if (!this.cam || this.busy || document.hidden || !Party.dead(this.cam)) return; this.busy = true;
+    navigator.mediaDevices.getUserMedia(this.want).then((s) => {
+      this.busy = false;
+      if (!this.cam || !Party.dead(this.cam) || !Party.code) { s.getTracks().forEach((x) => x.stop()); return; }
+      this.cam = s; this.tries = 0; this.watch(s); Party.peers.forEach((p) => this.send(p)); this.tile('me', s, 'You', true); this.say(true);
+    }, () => { this.busy = false; this.tries = (this.tries || 0) + 1; if (this.tries < 6) setTimeout(() => this.revive(), 5000); else { this.tries = 0; this.stopCam(); Party.render(); } });
+  },
   async toggle() {
     if (this.cam) { this.stopCam(); toast('Your camera is off', 'info', 1600, 'cam'); Party.render(); return; }
     if (!this.ok()) { toast('The camera needs MKCinema on an https address, such as app.mkcinema.app', 'err', 6000); return; }
     let s;
-    try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } } }); }
+    try { s = await navigator.mediaDevices.getUserMedia(this.want); }
     catch (e) { toast(e && e.name === 'NotFoundError' ? 'No camera was found. On a TV, use your phone: open the phone remote and tap Party camera.' : 'Camera permission was not given', 'err', 6000); return; }
     if (!Party.code) { s.getTracks().forEach((x) => x.stop()); return; }
-    this.cam = s; Party.peers.forEach((p) => this.send(p)); this.tile('me', s, 'You', true); this.say(true);
+    this.cam = s; this.watch(s); Party.peers.forEach((p) => this.send(p)); this.tile('me', s, 'You', true); this.say(true);
     toast('Your camera is on. Friends in the party can see you.', 'ok', 3000, 'cam'); Party.render();
   },
   /* ---------- the group stub: a small still of each face that said yes ---------- */
@@ -38707,6 +38884,7 @@ const Cams = {
     const loc = Party.local;
     Party.local = function (ev) {
       if (ev === 'pause' && this.code && !this.applying && !this.isHost() && this.peers.size && P.ctx) {
+        if (document.hidden && this.retOn()) return; // the system paused a hidden page (a call): not a request to the host
         const now = Date.now(); if (now - (this.askAt || 0) > 8000) { this.askAt = now; this.send({ t: 'askpause', name: this.name() }); toast('You asked the host to pause for everyone', 'info', 2600, 'ap'); }
         return;
       }
@@ -83843,7 +84021,7 @@ body.ci-below section.row .rail>.card.shp .info,body.ci-below section.row .rail>
       if (im && bg) {
         im.dataset.shpPoster = im.getAttribute('data-lsrc') || im.getAttribute('src') || '';
         im.setAttribute('data-wide', '1'); im.removeAttribute('data-alt');
-        if (im.hasAttribute('data-lsrc')) im.setAttribute('data-lsrc', bg); else im.setAttribute('src', bg);
+        if (im.hasAttribute('data-lsrc')) im.setAttribute('data-lsrc', bg); else if (!(window.WideFit && WideFit.take(im, bg))) im.setAttribute('src', bg);
       }
       if (shape === 'card' && !c.querySelector(':scope>.card-sub')) {
         const s = document.createElement('div'); s.className = 'card-sub';
@@ -86203,6 +86381,440 @@ html.tv.ls-cs-l .card.nav-focus:not(.shp)>.card-sub,html.tv.ls-cs-l .card:not(.s
   if (typeof scAddRows === 'function') scAddRows('playback', 'camSelf', [{ key: 'camWatch', label: 'Cameras while watching', help: 'While the film plays and the controls are hidden, party cameras shrink into their corner, stay full size, or go away until you pause or press a button.', type: 'seg', options: MODES }]);
   window.MkCamDock = { paint: paint, hide: hide };
   if (Party.code) { watchEls(); paint(); }
+})();
+</script>
+<style id="mk-324-ph">
+/* 3.24 phone layout (main UI on phones): one bottom bar with five sections, a small corner pill (updates, menu),
+   a tall banner with everything centred, the banner's colour flowing into the first rows, bigger posters and an
+   updates panel for series you follow. Emergency rollback: localStorage mkc:portraitOff=1 */
+#mkTabs,#mkNt,#mkNtBtn,#mkPhMark,#heroHold{display:none}
+#mkHeroCtl{display:contents}
+html.mk-ph .dock-wrap{display:none!important}
+html.mk-ph,html.mk-ph body{--dock-h:0px!important}
+html.mk-ph #app .wrap{padding-top:0!important}
+html.mk-ph #mkPillTog{display:none!important}
+/* bottom bar */
+html.mk-ph #mkTabs{display:flex;position:fixed;z-index:61;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));height:62px;padding:5px;box-sizing:border-box;border-radius:24px;background:rgba(var(--k0e0e10-c,14,14,16),.94);border:1px solid rgba(var(--kffffff-c,255,255,255),.1);box-shadow:0 14px 36px rgba(var(--k000000-c,0,0,0),.6);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);transition:transform .42s cubic-bezier(.2,.75,.2,1),opacity .3s ease}
+html.mk-ph #mkTabs button{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:19px;color:rgba(var(--kffffff-c,255,255,255),.62);font:600 11px/1 var(--f-ui,inherit);letter-spacing:.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .25s ease,color .25s ease}
+html.mk-ph #mkTabs button span{font-size:calc(11.5px * var(--ts,1))!important;line-height:1!important;font-weight:600!important}
+html.mk-ph #mkTabs button svg{width:21px;height:21px;stroke-width:1.9}
+html.mk-ph #mkTabs button.on{background:rgba(var(--kffffff-c,255,255,255),.1);color:var(--kf4f1ea,#f4f1ea)}
+html.mk-ph #mkTabs button:active{transform:scale(.96)}
+html.mk-ph #mkTabs button:focus-visible{outline:2px solid var(--kf4f1ea,#f4f1ea);outline-offset:-2px}
+body.mk-player-on #mkTabs,html.mk-ph body.layer-open #mkTabs{transform:translate3d(0,calc(100% + 20px + env(safe-area-inset-bottom,0px)),0);opacity:0;pointer-events:none}
+/* the old bottom bar becomes the small corner pill: updates + menu */
+html.mk-ph #mkPill{left:auto!important;right:max(14px,env(safe-area-inset-right,0px))!important;top:calc(10px + env(safe-area-inset-top,0px))!important;bottom:auto!important;height:44px!important;padding:3px!important;border-radius:22px!important;gap:2px;background:rgba(var(--k0e0e10-c,14,14,16),.55)!important;box-shadow:0 6px 20px rgba(var(--k000000-c,0,0,0),.35)!important}
+html.mk-ph #mkPill #mkPillSearch,html.mk-ph #mkPill .mkp-sep,html.mk-ph #mkPill .mkp-gap{display:none!important}
+html.mk-ph #mkPill button{flex:none!important;width:38px;height:38px;border-radius:19px!important;gap:0!important;position:relative}
+html.mk-ph #mkPill button span{display:none}
+html.mk-ph #mkPill button svg{width:20px!important;height:20px!important;opacity:1!important}
+html.mk-ph #mkNtBtn{display:flex}
+html.mk-ph #mkNtBtn.has::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--brand,#e8b04a);box-shadow:0 0 0 2px rgba(var(--k0e0e10-c,14,14,16),.9)}
+html.mk-ph #mkNtBtn[aria-expanded=true]{background:rgba(var(--kffffff-c,255,255,255),.12)}
+html.mk-ph.mk-pill.mk-pill-down #mkPill{transform:translate3d(0,calc(-100% - 20px - env(safe-area-inset-top,0px)),0)}
+/* Miko sits just above the bar on the right */
+/* 3.24.2 Miko sits in the top-right pill, out of the way */
+html.mk-ph #mkPill #mikoFab{position:relative!important;inset:auto!important;width:38px!important;height:38px!important;margin:0!important;padding:0!important;flex:none!important;transform:none!important;translate:none!important;z-index:auto!important;background:none!important;transition:none!important}
+html.mk-ph #mkPill #mikoFab span.mk-face{display:block!important;inset:4px;box-shadow:0 0 0 1.5px rgba(var(--kd9d4c7-c,217,212,199),.45)!important}
+html.mk-ph #mkPill #mikoFab span.mk-x{display:grid!important;inset:4px}
+html.mk-ph #mkPill #mikoFab .mk-x svg{width:18px!important;height:18px!important}
+html.mk-ph #mkPill #mikoFab span.mk-tip,html.mk-ph #mkPill #mikoFab::after{display:none!important}
+html.mk-ph #mkPill #mikoFab.away{display:none!important}
+/* Menu: a round icon like the others (its old label padding left a blank gap; under 380 px its icon was hidden) */
+html.mk-ph #mkPill #mkPillMenu{padding:0!important;width:38px!important}
+html.mk-ph #mkPill #mkPillSearch svg,html.mk-ph #mkPill #mkPillMenu svg{display:block!important}
+/* updates panel */
+html.mk-ph #mkNt{display:block;position:fixed;z-index:62;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:calc(62px + env(safe-area-inset-top,0px));max-height:min(70vh,560px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:24px;padding:18px 16px 12px;box-sizing:border-box;background:rgba(var(--k121216-c,18,18,22),.97);border:1px solid rgba(var(--kffffff-c,255,255,255),.08);box-shadow:0 24px 60px rgba(var(--k000000-c,0,0,0),.6);opacity:0;transform:translate3d(0,-8px,0) scale(.98);transform-origin:100% 0;pointer-events:none;transition:opacity .22s ease,transform .3s cubic-bezier(.2,.75,.2,1)}
+html.mk-ph #mkNt.open{opacity:1;transform:none;pointer-events:auto}
+#mkNt h2{margin:0 4px 12px!important;font-size:calc(19px * var(--ts,1))!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;text-transform:none!important;color:var(--kf4f1ea,#f4f1ea)!important}
+#mkNt .nt-empty{text-align:center;padding:26px 14px 30px;color:rgba(var(--kffffff-c,255,255,255),.62);font-size:calc(14.5px * var(--ts,1));line-height:1.5}
+#mkNt .nt-empty svg{width:30px;height:30px;opacity:.7;margin-bottom:12px}
+#mkNt .nt-empty b{display:block;margin-bottom:6px;color:var(--kf4f1ea,#f4f1ea);font-size:calc(18px * var(--ts,1))}
+#mkNt .nt-it{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:8px;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#mkNt .nt-it:active,#mkNt .nt-it:focus-visible{background:rgba(var(--kffffff-c,255,255,255),.07)}
+#mkNt .nt-it img{width:48px;height:72px;border-radius:10px;object-fit:cover;flex:none;background:rgba(var(--kffffff-c,255,255,255),.06)}
+#mkNt .nt-tx{min-width:0;flex:1}
+#mkNt .nt-tx b{display:block;color:var(--kf4f1ea,#f4f1ea);font-size:calc(15px * var(--ts,1));line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mkNt .nt-tx span{display:block;margin-top:3px;color:rgba(var(--kffffff-c,255,255,255),.62);font-size:calc(13px * var(--ts,1));line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mkNt .nt-tx em{font-style:normal;color:var(--brand,#e8b04a);font-weight:700;font-size:calc(11px * var(--ts,1));letter-spacing:.08em;text-transform:uppercase}
+#mkNt .nt-new{width:8px;height:8px;border-radius:50%;background:var(--brand,#e8b04a);flex:none}
+/* banner colour behind the top of Home */
+html.mk-ph #view-home{position:relative;isolation:isolate}
+html.mk-ph #view-home::before{content:"";position:absolute;z-index:-1;top:0;left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));height:calc(150vh / var(--zoom,1));background-color:rgb(var(--mk-amb,24,24,28));-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);transition:background-color 1s ease;pointer-events:none}
+html.mk-ph.mk-ph-home #mkPhMark{display:grid;place-items:center;position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));width:44px;height:44px;border-radius:50%;background:rgba(var(--k0e0e10-c,14,14,16),.55);box-shadow:0 6px 20px rgba(var(--k000000-c,0,0,0),.35);color:var(--kf4f1ea,#f4f1ea);pointer-events:none;transition:opacity .2s}
+html.mk-ph #mkPhMark svg{height:32px;width:auto;display:block}
+html.mk-ph body.layer-open #mkPhMark,html.mk-ph.mkp-aside #mkPhMark,html.mk-ph.mk-kb #mkPhMark{opacity:0}
+/* no banner: keep just enough room so the first row starts below the pill and the MK mark */
+html.mk-ph #hero#hero[hidden],html.mk-ph.ls-hero-off #hero#hero{display:block!important;height:calc(66px + env(safe-area-inset-top,0px))!important;min-height:0!important;padding:0!important;margin:0!important;visibility:hidden!important;pointer-events:none!important;overflow:hidden!important}
+html.mk-ph #hero#hero[hidden]>*,html.mk-ph.ls-hero-off #hero#hero>*{display:none!important}
+/* tall banner, everything centred (portrait phones) */
+@media (orientation:portrait){
+html.mk-ph.pv.pv-home #hero:not([hidden]),html.mk-ph #hero:not([hidden]){height:calc(84vh / var(--zoom,1))!important;min-height:560px!important;max-height:none!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;padding:0 0 18px!important;margin-top:0!important}
+html.mk-ph #hero #heroBg{top:0!important;bottom:0!important;height:auto!important;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 58%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 58%,transparent 100%)}
+html.mk-ph #hero #heroBg img{object-fit:cover!important;object-position:50% 22%!important;height:100%!important}
+html.mk-ph #hero #pvScrim{top:0!important;bottom:0!important;height:auto!important;background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,.4) 100%)!important}
+html.mk-ph #hero .hero-body{position:relative!important;z-index:2;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important;transform:none}
+html.mk-ph #hero #heroEyebrow,html.mk-ph #hero .hero-desc-slot,html.mk-ph #hero #pvHeroCast,html.mk-ph #hero #pvHeroTech,html.mk-ph #hero #heroInfo,html.mk-ph #hero #heroList,html.mk-ph #hero .hero-nav{display:none!important}
+html.mk-ph #hero #heroLogoWrap{display:flex!important;justify-content:center!important;align-items:flex-end!important;width:100%!important;height:112px!important;min-height:0!important;margin:0 0 14px!important}
+html.mk-ph #hero #heroLogoWrap .hero-logo{width:74%!important;height:112px!important;max-width:74%!important;max-height:112px!important;object-fit:contain!important;object-position:50% 100%!important;margin:0 auto!important}
+html.mk-ph #hero .mk-lfx-sh{display:none!important}
+html.mk-ph #hero .hero-title{text-align:center!important;margin:0 auto!important}
+html.mk-ph #hero #pvHeroRates,html.mk-ph #hero #heroMeta{justify-content:center!important;margin:0 auto 8px!important;width:auto!important;max-width:100%!important;flex-wrap:wrap}
+html.mk-ph #hero #heroMeta{font-size:calc(15px * var(--ts,1))!important;margin-bottom:18px!important}
+html.mk-ph #hero .actions{display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:10px!important;width:100%!important;margin:0!important}
+html.mk-ph #hero #heroPlay{order:0;flex:none!important;width:auto!important;min-width:0!important;padding:0 22px 0 8px!important;height:48px!important}
+html.mk-ph #hero #heroPlay small{display:none!important}
+html.mk-ph #hero #heroTrailer{order:1;display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;font-size:calc(15px * var(--ts,1))!important;flex:none!important;height:48px!important;padding:0 16px!important;border-radius:24px!important;background:rgba(var(--kffffff-c,255,255,255),.12)!important;border:0!important}
+html.mk-ph #hero #ezbHeroPill{order:2;flex:none!important;height:48px!important}
+html.mk-ph #mkHeroCtl{display:flex;position:relative;z-index:2;align-self:center;align-items:center;gap:4px;margin:18px auto 0;padding:6px 14px 6px 8px;border-radius:20px;background:rgba(var(--k000000-c,0,0,0),.32)}
+html.mk-ph #hero #heroDots{display:flex!important;position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;align-items:center;gap:6px;margin:0!important;padding:0!important;background:none!important}
+html.mk-ph #hero #heroDots button{width:6px!important;height:6px!important;min-width:0!important;padding:0!important;border-radius:3px!important;background:rgba(var(--kffffff-c,255,255,255),.35)!important;border:0!important;overflow:hidden;position:relative;transition:width .3s ease}
+html.mk-ph #hero #heroDots button.on{width:30px!important;background:rgba(var(--kffffff-c,255,255,255),.3)!important}
+html.mk-ph #hero #heroDots button.on::after{content:"";position:absolute;inset:0;background:var(--kf4f1ea,#f4f1ea);transform-origin:0 50%;animation:mkPhDot 9s linear forwards}
+html.mk-ph #hero.mk-hold #heroDots button.on::after{animation-play-state:paused}
+@keyframes mkPhDot{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+html.mk-ph #heroHold{all:unset;display:grid;place-items:center;width:26px;height:22px;margin-right:4px;color:var(--kf4f1ea,#f4f1ea);cursor:pointer}
+html.mk-ph #heroHold svg{width:15px;height:15px}
+}
+/* bigger posters: about 2.3 across, details under the picture */
+html.mk-ph .wrap .rail>.card:not(.wide){width:calc((100% - 28px) / 2.3)!important;max-width:200px}
+html.mk-ph .wrap .rail{gap:14px}
+</style>
+<script id="mk-324-ph-js">
+(function () {
+  'use strict';
+  var R = document.documentElement, off = false;
+  try { off = localStorage.getItem('mkc:portraitOff') === '1'; } catch (e) {}
+  var P = window.MkPortrait = { on: false };
+  var SVG = function (d) { return '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var IC = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    explore: '<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/>',
+    tv: '<rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    library: '<path d="M19 21 12 16 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/>',
+  };
+  var TABS = [['home', 'Home'], ['explore', 'Discover'], ['tv', 'Live TV'], ['search', 'Search'], ['library', 'Library']];
+  var label = function (v, d) { try { var b = document.querySelector('#tabs .tab[data-view="' + v + '"] .lbl'); return (b && b.textContent.trim()) || (typeof t === 'function' ? t(d) : d); } catch (e) { return d; } };
+  var tr = function (s) { try { return typeof t === 'function' ? t(s) : s; } catch (e) { return s; } };
+  var esc2 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+
+  function fit() {
+    var b = document.body; if (!b) return;
+    var on = !off && b.classList.contains('mk-phone') && R.classList.contains('mk-pill') && !R.classList.contains('tv') && !R.classList.contains('mk-pad');
+    if (on !== P.on) { P.on = on; R.classList.toggle('mk-ph', on); if (on) build(); seatMiko(); }
+  }
+
+  var built = false;
+  function seatMiko() { var f = document.getElementById('mikoFab'), pill = document.getElementById('mkPill'); if (!f || !pill) return; if (P.on && built) { if (f.parentNode !== pill) pill.insertBefore(f, pill.firstChild); } else if (f.parentNode === pill) document.body.appendChild(f); }
+  function build() {
+    if (built) return; var pill = document.getElementById('mkPill'); if (!pill) return; built = true;
+    // bottom bar
+    var nav = document.createElement('nav'); nav.id = 'mkTabs'; nav.setAttribute('aria-label', label('home', 'Sections'));
+    nav.innerHTML = TABS.map(function (x) { var l = esc2(x[0] === 'search' ? tr('Search') : label(x[0], x[1])); return '<button type="button" data-nav data-ph="' + x[0] + '" aria-label="' + l + '">' + SVG(IC[x[0]]) + '<span aria-hidden="true">' + l + '</span></button>'; }).join('');
+    document.body.appendChild(nav);
+    nav.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button[data-ph]'); if (!b) return;
+      var v = b.getAttribute('data-ph'); closeNt();
+      if (v === 'search') { var s = document.getElementById('mkPillSearch'); if (s) s.click(); return; }
+      try { if (typeof S !== 'undefined' && S.view === v) { scrollTo({ top: 0, behavior: 'smooth' }); return; } go(v); } catch (er) {}
+    });
+    // corner pill: updates bell before the menu button
+    var bell = document.createElement('button'); bell.type = 'button'; bell.id = 'mkNtBtn'; bell.setAttribute('data-nav', ''); bell.setAttribute('aria-haspopup', 'dialog'); bell.setAttribute('aria-expanded', 'false'); bell.setAttribute('aria-label', tr('Notifications'));
+    bell.innerHTML = SVG(IC.bell); pill.insertBefore(bell, pill.firstChild);
+    // Miko joins the pill, left of the bell (it comes back to the page when the phone layout is off)
+    seatMiko(); new MutationObserver(seatMiko).observe(document.body, { childList: true });
+    bell.addEventListener('click', function (e) { e.stopPropagation(); if (nt && nt.classList.contains('open')) closeNt(); else openNt(); });
+    var menu = document.getElementById('mkPillMenu'); if (menu) menu.addEventListener('click', closeNt, true);
+    // the brand mark on the banner
+    var hero = document.getElementById('hero'), brand = document.querySelector('.dock .brand svg');
+    if (hero && brand && !document.getElementById('mkPhMark')) { var mk = document.createElement('span'); mk.id = 'mkPhMark'; mk.setAttribute('aria-hidden', 'true'); mk.appendChild(brand.cloneNode(true)); document.body.appendChild(mk); }
+    // pause / play for the banner
+    var ctl = function () {
+      var hero = document.getElementById('hero'), dots = document.getElementById('heroDots'); if (!hero || !dots) return;
+      var w = document.getElementById('mkHeroCtl');
+      if (!w) {
+        w = document.createElement('div'); w.id = 'mkHeroCtl';
+        var h = document.createElement('button'); h.type = 'button'; h.id = 'heroHold'; h.setAttribute('aria-label', tr('Pause')); h.innerHTML = SVG(IC.pause); w.appendChild(h);
+        h.addEventListener('click', function (e) { e.stopPropagation(); var hold = !S.heroHold; S.heroHold = hold; var hr = document.getElementById('hero'); if (hr) hr.classList.toggle('mk-hold', hold); h.innerHTML = SVG(hold ? IC.play : IC.pause); h.setAttribute('aria-label', tr(hold ? 'Play' : 'Pause')); });
+      }
+      if (dots.parentNode !== w) { dots.parentNode.insertBefore(w, dots); w.appendChild(dots); }
+      if (!hero.contains(w)) hero.appendChild(w);
+    };
+    ctl(); if (hero && window.MutationObserver) new MutationObserver(ctl).observe(hero, { childList: true });
+    // highlight follows the open section
+    var tabs = document.getElementById('tabs');
+    var mark = function () { var v = (typeof S !== 'undefined' && S.view) || 'home'; [].forEach.call(nav.querySelectorAll('button'), function (b) { var k = b.getAttribute('data-ph'); var on = k === v || (k === 'explore' && (v === 'discover' || v === 'movie' || v === 'series' || v === 'browse')); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); R.classList.toggle('mk-ph-home', v === 'home'); };
+    if (tabs && window.MutationObserver) new MutationObserver(mark).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    mark();
+    // banner colour
+    var bg = document.getElementById('heroBg');
+    if (bg && window.MutationObserver) { new MutationObserver(amb).observe(bg, { childList: true }); amb(); }
+    nt = document.createElement('div'); nt.id = 'mkNt'; nt.setAttribute('role', 'dialog'); nt.setAttribute('aria-label', tr('Notifications')); document.body.appendChild(nt);
+    document.addEventListener('click', function (e) { if (nt.classList.contains('open') && !nt.contains(e.target) && e.target !== bell && !bell.contains(e.target)) closeNt(); }, true);
+    addEventListener('popstate', closeNt);
+    setTimeout(check, 4000);
+  }
+
+  var ambUrl = '';
+  function amb() {
+    var bg = document.getElementById('heroBg'), im = bg && bg.lastElementChild; if (!im || !im.src || im.src === ambUrl || /^data:/.test(im.src)) return;
+    ambUrl = im.src; var u = im.src, x = new Image(); x.crossOrigin = 'anonymous'; x.decoding = 'async';
+    x.onload = function () {
+      if (u !== ambUrl) return; var c = null;
+      try { if (typeof AmbientArt !== 'undefined' && AmbientArt.colors) c = AmbientArt.colors(x); } catch (e) {}
+      if (!c || !c[0]) return; var k = c[0], m = Math.max(k[0], k[1], k[2]) || 1, f = Math.min(.42, 96 / m);
+      R.style.setProperty('--mk-amb', Math.round(k[0] * f) + ',' + Math.round(k[1] * f) + ',' + Math.round(k[2] * f));
+    };
+    x.src = u.replace(/\/t\/p\/(w1280|original|w780)\//, '/t/p/w300/');
+  }
+
+  /* updates for series you follow: new episodes and new seasons from the last 14 days. Uses the catalog's own details
+     (engine.fetchMeta), checked at most every 6 hours; nothing leaves the device except those detail requests. */
+  var nt = null, KEY = 'mkc:ntCache', SEEN = 'mkc:ntSeen', DAY = 864e5;
+  var get = function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  var put = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function follows() {
+    var out = [], seen = {};
+    var add = function (id, name, poster) { if (!id || seen[id] || out.length >= 24) return; seen[id] = 1; out.push({ id: id, name: name, poster: poster }); };
+    try { Object.keys(S.progress || {}).map(function (k) { return S.progress[k]; }).filter(function (p) { return p && p.type === 'series'; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).forEach(function (p) { add(p.metaId, p.name, p.poster); }); } catch (e) {}
+    try { (S.watchlist || []).forEach(function (m) { if (m && m.type === 'series') add(m.id, m.name, m.poster); }); } catch (e) {}
+    return out;
+  }
+  function epItems(now) {
+    var list = follows(), items = [], i = 0;
+    return new Promise(function (done) {
+      var next = function () {
+        if (i >= list.length) return done(items);
+        var f = list[i++];
+        Promise.resolve(engine.fetchMeta('series', f.id)).then(function (m) {
+          var vs = (m && m.videos) || [], best = null;
+          vs.forEach(function (v) {
+            var at = Date.parse(v.released || v.firstAired || ''); if (!at || at > now || now - at > 14 * DAY || !v.season) return;
+            if (!best || at > best.at) best = { at: at, v: v };
+          });
+          if (best) {
+            var v = best.v, first = +v.episode === 1 && +v.season > 1;
+            items.push({ kind: first ? 'season' : 'ep', id: f.id, name: (m && m.name) || f.name, poster: (m && m.poster) || f.poster, vid: v.id || (f.id + ':' + v.season + ':' + v.episode), s: +v.season, e: +v.episode, title: v.name || v.title || '', at: best.at, season: first });
+          }
+        }).catch(function () {}).then(function () { setTimeout(next, 250); });
+      };
+      next();
+    });
+  }
+  /* films you watched, are watching or saved (newest first, up to 20) */
+  function films() {
+    var out = [], seen = {};
+    var add = function (id, name) { if (!/^tt\d{5,10}$/.test(id || '') || seen[id] || out.length >= 20) return; seen[id] = 1; out.push({ id: id, name: name || '' }); };
+    try { Object.keys(S.progress || {}).map(function (k) { return S.progress[k]; }).filter(function (p) { return p && p.type === 'movie'; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).forEach(function (p) { add(p.metaId, p.name); }); } catch (e) {}
+    try { (S.watchlist || []).forEach(function (m) { if (m && m.type === 'movie') add(m.id, m.name); }); } catch (e) {}
+    try { var w = watchedMap(); Object.keys(w).filter(function (k) { return /^tt\d+$/.test(k); }).sort(function (a, b) { return w[b] - w[a]; }).forEach(function (k) { add(k); }); } catch (e) {}
+    return out;
+  }
+  /* the other films in a film's series: your own TMDB key if you have one, else MKCinema's shared lookup */
+  function coll(tt) {
+    var cache = get('mkc:ntColl', {}), hit = cache[tt];
+    if (hit && Date.now() - hit.at < 3 * DAY) return Promise.resolve(hit);
+    var save = function (r) { cache = get('mkc:ntColl', {}); cache[tt] = { at: Date.now(), name: r.name || '', parts: r.parts || [] }; var ks = Object.keys(cache); if (ks.length > 80) ks.sort(function (a, b) { return cache[a].at - cache[b].at; }).slice(0, ks.length - 80).forEach(function (k) { delete cache[k]; }); put('mkc:ntColl', cache); return cache[tt]; };
+    var p;
+    if (typeof TMDB !== 'undefined' && TMDB.key()) {
+      p = TMDB.find(tt).then(function (f) {
+        var mv = f && (f.movie_results || [])[0]; if (!mv) return { name: '', parts: [] };
+        return TMDB.get('movie/' + mv.id).then(function (d) {
+          var c = d && d.belongs_to_collection; if (!c) return { name: '', parts: [] };
+          return TMDB.get('collection/' + c.id).then(function (col) {
+            var now = Date.now(), parts = ((col && col.parts) || []).slice(0, 40).map(function (x) { return { id: x.id, title: x.title || '', date: x.release_date || '', poster: x.poster_path || '', tt: '' }; });
+            var recent = parts.filter(function (x) { var at = Date.parse(x.date); return at && at > now - 120 * DAY && at < now + 60 * DAY; }).slice(0, 4);
+            return Promise.all(recent.map(function (x) { return TMDB.get('movie/' + x.id + '/external_ids').then(function (e) { if (e && /^tt\d+$/.test(e.imdb_id || '')) x.tt = e.imdb_id; }, function () {}); })).then(function () { return { name: (col && col.name) || '', parts: parts }; });
+          });
+        });
+      });
+    } else if (typeof MetaBackup !== 'undefined' && MetaBackup.relay) p = MetaBackup.relay('coll', { tt: tt }).then(function (j) { return j && Array.isArray(j.parts) ? j : { name: '', parts: [] }; });
+    else return Promise.resolve(null);
+    // an older shared lookup without this answer, or no network: try again in 3 days
+    return p.then(save, function () { return save({ name: '', parts: [] }); });
+  }
+  function filmItems(now) {
+    var list = films(), items = [], got = {}, i = 0;
+    return new Promise(function (done) {
+      var next = function () {
+        if (i >= list.length) return done(items);
+        var f = list[i++];
+        coll(f.id).then(function (c) {
+          ((c && c.parts) || []).forEach(function (x) {
+            var at = Date.parse(x.date); if (!x.tt || got[x.tt] || x.tt === f.id || !at || at > now || now - at > 60 * DAY) return;
+            try { if (isWatched(x.tt)) return; } catch (e) {}
+            got[x.tt] = 1; items.push({ kind: 'film', id: x.tt, name: x.title, poster: x.poster ? 'https://image.tmdb.org/t/p/w185' + x.poster : '', sub: c.name || '', at: at });
+          });
+        }).catch(function () {}).then(function () { setTimeout(next, 200); });
+      };
+      next();
+    });
+  }
+  /* 4K copies: saved films you haven't watched, asked of your own stream addons once a day (up to 8 films). The first
+     look only notes what is there; a 4K copy that turns up later is news. */
+  var K4 = /(^|[^a-z0-9])(2160p|4k|uhd)([^a-z0-9]|$)/i;
+  function fourK(now) {
+    if (typeof engine === 'undefined' || !engine.fetchStreams || !(engine.addons || []).length) return Promise.resolve([]);
+    var st = get('mkc:nt4k', {}), list = [], items = [];
+    try { (S.watchlist || []).forEach(function (m) { if (m && m.type === 'movie' && /^tt\d+$/.test(m.id) && list.length < 8 && !isWatched(m.id) && !(st[m.id] && st[m.id].k)) list.push(m); }); } catch (e) {}
+    list = list.filter(function (m) { return !st[m.id] || now - st[m.id].at > DAY; });
+    var i = 0;
+    return new Promise(function (done) {
+      var next = function () {
+        if (i >= list.length) { var ks = Object.keys(st); if (ks.length > 120) ks.sort(function (a, b) { return st[a].at - st[b].at; }).slice(0, ks.length - 120).forEach(function (k) { delete st[k]; }); put('mkc:nt4k', st); return done(items); }
+        var m = list[i++];
+        Promise.resolve(engine.fetchStreams('movie', m.id)).then(function (r) {
+          var ss = (r && r.streams) || [], has = ss.some(function (x) { return K4.test([x.name, x.title, x.description].join(' ')); });
+          if (!ss.length) return; // nothing answered: ask again tomorrow, no verdict
+          var was = st[m.id]; st[m.id] = { k: has ? 1 : 0, at: Date.now() };
+          if (has && was && !was.k) items.push({ kind: '4k', id: m.id, name: m.name, poster: m.poster, at: Date.now() });
+        }).catch(function () {}).then(function () { setTimeout(next, 1500); });
+      };
+      next();
+    });
+  }
+  function check(force) {
+    if (typeof engine === 'undefined' || !engine.fetchMeta || check.busy) return;
+    var c = get(KEY, { at: 0, items: [] }); if (!force && Date.now() - c.at < 6 * 36e5) { paintBadge(); return; }
+    check.busy = true; var now = Date.now(), items = [];
+    var add = function (a) { items = items.concat(a || []); };
+    epItems(now).then(add).then(function () { return filmItems(now).then(add); }).then(function () { return fourK(now).then(add); }).catch(function () {}).then(function () {
+      // a 4K copy or a new film is news once: keep it for 14 days
+      (c.items || []).forEach(function (x) { if ((x.kind === '4k' || x.kind === 'film') && now - x.at < 14 * DAY && !items.some(function (y) { return y.kind === x.kind && y.id === x.id; })) items.push(x); });
+      items.sort(function (a, b) { return b.at - a.at; }); put(KEY, { at: Date.now(), items: items.slice(0, 30) }); check.busy = false;
+      if (nt && nt.classList.contains('open')) { paint(); put(SEEN, Math.max.apply(null, [get(SEEN, 0)].concat(items.map(function (x) { return x.at; })))); }
+      paintBadge();
+    });
+  }
+  function paintBadge() { var b = document.getElementById('mkNtBtn'); if (!b) return; var c = get(KEY, { items: [] }), s = get(SEEN, 0); b.classList.toggle('has', (c.items || []).some(function (x) { return x.at > s; })); }
+  function when(at) { var d = Math.round((Date.now() - at) / DAY); return d <= 0 ? tr('Today') : d === 1 ? tr('Yesterday') : new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+  function paint() {
+    var c = get(KEY, { items: [] }), s = get(SEEN, 0), it = c.items || [];
+    var h = '<h2>' + esc2(tr('Notifications')) + '</h2>';
+    if (!it.length) h += '<div class="nt-empty">' + SVG(IC.bell) + '<b>' + esc2(tr('Nothing new')) + '</b>' + esc2(tr('New episodes, new seasons, 4K copies and new films in a series, for the titles you watch or saved.')) + '</div>';
+    else h += it.map(function (x, k) {
+      return '<button type="button" class="nt-it" data-nav data-k="' + k + '">' + (x.poster ? '<img src="' + esc2(x.poster) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<img alt="">') +
+        '<span class="nt-tx"><em>' + esc2(x.kind === '4k' ? tr('Now in 4K') : x.kind === 'film' ? tr('New film in a series') : x.season ? tr('New season') : tr('New episode')) + '</em><b>' + esc2(x.name) + '</b><span>' + esc2(x.kind === '4k' ? when(x.at) : x.kind === 'film' ? (x.sub ? x.sub + ' · ' : '') + when(x.at) : 'S' + x.s + ' · E' + x.e + (x.title ? ' · ' + x.title : '') + ' · ' + when(x.at)) + '</span></span>' + (x.at > s ? '<i class="nt-new" aria-hidden="true"></i>' : '') + '</button>';
+    }).join('');
+    nt.innerHTML = h;
+    [].forEach.call(nt.querySelectorAll('.nt-it'), function (b) { b.addEventListener('click', function () { var x = it[+b.getAttribute('data-k')]; closeNt(); try { if (x.kind === '4k' || x.kind === 'film') openDetail({ id: x.id, type: 'movie', name: x.name, poster: x.poster }); else openDetail({ id: x.id, type: 'series', name: x.name, poster: x.poster }, { videoId: x.vid }); } catch (e) {} }); });
+  }
+  function openNt() { if (!nt) return; paint(); nt.classList.add('open'); var b = document.getElementById('mkNtBtn'); if (b) b.setAttribute('aria-expanded', 'true'); var c = get(KEY, { items: [] }); put(SEEN, Math.max.apply(null, [get(SEEN, 0)].concat((c.items || []).map(function (x) { return x.at; })))); setTimeout(paintBadge, 600); var f = nt.querySelector('.nt-it'); if (f && document.body.classList.contains('kbd')) f.focus(); if (Date.now() - (get(KEY, { at: 0 }).at || 0) > 36e5) check(true); }
+  function closeNt() { if (!nt || !nt.classList.contains('open')) return; nt.classList.remove('open'); var b = document.getElementById('mkNtBtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+
+  var go2 = function () { fit(); addEventListener('resize', fit); setTimeout(fit, 1500); setTimeout(fit, 5000); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go2); else go2();
+})();
+</script>
+
+<style id="mk-3242-fw-css">
+/* 3.24.2 highlighted poster turns wide (TV) */
+html.tv .card.fw .card-inner{aspect-ratio:auto}
+html.tv .card.fw .card-inner>.fw-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s ease;z-index:1}
+html.tv .card.fw.fw-in .card-inner>.fw-bg{opacity:1}
+html.tv .card.fw .card-inner>.l2,html.tv .card.fw .card-inner>.badge-r,html.tv .card.fw .card-inner .info{z-index:2}
+</style>
+<script id="mk-3242-fw">
+/*mk-3242-focuswide*/
+// 3.24.2 "Highlighted poster turns wide" (TVs, Settings › Appearance › Home, off by default): stop on a poster for a
+// moment and it opens out to its wide picture at the same height; moving on turns it back. Picture fades in (opacity
+// only); the row is not animated. Rollback: localStorage mkc:focusWideOff=1
+(() => {
+  'use strict';
+  if (window.FocusWide) return;
+  let off = false; try { off = localStorage.getItem('mkc:focusWideOff') === '1'; } catch (e) { /* storage blocked */ }
+  const FW = window.FocusWide = {
+    t: 0, cur: null,
+    on() { return !off && IS_TV && !!CFG.focusWide; },
+    fits(c) { return !!c && c.matches && c.matches('#homeRows section.row .rail>.card, #view-movies section.row .rail>.card, #view-series section.row .rail>.card') && !c.matches('.wide,.shp,.t10c,.ax-sq,.mk-fold,.bm,.fd-card') && !!c.dataset.id; },
+    pic(m) {
+      let u = (typeof metaBg === 'function' && metaBg(m)) || '';
+      if (/image\.tmdb\.org\/t\/p\//.test(u)) u = u.replace(/\/t\/p\/[a-z0-9]+\//, '/t/p/w780/');
+      return u;
+    },
+    open(c) {
+      if (!this.on() || !c.isConnected || document.activeElement !== c && !c.classList.contains('nav-focus')) return;
+      const m = (typeof S !== 'undefined' && S.metas.get(c.dataset.id)) || null; if (!m) return;
+      const u = this.pic(m); if (!u) return;
+      const ci = c.querySelector('.card-inner'); if (!ci) return;
+      const h = ci.offsetHeight, w0 = c.offsetWidth; if (!h || !w0) return;
+      this.close();
+      this.cur = c; c.classList.add('fw');
+      c.style.setProperty('width', Math.round(h * 16 / 9) + 'px', 'important'); ci.style.height = h + 'px';
+      const im = document.createElement('img'); im.className = 'fw-bg'; im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      im.onload = () => { if (this.cur === c) c.classList.add('fw-in'); };
+      im.onerror = () => { if (this.cur === c) this.close(); };
+      ci.appendChild(im);
+      if (!(window.WideFit && WideFit.take(im, u))) im.src = u;
+      // keep the whole card in view once it is wider
+      const rail = c.parentElement; if (rail && rail.scrollTo) {
+        const r = c.offsetLeft + c.offsetWidth - (rail.scrollLeft + rail.clientWidth);
+        if (r > 0) rail.scrollTo({ left: rail.scrollLeft + r + 24, behavior: 'smooth' });
+      }
+    },
+    close() {
+      const c = this.cur; this.cur = null; if (!c) return;
+      c.classList.remove('fw', 'fw-in'); c.style.removeProperty('width');
+      const ci = c.querySelector('.card-inner'); if (ci) { ci.style.height = ''; const b = ci.querySelector(':scope>.fw-bg'); if (b) b.remove(); }
+    },
+  };
+  document.addEventListener('focusin', (e) => {
+    clearTimeout(FW.t); const c = e.target && e.target.closest && e.target.closest('.card');
+    if (FW.cur && FW.cur !== c) FW.close();
+    if (!FW.on() || !FW.fits(c) || c === FW.cur) return;
+    FW.t = setTimeout(() => FW.open(c), 450);
+  }, true);
+  document.addEventListener('focusout', (e) => { const c = e.target && e.target.closest && e.target.closest('.card'); if (c && c === FW.cur) setTimeout(() => { if (FW.cur === c && !c.contains(document.activeElement)) FW.close(); }, 0); }, true);
+  try { CFG_HOOKS.push((k) => { if (k === 'focusWide' && !CFG.focusWide) FW.close(); }); } catch (e) { /* no hooks */ }
+  // Settings › Appearance › Home (TVs only: other screens can't use it)
+  let tries = 0;
+  const add = () => {
+    const ap = typeof secById === 'function' && secById('appearance');
+    if (!ap || !ap.rows) { if (++tries < 60) setTimeout(add, 500); return; }
+    if (ap._fw || !IS_TV || off) return; ap._fw = 1;
+    const rows = ap.rows;
+    ap.rows = () => {
+      const r = typeof rows === 'function' ? rows() : rows;
+      const row = { key: 'focusWide', label: 'Highlighted poster turns wide', help: 'Stop on a poster for a moment and it opens out to its wide picture. Moving on turns it back.', type: 'toggle', get: () => !!CFG.focusWide };
+      const at = r.findIndex((x) => x && x.key === 'pvTrailer');
+      return at < 0 ? [...r, row] : [...r.slice(0, at + 1), row, ...r.slice(at + 1)];
+    };
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(add, 0), { once: true }); else setTimeout(add, 0);
+})();
+/*mk-3242-menupos*/
+// 3.24.2 Settings › Appearance › Menu: Side or Top. Since 3.15.2 TVs and wide computer windows always got the side
+// menu; the only way back to the top menu was a support switch (localStorage mkc:sideOff=1). This puts that switch
+// in Appearance, on the screens that have the side menu. Per device, like before.
+(() => {
+  'use strict';
+  if (window.__mk3242menu) return; window.__mk3242menu = 1;
+  const get = () => { try { return localStorage.getItem('mkc:sideOff') === '1' ? 'top' : 'side'; } catch (e) { return 'side'; } };
+  const can = () => { try { return IS_TV || (!TOUCH_UI && innerWidth >= 1000); } catch (e) { return false; } };
+  let tries = 0;
+  const add = () => {
+    const ap = typeof secById === 'function' && secById('appearance');
+    if (!ap || !ap.rows || !window.MKRail) { if (++tries < 60) setTimeout(add, 500); return; }
+    if (ap._menuPos) return; ap._menuPos = 1;
+    const rows = ap.rows;
+    ap.rows = () => {
+      const r = typeof rows === 'function' ? rows() : rows;
+      if (!can()) return r;
+      const row = { key: 'menuPos', label: 'Menu', help: 'Down the left side, or across the top of the screen.', type: 'seg', options: [['side', 'Side'], ['top', 'Top']], get,
+        set: (v) => {
+          try { if (v === 'top') localStorage.setItem('mkc:sideOff', '1'); else localStorage.removeItem('mkc:sideOff'); } catch (e) { /* storage blocked */ }
+          try { MKRail.apply(); } catch (e) { /* next start */ }
+          try { Health.add('set:menuPos=' + v, 20); } catch (e) { /* no counter */ }
+        } };
+      const at = r.findIndex((x) => x && x.key === 'barStyle');
+      return at < 0 ? [row, ...r] : [...r.slice(0, at), row, ...r.slice(at)];
+    };
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(add, 0), { once: true }); else setTimeout(add, 0);
 })();
 </script>
 </body>

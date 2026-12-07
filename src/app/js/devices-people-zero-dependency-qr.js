@@ -735,6 +735,86 @@ const Party = {
     const now = Date.now(); if (now - (this.reAt.get(from) || 0) < 4000) return; this.reAt.set(from, now);
     this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost(), _to: from });
   },
+  /* 3.23.1 party return: a screen that left (app switched, phone call, locked, page reloaded or dropped by the phone,
+     network changed) comes back whole. Each link to a person has an id (lk); signals carry it and the id they expect at
+     the other end (rk), so a fresh link from the other side is answered with a fresh link instead of an old one that
+     can never connect again. retOn() false = mkc:partyRetOff rollback */
+  retOn() { try { return localStorage.getItem('mkc:partyRetOff') !== '1'; } catch (e) { return true; } },
+  dead(s) { return !!s && s.getTracks().length > 0 && s.getTracks().every((t) => t.readyState === 'ended'); },
+  relink(p, why) {
+    const keep = {}; ['name', 'voice', 'of', 'camOn', 'face', 'g', 'rtt'].forEach((k) => { if (p[k] !== undefined) keep[k] = p[k]; });
+    try { p.pc.close(); } catch (e) { /* closed */ } if (p.audio) p.audio.remove();
+    if (typeof Cams !== 'undefined') Cams.untile(p.id);
+    this.peers.delete(p.id); this.speaking.delete(p.id);
+    const n = this.peerFor(p.id, p.name); Object.assign(n, keep); n.seen = n.relAt = Date.now();
+    try { Health.add('note:party_relink', 5); } catch (e) { /* counts off */ }
+    return n;
+  },
+  /* a link that stays broken while the person is still talking (network change, the other side slept): ICE restart
+     first, then a fresh link. The side that opens the data channel goes first so both don't rebuild at once */
+  mend(now) {
+    this.peers.forEach((p) => {
+      const st = p.pc.connectionState, dead = st === 'failed' || st === 'disconnected' || st === 'closed', slow = (st === 'new' || st === 'connecting') && now - (p.made || now) > 6000;
+      if (!dead && !slow) { p.badAt = 0; p.iceAt = 0; return; }
+      if (!p.badAt) { p.badAt = now; return; }
+      if (now - (p.seen || 0) > 15000) return; // gone people leave by the 20 s rule
+      const t = now - p.badAt;
+      if (st === 'closed' || t >= (p.polite ? 2 : 1) * (slow ? 4000 : 10000)) { this.relink(p, st); return; }
+      if (dead && t > 4000 && !p.polite && !p.iceAt) { p.iceAt = now; try { p.pc.restartIce(); } catch (e) { /* older browser */ } }
+    });
+  },
+  /* back on screen, back from a frozen page or on a new network */
+  wake(why) {
+    if (!this.code || !this.retOn()) return;
+    const now = Date.now(), gap = now - (this.beatAt || now); this.beatAt = now;
+    if (why !== 'track') {
+      // this screen was the one away: people it hasn't heard from get 10 s more before they count as gone
+      this.peers.forEach((p) => { p.seen = Math.max(p.seen || 0, now - 10000); });
+      // a realtime socket that died while the page slept looks open until a heartbeat fails: test it now, not in 30 s
+      if (gap > 8000 || why === 'online' || why === 'show') realtimeClient().then((c) => { const r = c && c.realtime; if (!r || typeof r.sendHeartbeat !== 'function') return; Promise.resolve(r.sendHeartbeat()).catch(() => {}); setTimeout(() => { try { Promise.resolve(r.sendHeartbeat()).catch(() => {}); } catch (e) { /* gone */ } }, 2000); }).catch(() => {});
+      this.retryAt = 0;
+      const hi = () => { if (this.bus && this.code) this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); };
+      hi(); if (gap > 20000 || why === 'online') setTimeout(hi, 3500); // once more after a dead socket was replaced
+      if (why === 'online') this.peers.forEach((p) => { if (!p.polite && p.pc.signalingState !== 'closed') { try { p.pc.restartIce(); } catch (e) { /* older browser */ } } });
+    }
+    if (document.hidden) return;
+    // a phone call or the system can stop the mic, the camera and the voices' sound: bring back what was on
+    if (this.actx && this.actx.state !== 'running') this.actx.resume().catch(() => {});
+    this.peers.forEach((p) => { if (p.audio && p.audio.paused) p.audio.play().catch(() => {}); });
+    this.reviveMic();
+    if (typeof Cams !== 'undefined' && Cams.revive) Cams.revive();
+    // a guest catches up with the room at once (a paused film is not restarted while the page is hidden)
+    const st = typeof PartyLine !== 'undefined' ? PartyLine.lastSt : null;
+    if (why !== 'track' && st && !this.isHost() && st._from === this.hostId) { this.behind = false; this.applyState(st); }
+  },
+  async reviveMic() {
+    if (!this.dead(this.mic) || this.micBusy || document.hidden) return; this.micBusy = true;
+    let s = null; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { s = null; }
+    this.micBusy = false;
+    if (!this.dead(this.mic) || !this.code) { if (s) s.getTracks().forEach((t) => t.stop()); return; } // turned off meanwhile
+    // the call may still hold the mic: try again for half a minute, then show it as off
+    if (!s) { this.micTries = (this.micTries || 0) + 1; if (this.micTries < 6) setTimeout(() => this.reviveMic(), 5000); else { this.micTries = 0; this.mic = null; this.render(); } return; }
+    this.micTries = 0; const t = s.getAudioTracks()[0]; this.mic = s; t.addEventListener('ended', () => this.wake('track'));
+    this.peers.forEach((p) => { const snd = p.pc.getSenders().find((x) => x.track && x.track.kind === 'audio'); if (snd) snd.replaceTrack(t).catch(() => {}); else { try { p.pc.addTrack(t, s); } catch (e) { /* closed */ } } });
+    this.render();
+  },
+  /* the party survives the page being reloaded or dropped by the phone (same id, so the room knows who is back) */
+  save() {
+    if (!this.code || !this.retOn()) return;
+    const d = JSON.stringify({ c: this.code, id: this.me.id, h: this.realHost === this.me.id && !this.elected ? 1 : 0, at: Date.now() });
+    try { sessionStorage.setItem('mkc:partyNow', d); if (window.MKAndroid) localStorage.setItem('mkc:partyNow', d); } catch (e) { /* private mode */ }
+  },
+  forget() { try { sessionStorage.removeItem('mkc:partyNow'); localStorage.removeItem('mkc:partyNow'); } catch (e) { /* private mode */ } },
+  restore() {
+    if (this.code || !this.retOn()) return;
+    let d = null, app = false;
+    try { d = JSON.parse(sessionStorage.getItem('mkc:partyNow') || 'null'); if (!d && window.MKAndroid) { d = JSON.parse(localStorage.getItem('mkc:partyNow') || 'null'); app = true; } } catch (e) { d = null; }
+    this.forget();
+    // the Android app's page can be rebuilt by the system (no tab to keep it): only a few minutes count there
+    if (!d || typeof d.c !== 'string' || !/^[A-Z0-9]{6}$/.test(d.c) || typeof d.id !== 'string' || !/^[a-z0-9]{10}$/.test(d.id) || !(Date.now() - d.at < (app ? 300000 : 600000))) return;
+    this.me.id = d.id; this.join(d.c, !!d.h, true);
+    try { Health.add('note:party_back', 5); } catch (e) { /* counts off */ }
+  },
   // 2.78: someone without an account joined from a link (shown as Guest, never made the host)
   guestFlag() { return typeof Account !== 'undefined' && !Account.user ? 1 : 0; },
   openPanel() {
@@ -742,11 +822,14 @@ const Party = {
     else { openLayer('partyLayer'); this.render(); }
   },
   async create() { await this.join(roomCode(), true); },
-  async join(code, creating) {
+  async join(code, creating, back) {
     code = String(code || '').trim().toUpperCase(); if (code.length !== 6) { toast('Party codes have 6 characters', 'err'); return; }
     if (this.code) this.leave(true);
     this.code = code; this.hostId = creating ? this.me.id : ''; this.realHost = this.hostId; this.elected = false; this.chat = []; this.peers.clear(); this.offsets.clear();
     this.bus = new Bus(`party-${code}`, (m) => this.onMsg(m), this.me.id);
+    // the realtime line came back by itself (new network, page awake again): say hello so the room lists this screen again
+    // and links whose set-up messages were lost while it was down start over
+    { const b = this.bus; b.onState = (up) => { if (this.bus !== b || !this.retOn()) return; const now = Date.now(); if (!up) { b.downAt = now; return; } b.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); [...this.peers.values()].forEach((p) => { if (p.pc.connectionState !== 'connected' && ((p.made || 0) <= (b.downAt || 0) + 1000 || now - (p.relAt || 0) > 3000)) this.relink(p, 'bus'); }); }; }
     this.render(); this.pill();
     const ok = await this.bus.connect();
     if (!ok) { toast('The realtime service did not answer. Only other tabs on this computer can join right now.', 'err', 7000); try { Health.add('err:party_connect', 5); } catch (e) { /* counts off */ } }
@@ -755,11 +838,13 @@ const Party = {
     // pings (clock offsets, and proof that a member is still there) only while someone else is in the room
     clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.peers.size) this.send({ t: 'ping', a: Date.now() }); }, 5000);
     Usage.partyStart(!!creating);
-    if (creating) toast(`Party ${code} is open. Share the code or link.`, 'ok', 5000);
+    if (creating && !back) toast(`Party ${code} is open. Share the code or link.`, 'ok', 5000);
+    this.beatAt = Date.now(); this.save();
     this.render(); this.pill();
   },
-  leave(quiet) {
+  leave(quiet, keep) {
     if (!this.code) return;
+    if (!keep) this.forget();
     Usage.partyEnd();
     if (typeof PartyPlus !== 'undefined') PartyPlus.reset();
     try { this.bus && this.bus.send({ t: 'bye' }); } catch (e) { /* ignore */ }
@@ -790,6 +875,7 @@ const Party = {
         if (typeof PartyGuest !== 'undefined' && PartyGuest.gate(m, from)) break;
         if (typeof PartyPlus !== 'undefined' && PartyPlus.gate(m, from)) break;
         m.name = String(m.name || 'Guest').slice(0, 40);
+        const had = this.peers.has(from) && this.retOn(); // a hello from someone already listed (back from another app) isn't news
         this.peerFor(from, m.name).seen = Date.now();
         // the room's creator is its host; a claim counts only while no host is here, so nobody can take over
         if (m.host && from !== this.hostId && !this.isHost() && !(this.hostId && this.peers.has(this.hostId))) { this.hostId = from; this.realHost = from; this.elected = false; this.render(); }
@@ -797,9 +883,9 @@ const Party = {
         else if (m.host && from !== this.hostId && this.elected && from === this.realHost && this.prOn()) { const was = this.isHost(); this.hostId = from; this.elected = false; this.sysLine(`${m.name} is the host now`); this.render(); try { Health.add('note:party_rejoin', 5); } catch (e) { /* counts off */ } if (was) video.playbackRate = CFG.speed || 1; }
         if (!m.reply) this.bus.send({ t: 'hello', g: this.guestFlag(), name: this.name(), reply: true, host: this.isHost(), _to: from });
         if (this.isHost() && P.ctx) setTimeout(() => this.broadcastState('welcome'), 600);
-        this.sysLine(`${m.name} joined`); break;
+        if (!had) this.sysLine(`${m.name} joined`); break;
       }
-      case 'signal': this.onSignal(from, m.data); break;
+      case 'signal': this.onSignal(from, m.data, m); break;
       case 'bye': { const n = (this.peers.get(from) || {}).name; this.dropPeer(from); this.sysLine(`${n || 'Someone'} left`); this.electHost(); break; }
       // playback follows the host only, with sane values: members (or anyone who knows the code) can't drive the room
       case 'state': if (from === this.hostId && this.stateOk(m)) { if (typeof PartyLine !== 'undefined') PartyLine.lastSt = m; this.applyState(m); } break;
@@ -829,8 +915,11 @@ const Party = {
   peerFor(id, name) {
     let p = this.peers.get(id); if (p) { if (name) p.name = name; this.renderMembers(); return p; }
     const pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] });
-    p = { id, name: name || 'Guest', pc, dc: null, polite: this.me.id > id, makingOffer: false, ignoreOffer: false, audio: null, an: null, rtt: 0, seen: Date.now() };
+    p = { id, name: name || 'Guest', pc, dc: null, polite: this.me.id > id, makingOffer: false, ignoreOffer: false, audio: null, an: null, rtt: 0, seen: Date.now(), lk: rid(6), rlk: '', made: Date.now() };
     this.peers.set(id, p);
+    pc.addEventListener('signalingstatechange', () => { if (pc.signalingState === 'have-local-offer') p.offerAt = Date.now(); });
+    // tell the other side which link this is, so it drops an old link of its own (after onSignal noted theirs)
+    if (this.retOn()) setTimeout(() => { if (this.peers.get(id) === p) this.signal(id, { hi: 1 }); }, 0);
     pc.onnegotiationneeded = async () => { try { p.makingOffer = true; await pc.setLocalDescription(); this.signal(id, { description: pc.localDescription && pc.localDescription.toJSON() }); } catch (e) { /* retried on the next change */ } finally { p.makingOffer = false; } };
     pc.onicecandidate = ({ candidate }) => { if (candidate) this.signal(id, { candidate: candidate.toJSON() }); };
     pc.ondatachannel = (e) => this.wire(p, e.channel);
@@ -841,9 +930,20 @@ const Party = {
     this.renderMembers(); return p;
   },
   wire(p, dc) { p.dc = dc; dc.onopen = () => this.renderMembers(); dc.onclose = () => this.renderMembers(); dc.onmessage = (e) => { try { const m = JSON.parse(e.data); if (!this.bus || this.bus.seen.has(m._id)) return; this.bus.seen.add(m._id); if (m._to && m._to !== this.me.id) return; this.onMsg(m); } catch (err) { /* bad message */ } }; },
-  signal(to, data) { this.bus && this.bus.send({ t: 'signal', _to: to, data }); },
-  async onSignal(from, { description, candidate } = {}) {
-    const p = this.peerFor(from), pc = p.pc;
+  signal(to, data) { const p = this.peers.get(to), on = p && this.retOn(); this.bus && this.bus.send({ t: 'signal', _to: to, data, lk: on ? p.lk : undefined, rk: on ? p.rlk : undefined }); },
+  async onSignal(from, { description, candidate, hi } = {}, m) {
+    let p = this.peers.get(from);
+    if (p && m && typeof m.lk === 'string' && m.lk && this.retOn()) {
+      if (m.rk && m.rk !== p.lk) return; // meant for a link this screen already replaced; its hi tells them the new one
+      // a fresh link there: answer with one here. Also when this link's own offer went out long ago to a link that never
+      // answered (the other side was asleep): it would ignore their offer and both would wait for good
+      const stale = !p.rlk && p.pc.signalingState === 'have-local-offer' && Date.now() - (p.offerAt || 0) > 1500;
+      if (m.lk !== p.rlk) { if ((p.rlk || stale) && !m.rk && Date.now() - (p.relAt || 0) > 3000) p = this.relink(p, p.rlk ? 'new' : 'stale'); else p.rlk = m.lk; }
+    }
+    if (!p) p = this.peerFor(from);
+    if (m && typeof m.lk === 'string' && !p.rlk) p.rlk = m.lk;
+    if (hi) return;
+    const pc = p.pc;
     try {
       if (description) {
         const collision = description.type === 'offer' && (p.makingOffer || pc.signalingState !== 'stable');
@@ -865,6 +965,7 @@ const Party = {
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Voice needs MKCinema on an https address, such as app.mkcinema.app', 'err', 6000); return; }
     try { this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch (e) { toast(e && e.name === 'NotFoundError' ? 'No microphone was found' : 'Microphone permission was not given', 'err'); return; }
+    this.mic.getTracks().forEach((t) => t.addEventListener('ended', () => this.wake('track')));
     this.peers.forEach((p) => this.mic.getTracks().forEach((t) => p.pc.addTrack(t, this.mic)));
     toast('Your mic is on. The film dips while anyone talks.', 'ok'); this.render();
   },
@@ -907,6 +1008,8 @@ const Party = {
   heartbeat() {
     if (!this.code) return;
     const now = Date.now();
+    // timers stood still (page frozen, app in the background): this screen was away, not everyone else
+    if (this.retOn()) { if (this.beatAt && now - this.beatAt > 8000) this.wake('gap'); this.beatAt = now; this.save(); this.mend(now); }
     // a member that went quiet (power cut, killed browser, lost network) is dropped, and a lost host hands over
     let lost = false;
     this.peers.forEach((p) => {
@@ -915,7 +1018,7 @@ const Party = {
     });
     if (lost) this.electHost();
     // a party whose realtime channel didn't come up, or dropped, keeps trying every 20 s
-    if (this.bus && !this.bus.online && this.bus.reconnect && now - (this.retryAt || 0) > 20000) { this.retryAt = now; const b = this.bus; b.reconnect().then((ok) => { if (ok && this.bus === b) b.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); }).catch(() => {}); }
+    if (this.bus && !this.bus.online && this.bus.reconnect && now - (this.retryAt || 0) > 20000) { this.retryAt = now; const b = this.bus; b.reconnect().then((ok) => { if (ok && this.bus === b) { if (b.onState && this.retOn()) b.onState(true); else b.send({ t: 'hello', g: this.guestFlag(), name: this.name(), host: this.isHost() }); } }).catch(() => {}); }
     if (this.isHost() && this.peers.size && P.ctx && !video.paused) this.broadcastState('beat');
     this.pill();
   },
@@ -1009,7 +1112,11 @@ const Party = {
 $('#pParty').onclick = () => (Party.code && $('#partyDrawer').classList.contains('open') ? closeDrawers() : Party.openPanel());
 $('#partyPillBtn').onclick = () => Party.openPanel();
 ['play', 'pause', 'seeked'].forEach((ev) => video.addEventListener(ev, () => Party.local(ev)));
-addEventListener('beforeunload', () => { Party.leave(true); });
+addEventListener('beforeunload', () => { Party.leave(true, true); }); // kept: a reload comes back to the party (3.23.1 party return)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Party.wake('show'); });
+addEventListener('pageshow', (e) => { if (e.persisted) Party.wake('show'); });
+document.addEventListener('resume', () => Party.wake('show'));
+addEventListener('online', () => Party.wake('online'));
 {
   // keep the floating party pill off the player, and back once it closes
   const base = syncLayers; syncLayers = function () { base(); Party.pill(); };

@@ -23,7 +23,7 @@
       if (im && bg) {
         im.dataset.shpPoster = im.getAttribute('data-lsrc') || im.getAttribute('src') || '';
         im.setAttribute('data-wide', '1'); im.removeAttribute('data-alt');
-        if (im.hasAttribute('data-lsrc')) im.setAttribute('data-lsrc', bg); else im.setAttribute('src', bg);
+        if (im.hasAttribute('data-lsrc')) im.setAttribute('data-lsrc', bg); else if (!(window.WideFit && WideFit.take(im, bg))) im.setAttribute('src', bg);
       }
       if (shape === 'card' && !c.querySelector(':scope>.card-sub')) {
         const s = document.createElement('div'); s.className = 'card-sub';

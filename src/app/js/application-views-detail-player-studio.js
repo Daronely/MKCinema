@@ -205,6 +205,7 @@ function nextHero() {
   if (CFG.banner === 'off' || document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('saver-on') || S.view !== 'home' || scrollY > innerHeight) { S.heroAway = true; S.heroTimer = setTimeout(nextHero, 3000); return; }
   if (S.heroAway) { S.heroAway = false; S.heroTimer = setTimeout(nextHero, IS_TV ? 14000 : 9000); return; }
   if (IS_TV && performance.now() - TV_KEY_AT < 8000) { S.heroTimer = setTimeout(nextHero, 3000); return; }
+  if (S.heroHold) { S.heroTimer = setTimeout(nextHero, 3000); return; } /* 3.24 banner paused */
   showHero(S.heroIdx + 1, 1);
 }
 function showHero(i, dir = 1) {
@@ -2947,7 +2948,7 @@ async function boot() {
   const views = ['movie', 'series', 'tv', 'library', 'studio', 'calendar'], first = Layout.get().start;
   if (views.includes(start)) go(start); else if (views.includes(first) && !/^(play\?|resume\?|remote=|party=|mirror=|login=|tvlist=)/.test(start)) go(first); else renderHome();
   if (!/^(login|tvlist)=/.test(start)) maybeTour();
-  Deep.handle(); Governor.init(); PWA.init(); Support.maybe();
+  Party.restore(); Deep.handle(); Governor.init(); PWA.init(); Support.maybe();
   setTimeout(() => Layout.ask(), 1500);
   if (IS_TV) { setTimeout(() => Nav.settle(), 1200); setTimeout(() => Nav.settle(), 3500); }
   if (navigator.getGamepads && Array.from(navigator.getGamepads()).some(Boolean)) Pad.start();

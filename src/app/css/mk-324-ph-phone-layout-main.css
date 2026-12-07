@@ -1,0 +1,96 @@
+
+/* 3.24 phone layout (main UI on phones): one bottom bar with five sections, a small corner pill (updates, menu),
+   a tall banner with everything centred, the banner's colour flowing into the first rows, bigger posters and an
+   updates panel for series you follow. Emergency rollback: localStorage mkc:portraitOff=1 */
+#mkTabs,#mkNt,#mkNtBtn,#mkPhMark,#heroHold{display:none}
+#mkHeroCtl{display:contents}
+html.mk-ph .dock-wrap{display:none!important}
+html.mk-ph,html.mk-ph body{--dock-h:0px!important}
+html.mk-ph #app .wrap{padding-top:0!important}
+html.mk-ph #mkPillTog{display:none!important}
+/* bottom bar */
+html.mk-ph #mkTabs{display:flex;position:fixed;z-index:61;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));height:62px;padding:5px;box-sizing:border-box;border-radius:24px;background:rgba(var(--k0e0e10-c,14,14,16),.94);border:1px solid rgba(var(--kffffff-c,255,255,255),.1);box-shadow:0 14px 36px rgba(var(--k000000-c,0,0,0),.6);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);transition:transform .42s cubic-bezier(.2,.75,.2,1),opacity .3s ease}
+html.mk-ph #mkTabs button{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:19px;color:rgba(var(--kffffff-c,255,255,255),.62);font:600 11px/1 var(--f-ui,inherit);letter-spacing:.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .25s ease,color .25s ease}
+html.mk-ph #mkTabs button span{font-size:calc(11.5px * var(--ts,1))!important;line-height:1!important;font-weight:600!important}
+html.mk-ph #mkTabs button svg{width:21px;height:21px;stroke-width:1.9}
+html.mk-ph #mkTabs button.on{background:rgba(var(--kffffff-c,255,255,255),.1);color:var(--kf4f1ea,#f4f1ea)}
+html.mk-ph #mkTabs button:active{transform:scale(.96)}
+html.mk-ph #mkTabs button:focus-visible{outline:2px solid var(--kf4f1ea,#f4f1ea);outline-offset:-2px}
+body.mk-player-on #mkTabs,html.mk-ph body.layer-open #mkTabs{transform:translate3d(0,calc(100% + 20px + env(safe-area-inset-bottom,0px)),0);opacity:0;pointer-events:none}
+/* the old bottom bar becomes the small corner pill: updates + menu */
+html.mk-ph #mkPill{left:auto!important;right:max(14px,env(safe-area-inset-right,0px))!important;top:calc(10px + env(safe-area-inset-top,0px))!important;bottom:auto!important;height:44px!important;padding:3px!important;border-radius:22px!important;gap:2px;background:rgba(var(--k0e0e10-c,14,14,16),.55)!important;box-shadow:0 6px 20px rgba(var(--k000000-c,0,0,0),.35)!important}
+html.mk-ph #mkPill #mkPillSearch,html.mk-ph #mkPill .mkp-sep,html.mk-ph #mkPill .mkp-gap{display:none!important}
+html.mk-ph #mkPill button{flex:none!important;width:38px;height:38px;border-radius:19px!important;gap:0!important;position:relative}
+html.mk-ph #mkPill button span{display:none}
+html.mk-ph #mkPill button svg{width:20px!important;height:20px!important;opacity:1!important}
+html.mk-ph #mkNtBtn{display:flex}
+html.mk-ph #mkNtBtn.has::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--brand,#e8b04a);box-shadow:0 0 0 2px rgba(var(--k0e0e10-c,14,14,16),.9)}
+html.mk-ph #mkNtBtn[aria-expanded=true]{background:rgba(var(--kffffff-c,255,255,255),.12)}
+html.mk-ph.mk-pill.mk-pill-down #mkPill{transform:translate3d(0,calc(-100% - 20px - env(safe-area-inset-top,0px)),0)}
+/* Miko sits just above the bar on the right */
+/* 3.24.2 Miko sits in the top-right pill, out of the way */
+html.mk-ph #mkPill #mikoFab{position:relative!important;inset:auto!important;width:38px!important;height:38px!important;margin:0!important;padding:0!important;flex:none!important;transform:none!important;translate:none!important;z-index:auto!important;background:none!important;transition:none!important}
+html.mk-ph #mkPill #mikoFab span.mk-face{display:block!important;inset:4px;box-shadow:0 0 0 1.5px rgba(var(--kd9d4c7-c,217,212,199),.45)!important}
+html.mk-ph #mkPill #mikoFab span.mk-x{display:grid!important;inset:4px}
+html.mk-ph #mkPill #mikoFab .mk-x svg{width:18px!important;height:18px!important}
+html.mk-ph #mkPill #mikoFab span.mk-tip,html.mk-ph #mkPill #mikoFab::after{display:none!important}
+html.mk-ph #mkPill #mikoFab.away{display:none!important}
+/* Menu: a round icon like the others (its old label padding left a blank gap; under 380 px its icon was hidden) */
+html.mk-ph #mkPill #mkPillMenu{padding:0!important;width:38px!important}
+html.mk-ph #mkPill #mkPillSearch svg,html.mk-ph #mkPill #mkPillMenu svg{display:block!important}
+/* updates panel */
+html.mk-ph #mkNt{display:block;position:fixed;z-index:62;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:calc(62px + env(safe-area-inset-top,0px));max-height:min(70vh,560px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:24px;padding:18px 16px 12px;box-sizing:border-box;background:rgba(var(--k121216-c,18,18,22),.97);border:1px solid rgba(var(--kffffff-c,255,255,255),.08);box-shadow:0 24px 60px rgba(var(--k000000-c,0,0,0),.6);opacity:0;transform:translate3d(0,-8px,0) scale(.98);transform-origin:100% 0;pointer-events:none;transition:opacity .22s ease,transform .3s cubic-bezier(.2,.75,.2,1)}
+html.mk-ph #mkNt.open{opacity:1;transform:none;pointer-events:auto}
+#mkNt h2{margin:0 4px 12px!important;font-size:calc(19px * var(--ts,1))!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;text-transform:none!important;color:var(--kf4f1ea,#f4f1ea)!important}
+#mkNt .nt-empty{text-align:center;padding:26px 14px 30px;color:rgba(var(--kffffff-c,255,255,255),.62);font-size:calc(14.5px * var(--ts,1));line-height:1.5}
+#mkNt .nt-empty svg{width:30px;height:30px;opacity:.7;margin-bottom:12px}
+#mkNt .nt-empty b{display:block;margin-bottom:6px;color:var(--kf4f1ea,#f4f1ea);font-size:calc(18px * var(--ts,1))}
+#mkNt .nt-it{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:8px;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#mkNt .nt-it:active,#mkNt .nt-it:focus-visible{background:rgba(var(--kffffff-c,255,255,255),.07)}
+#mkNt .nt-it img{width:48px;height:72px;border-radius:10px;object-fit:cover;flex:none;background:rgba(var(--kffffff-c,255,255,255),.06)}
+#mkNt .nt-tx{min-width:0;flex:1}
+#mkNt .nt-tx b{display:block;color:var(--kf4f1ea,#f4f1ea);font-size:calc(15px * var(--ts,1));line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mkNt .nt-tx span{display:block;margin-top:3px;color:rgba(var(--kffffff-c,255,255,255),.62);font-size:calc(13px * var(--ts,1));line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mkNt .nt-tx em{font-style:normal;color:var(--brand,#e8b04a);font-weight:700;font-size:calc(11px * var(--ts,1));letter-spacing:.08em;text-transform:uppercase}
+#mkNt .nt-new{width:8px;height:8px;border-radius:50%;background:var(--brand,#e8b04a);flex:none}
+/* banner colour behind the top of Home */
+html.mk-ph #view-home{position:relative;isolation:isolate}
+html.mk-ph #view-home::before{content:"";position:absolute;z-index:-1;top:0;left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));height:calc(150vh / var(--zoom,1));background-color:rgb(var(--mk-amb,24,24,28));-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);transition:background-color 1s ease;pointer-events:none}
+html.mk-ph.mk-ph-home #mkPhMark{display:grid;place-items:center;position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));width:44px;height:44px;border-radius:50%;background:rgba(var(--k0e0e10-c,14,14,16),.55);box-shadow:0 6px 20px rgba(var(--k000000-c,0,0,0),.35);color:var(--kf4f1ea,#f4f1ea);pointer-events:none;transition:opacity .2s}
+html.mk-ph #mkPhMark svg{height:32px;width:auto;display:block}
+html.mk-ph body.layer-open #mkPhMark,html.mk-ph.mkp-aside #mkPhMark,html.mk-ph.mk-kb #mkPhMark{opacity:0}
+/* no banner: keep just enough room so the first row starts below the pill and the MK mark */
+html.mk-ph #hero#hero[hidden],html.mk-ph.ls-hero-off #hero#hero{display:block!important;height:calc(66px + env(safe-area-inset-top,0px))!important;min-height:0!important;padding:0!important;margin:0!important;visibility:hidden!important;pointer-events:none!important;overflow:hidden!important}
+html.mk-ph #hero#hero[hidden]>*,html.mk-ph.ls-hero-off #hero#hero>*{display:none!important}
+/* tall banner, everything centred (portrait phones) */
+@media (orientation:portrait){
+html.mk-ph.pv.pv-home #hero:not([hidden]),html.mk-ph #hero:not([hidden]){height:calc(84vh / var(--zoom,1))!important;min-height:560px!important;max-height:none!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;padding:0 0 18px!important;margin-top:0!important}
+html.mk-ph #hero #heroBg{top:0!important;bottom:0!important;height:auto!important;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 58%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 58%,transparent 100%)}
+html.mk-ph #hero #heroBg img{object-fit:cover!important;object-position:50% 22%!important;height:100%!important}
+html.mk-ph #hero #pvScrim{top:0!important;bottom:0!important;height:auto!important;background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,.4) 100%)!important}
+html.mk-ph #hero .hero-body{position:relative!important;z-index:2;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important;transform:none}
+html.mk-ph #hero #heroEyebrow,html.mk-ph #hero .hero-desc-slot,html.mk-ph #hero #pvHeroCast,html.mk-ph #hero #pvHeroTech,html.mk-ph #hero #heroInfo,html.mk-ph #hero #heroList,html.mk-ph #hero .hero-nav{display:none!important}
+html.mk-ph #hero #heroLogoWrap{display:flex!important;justify-content:center!important;align-items:flex-end!important;width:100%!important;height:112px!important;min-height:0!important;margin:0 0 14px!important}
+html.mk-ph #hero #heroLogoWrap .hero-logo{width:74%!important;height:112px!important;max-width:74%!important;max-height:112px!important;object-fit:contain!important;object-position:50% 100%!important;margin:0 auto!important}
+html.mk-ph #hero .mk-lfx-sh{display:none!important}
+html.mk-ph #hero .hero-title{text-align:center!important;margin:0 auto!important}
+html.mk-ph #hero #pvHeroRates,html.mk-ph #hero #heroMeta{justify-content:center!important;margin:0 auto 8px!important;width:auto!important;max-width:100%!important;flex-wrap:wrap}
+html.mk-ph #hero #heroMeta{font-size:calc(15px * var(--ts,1))!important;margin-bottom:18px!important}
+html.mk-ph #hero .actions{display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:10px!important;width:100%!important;margin:0!important}
+html.mk-ph #hero #heroPlay{order:0;flex:none!important;width:auto!important;min-width:0!important;padding:0 22px 0 8px!important;height:48px!important}
+html.mk-ph #hero #heroPlay small{display:none!important}
+html.mk-ph #hero #heroTrailer{order:1;display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;font-size:calc(15px * var(--ts,1))!important;flex:none!important;height:48px!important;padding:0 16px!important;border-radius:24px!important;background:rgba(var(--kffffff-c,255,255,255),.12)!important;border:0!important}
+html.mk-ph #hero #ezbHeroPill{order:2;flex:none!important;height:48px!important}
+html.mk-ph #mkHeroCtl{display:flex;position:relative;z-index:2;align-self:center;align-items:center;gap:4px;margin:18px auto 0;padding:6px 14px 6px 8px;border-radius:20px;background:rgba(var(--k000000-c,0,0,0),.32)}
+html.mk-ph #hero #heroDots{display:flex!important;position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;align-items:center;gap:6px;margin:0!important;padding:0!important;background:none!important}
+html.mk-ph #hero #heroDots button{width:6px!important;height:6px!important;min-width:0!important;padding:0!important;border-radius:3px!important;background:rgba(var(--kffffff-c,255,255,255),.35)!important;border:0!important;overflow:hidden;position:relative;transition:width .3s ease}
+html.mk-ph #hero #heroDots button.on{width:30px!important;background:rgba(var(--kffffff-c,255,255,255),.3)!important}
+html.mk-ph #hero #heroDots button.on::after{content:"";position:absolute;inset:0;background:var(--kf4f1ea,#f4f1ea);transform-origin:0 50%;animation:mkPhDot 9s linear forwards}
+html.mk-ph #hero.mk-hold #heroDots button.on::after{animation-play-state:paused}
+@keyframes mkPhDot{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+html.mk-ph #heroHold{all:unset;display:grid;place-items:center;width:26px;height:22px;margin-right:4px;color:var(--kf4f1ea,#f4f1ea);cursor:pointer}
+html.mk-ph #heroHold svg{width:15px;height:15px}
+}
+/* bigger posters: about 2.3 across, details under the picture */
+html.mk-ph .wrap .rail>.card:not(.wide){width:calc((100% - 28px) / 2.3)!important;max-width:200px}
+html.mk-ph .wrap .rail{gap:14px}

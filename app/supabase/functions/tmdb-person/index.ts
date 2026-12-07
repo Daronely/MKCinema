@@ -23,7 +23,7 @@
 // and no taste, history or account is ever sent here: just the one ask. Answers are trimmed to
 // the fields the person page draws. Calls must carry the project's publishable key in `apikey` (or `k`) and come from the live
 // sites (the same rule as debrid-relay). Nothing is stored and nothing is logged: this file has no console calls on purpose.
-const VERSION = 14;
+const VERSION = 15;
 const ORIGINS = [/^https:\/\/(mkcinema|mkctv)\.pages\.dev$/, /^https:\/\/((app|tv)\.)?mkcinema\.app$/];
 const RATE = { limit: 90, windowMs: 60_000 }; // per client IP, per isolate (best effort)
 const API = 'https://api.themoviedb.org/3';
@@ -421,6 +421,30 @@ async function answer(a: string, p: URLSearchParams): Promise<[number, unknown, 
     return [200, { results }, 6 * 3600];
   }
   // v9: a film's release days in the viewer's region (cinemas: TMDB types 2-3, at home: digital 4 and disc 5), for the Calendar
+  // v15: the other films in a film's series (TMDB collection), so the app can say when a new one comes out
+  if (a === 'coll') {
+    const tt = p.get('tt') || '';
+    if (!/^tt\d{5,10}$/.test(tt)) return [400, { error: 'bad title id' }, 0];
+    const f = await tmdb(`find/${tt}`, { external_source: 'imdb_id' });
+    const mv = f && (f.movie_results || [])[0];
+    if (!mv) return [200, { name: '', parts: [] }, 259200];
+    const d = await tmdb(`movie/${num(mv.id)}`, { language: lang });
+    const c = d && d.belongs_to_collection;
+    if (!c || !num(c.id)) return [200, { name: '', parts: [] }, 259200];
+    const col = await tmdb(`collection/${num(c.id)}`, { language: lang });
+    const now = Date.now(), parts: any[] = [];
+    for (const x of ((col && col.parts) || []).slice(0, 40)) {
+      const date = str(x && x.release_date, 10), at = Date.parse(date);
+      const part: any = { id: num(x && x.id), title: str(x && x.title, 200), date, poster: /^\/[\w-]+\.(jpg|png|webp)$/i.test((x && x.poster_path) || '') ? str(x.poster_path, 80) : '', tt: '' };
+      // IMDb ids only for films out in the last 120 days or due in the next 60 (the ones the app can announce)
+      if (at && at > now - 120 * 864e5 && at < now + 60 * 864e5 && parts.filter((q) => q.tt).length < 4) {
+        const ex = await tmdb(`movie/${part.id}/external_ids`);
+        if (ex && /^tt\d{5,10}$/.test(ex.imdb_id || '')) part.tt = ex.imdb_id;
+      }
+      parts.push(part);
+    }
+    return [200, { name: str(col && col.name, 160), parts }, 86400];
+  }
   if (a === 'release') {
     const tt = p.get('tt') || '', region = /^[A-Z]{2}$/.test(p.get('region') || '') ? p.get('region')! : 'US';
     if (!/^tt\d{5,10}$/.test(tt)) return [400, { error: 'bad title id' }, 0];

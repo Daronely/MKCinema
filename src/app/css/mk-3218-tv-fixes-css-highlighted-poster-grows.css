@@ -1,0 +1,6 @@
+
+/* 3.21.8: a highlighted poster grows 7% on TVs and ran into its own title under it (Card info: below). The title steps
+   down while its poster is highlighted. Card-shape cards keep their title inside the frame. */
+html.tv .card:not(.shp)>.card-sub{transition:transform .2s ease}
+html.tv .card.nav-focus:not(.shp)>.card-sub,html.tv .card:not(.shp):focus-visible>.card-sub{transform:translateY(14px)}
+html.tv.ls-cs-l .card.nav-focus:not(.shp)>.card-sub,html.tv.ls-cs-l .card:not(.shp):focus-visible>.card-sub{transform:translateY(17px)}

@@ -23,9 +23,12 @@ function ours(req) {
   if (site) return site === 'same-origin';
   return OWN.test(req.headers.get('referer') || '') || OWN.test(req.headers.get('origin') || '');
 }
+// only plain answer headers pass: Supabase's answers carry a set-cookie (its bot cookie), and Cloudflare's cache
+// silently refuses any answer with set-cookie, so copying all headers meant nothing was ever cached
+const KEEP_H = ['content-type', 'cache-control', 'x-content-type-options'];
 const out = (r, how) => {
-  const h = new Headers(r.headers);
-  ['access-control-allow-origin', 'access-control-allow-methods', 'access-control-allow-headers', 'access-control-max-age', 'vary'].forEach((k) => h.delete(k));
+  const h = new Headers();
+  KEEP_H.forEach((k) => { const v = r.headers.get(k); if (v) h.set(k, v); });
   h.set('x-mkc-edge', how);
   return new Response(r.body, { status: r.status, headers: h });
 };
@@ -42,7 +45,7 @@ export default {
     const fn = m[1];
     // one cache entry per lookup, whatever order or extra keys the app sends
     const q = new URLSearchParams([...url.searchParams].filter(([k]) => k !== 'k' && k !== '_').sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
-    const key = new Request(`https://mkc-tm.cache/${fn}?${q}`);
+    const key = new Request(`https://app.mkcinema.app/tm-cache/${fn}?${q}`); // own zone's host: the cache is per zone
     const cache = caches.default;
     const hit = await cache.match(key);
     if (hit) return out(hit, 'hit');
@@ -57,7 +60,7 @@ export default {
     const cc = r.headers.get('cache-control') || '';
     if (r.status === 200 && /max-age=\d+/.test(cc) && !/no-store/.test(cc)) {
       const keep = out(r.clone(), 'hit');
-      ctx.waitUntil(cache.put(key, keep).catch(() => {}));
+      ctx.waitUntil(cache.put(key, keep).catch((e) => console.log('cache put', String(e))));
     }
     return out(r, how);
   },

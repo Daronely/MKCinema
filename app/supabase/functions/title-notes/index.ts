@@ -4,7 +4,7 @@
 // secret TMDB_KEY that tmdb-person already uses, so no key ships in the app. Viewers with their own TMDB key ask TMDB
 // directly and never reach this function. Only an IMDb id is accepted. Calls must carry the project's publishable key
 // in `apikey` and come from the live sites. Nothing is stored and nothing is logged.
-const VERSION = 1;
+const VERSION = 2;
 const ORIGINS = [/^https:\/\/(mkcinema|mkctv)\.pages\.dev$/, /^https:\/\/((app|tv)\.)?mkcinema\.app$/];
 const RATE = { limit: 60, windowMs: 60_000 };
 const API = 'https://api.themoviedb.org/3';
@@ -88,7 +88,8 @@ export async function handle(req: Request): Promise<Response> {
   if (p.get('ping')) return json(200, { ok: true, v: VERSION, ready: !!TMDB_KEY });
   const wait = limited(clientIp(req));
   if (wait) return json(429, { error: 'Too many lookups. Wait a minute and try again.' }, 0, { 'retry-after': String(wait) });
-  if (!KEYS.has(req.headers.get('apikey') || '')) return json(401, { error: 'key missing or wrong' });
+  // v2: the key may ride in the address (`k`), so the browser needs no CORS pre-check (each one was a paid call)
+  if (!KEYS.has(req.headers.get('apikey') || p.get('k') || '')) return json(401, { error: 'key missing or wrong' });
   if (!okOrigin) return json(403, { error: 'for MKCinema only' });
   if (!TMDB_KEY) return json(503, { error: 'not set up yet' });
   try {

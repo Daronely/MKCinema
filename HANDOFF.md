@@ -498,3 +498,11 @@ Start the log with one **Baseline** entry (results of 4.1 before any change) and
 - B7 SubFit.lift: deliberate since 2.96.3 "steady subtitles" (lifting made subtitles jump); left as is.
 - B8 frame guard /yt/: no symptom; left as is. B10 duplicate block ids: nothing reads them and release scripts anchor on block ids; left as is.
 - Freebuff's picks-sheet stacking change and its other fixes listed as "already fixed" (stale-generation start, ahead(), Rescue.dispose, AudioLang.probe, Peak listener, idle-cost changes) were never pushed and are not in this branch.
+
+### 2026-12-07 02:30 · Supabase function calls · tmdb-person = 97% of calls, half of them CORS pre-checks
+- Status: fixed+verified (harness), not yet deployed
+- Found: 209k function calls in 24 h (free plan allows 550k a month). tmdb-person 202k: 105k OPTIONS forced by the `apikey` header, 10k 403s from local test copies, ~27k from test rigs.
+- Fix: netFetch sends tmdb-person/title-notes GETs to the site's own /tm/ (Cloudflare worker, tools/mkc-tm, runs the function files unchanged, shared cache), else to Supabase with the key as `k` (no pre-check); device cache (Cache Storage mkc-tm-1) and one call per lookup at once; non-live pages don't call. Functions tmdb-person v14 / title-notes v2 accept `k`. Rollback mkc:edgeTmOff=1.
+- Files: src/app/js/services-debrid-vault-rating-posters.js, app/index.html, app/supabase/functions/tmdb-person/index.ts, app/supabase/functions/title-notes/index.ts, tools/mkc-tm/
+- Verified by: worker harness 11/11 (direct TMDB and Supabase modes); browser harness 10/10 on the minified build; web-src check, minify, es-check 0, onclick stubs 0, smoke desktop + phone OK.
+- Risk: free Workers cap 100k requests/day; past it /tm/ fails and the app falls back to Supabase on its own.

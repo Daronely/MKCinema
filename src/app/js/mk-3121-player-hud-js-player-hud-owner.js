@@ -13,6 +13,9 @@
   const calm = () => (window.CFG && CFG.reduceMotion) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TR = (() => { try { return CSS.supports('translate', '0 1px'); } catch (e) { return false; } })();
   const vis = (e) => { if (!e || !e.getClientRects().length || e.closest('[hidden]')) return false; const c = getComputedStyle(e); return c.visibility !== 'hidden' && +c.opacity > 0.05; };
+  // the middle buttons fade in (opacity .35 s) the moment the loading cover leaves: a measure taken during that fade
+  // must still count them, so only display/visibility decide here (3.23: the name ran under them while loading)
+  const shown = (e) => { if (!e || !e.getClientRects().length || e.closest('[hidden]')) return false; return getComputedStyle(e).visibility !== 'hidden'; };
   const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const words = (e) => { try { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); if (r.width) return { l: r.left, t: r.top, r: r.right, b: r.bottom }; } catch (x) { /* box */ } return box(e); };
   const across = (a, b, m) => a.r > b.l - m && a.l < b.r + m;
@@ -54,16 +57,29 @@
       const ps = [...bd.children]; ps.forEach((x) => x.classList.remove('mk-hf-off'));
       for (let i = ps.length - 1; i > 0 && bd.scrollWidth > bd.clientWidth + 1; i--) ps[i].classList.add('mk-hf-off');
     }
-    if (!awake) { if (subs) { setSub(subs, 0); setSubHide(subs, false); } if (mid) setMid(mid, 0); if (h3 && h3.classList.contains('mk-hf-wrap')) { h3.classList.remove('mk-hf-wrap'); h3.style.maxWidth = ''; h3.style.fontSize = ''; } return; }
+    if (!awake) { if (subs) { setSub(subs, 0); setSubHide(subs, false); } if (mid) { setMid(mid, 0); mid.classList.remove('mk-hf-tight'); } if (h3 && h3.classList.contains('mk-hf-wrap')) { h3.classList.remove('mk-hf-wrap'); h3.style.maxWidth = ''; h3.style.fontSize = ''; } return; }
     // 1a) the name at full width first
     if (h3 && h3.classList.contains('mk-hf-wrap')) { h3.classList.remove('mk-hf-wrap'); h3.style.maxWidth = ''; h3.style.fontSize = ''; }
+    // two lines (a size step down if needed) before any "…"; done BEFORE the middle buttons measure the name, or they
+    // rise for one line and the second line lands on them (3.23: long names on short screens)
+    const wrapTo = (maxW) => {
+      h3.classList.add('mk-hf-wrap'); if (maxW) h3.style.maxWidth = `${maxW}px`;
+      h3.style.fontSize = ''; h3.classList.remove('mk-lf-free'); const fs0 = parseFloat(getComputedStyle(h3).fontSize);
+      // count the lines the words take (a clamped box can report no overflow while lines 3 and 4 hide under it)
+      const lines = () => { try { const g = document.createRange(); g.selectNodeContents(h3); const tops = new Set(); for (const x of g.getClientRects()) if (x.width > 1) tops.add(Math.round(x.top / 4)); return tops.size; } catch (e) { return 1; } };
+      const fits = () => h3.scrollHeight <= h3.clientHeight + 1 && h3.scrollWidth <= h3.clientWidth + 1 && lines() <= 2;
+      for (const k of [0.9, 0.8, 0.7]) { if (fits()) break; h3.style.fontSize = `${(fs0 * k).toFixed(1)}px`; }
+    };
+    if (h3 && vis(h3) && h3.scrollWidth > h3.clientWidth + 1) wrapTo(0);
     const obst = [];
     const add = (s, w) => { const e = typeof s === 'string' ? $q(s) : s; if (vis(e)) obst.push(w ? words(e) : box(e)); };
     // what the subtitles must clear: the bottom band (seek bar, bottom buttons, badges, end time, Skip); the name is
     // left of them and handled by the middle buttons instead (rising above it would put the words mid-screen)
-    if (bd && vis(bd)) [...bd.children].forEach((x) => add(x)); add('#rxEnds', true); add('#skipBtn');
+    if (bd && vis(bd)) [...bd.children].forEach((x) => add(x)); add('#rxEnds', true); const n0 = obst.length; add('#skipBtn'); const skipIn = obst.length > n0;
     ['#seek', '#pxSeekRow', '.hud-bot .ctl', '.rx-time', '#upNext'].forEach((s) => add(s));
-    const band = [...obst]; const low = [...obst]; add(h3, true); add('#pSub', true); low.push(...obst.slice(low.length));
+    const band = [...obst]; const nSkip = n0;
+    // the middle buttons don't rise for the Skip button (3.10.5 places it below them on short screens instead)
+    const low = obst.filter((o, i) => !(i === nSkip && skipIn)); add(h3, true); add('#pSub', true); low.push(...obst.slice(band.length));
     // 3) subtitles above everything they would sit on
     let subRows = null, subPlan = 0;
     if (subs && !subs.hidden && subs.children.length && window.SubFit) {
@@ -84,23 +100,31 @@
     }
     // 1b) the middle buttons rise above the name, badges and lifted subtitles (as far as the top row allows)
     let m0 = null;
-    if (mid && vis(mid)) {
-      const btns = [...mid.children].filter(vis);
+    if (mid && shown(mid)) {
+      const btns = [...mid.children].filter(shown);
       if (btns.length) {
-        let t = Infinity, b = -Infinity, l = Infinity, r = -Infinity;
-        for (const e of btns) { const x = e.getBoundingClientRect(); t = Math.min(t, x.top); b = Math.max(b, x.bottom); l = Math.min(l, x.left); r = Math.max(r, x.right); }
-        { const u = liveMid(mid); t += u; b += u; }
         const top = $q('#hud .hud-top'); const ceil = top && vis(top) ? top.getBoundingClientRect().bottom + 10 : 10;
-        const needFor = (list) => { let n = 0; for (const o of list) if (across(o, { l, r }, 12) && o.t < b + 10 && o.b > t - 10) n = Math.max(n, b - o.t + 12); return n; };
-        let need = needFor(subRows ? [...low, subRows] : low);
-        if (subRows && need > t - ceil) {
-          // a short screen with no room for both: the subtitles step out of the way (fade) while the controls show
-          subRows = null; subPlan = -1; need = needFor(low);
-        }
+        let t, b, l, r, need;
+        const plan = () => {
+          t = Infinity; b = -Infinity; l = Infinity; r = -Infinity;
+          for (const e of btns) { const x = e.getBoundingClientRect(); t = Math.min(t, x.top); b = Math.max(b, x.bottom); l = Math.min(l, x.left); r = Math.max(r, x.right); }
+          { const u = liveMid(mid); t += u; b += u; }
+          const needFor = (list) => { let n = 0; for (const o of list) if (across(o, { l, r }, 12) && o.t < b + 10 && o.b > t - 10) n = Math.max(n, b - o.t + 12); return n; };
+          need = needFor(subRows ? [...low, subRows] : low);
+          if (subRows && need > t - ceil) {
+            // a short screen with no room for both: the subtitles step out of the way (fade) while the controls show
+            subRows = null; subPlan = -1; need = needFor(low);
+          }
+        };
+        // 3.23: on the smallest phones sideways (568x320) rising isn't enough and the name had under 100 px left of
+        // the -10 s button: the three buttons draw closer and a little smaller, which frees room for the name
+        if (mid.classList.contains('mk-hf-tight')) mid.classList.remove('mk-hf-tight');
+        plan();
+        if (need > t - ceil) { mid.classList.add('mk-hf-tight'); plan(); }
         const up = Math.max(0, Math.min(need, t - ceil));
         setMid(mid, up); m0 = { l, r, t: t - up, b: b - up };
       }
-    }
+    } else if (mid && mid.classList.contains('mk-hf-tight')) mid.classList.remove('mk-hf-tight');
     if (subs) { if (subPlan < 0) { setSub(subs, 0); setSubHide(subs, true); } else { setSub(subs, subPlan); setSubHide(subs, false); } }
     // 1c) the name never runs into the middle buttons or the lifted subtitles, and never ends in "…" when two lines
     // (a size step down if needed) can hold it
@@ -108,13 +132,7 @@
       const w = words(h3), hl = h3.getBoundingClientRect().left;
       let edge = Infinity;
       for (const o of [m0, subRows]) if (o && across(w, o, 12) && w.t < o.b + 10 && w.b > o.t - 10 && o.l > hl + 60) edge = Math.min(edge, o.l);
-      const cut = h3.scrollWidth > h3.clientWidth + 1;
-      if (edge < Infinity || cut) {
-        h3.classList.add('mk-hf-wrap'); if (edge < Infinity) h3.style.maxWidth = `${Math.max(140, Math.floor(edge - 18 - hl))}px`;
-        const fs0 = parseFloat(getComputedStyle(h3).fontSize);
-        const fits = () => h3.scrollHeight <= h3.clientHeight + 1 && h3.scrollWidth <= h3.clientWidth + 1;
-        for (const k of [0.9, 0.8, 0.7]) { if (fits()) break; h3.style.fontSize = `${(fs0 * k).toFixed(1)}px`; }
-      }
+      if (edge < Infinity) wrapTo(Math.max(140, Math.floor(edge - 18 - hl)));
     }
   }
   /* 5) "No sound?" bar: it still said "Run mkcinema-server.js with ffmpeg … or open it in a player app" with outside
@@ -139,11 +157,20 @@
     mo($q('#pSub'), { childList: true, characterData: true, subtree: true });
     mo($q('#skipBtn'), { attributes: true, attributeOldValue: true, attributeFilter: ['hidden'] });
     mo($q('#rxInfo') || $q('.hud-bot'), { childList: true, subtree: true });
+    // 3.23: the middle buttons appear when the loading cover, a message or the simple menu goes away, with no change
+    // on #hud or #player, so the fit never ran and the name stayed under the -10 s button (owner's phone, sideways)
+    mo($q('#pLoad'), { attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] });
+    mo($q('#pMsg'), { attributes: true, attributeOldValue: true, attributeFilter: ['hidden'] });
+    mo($q('#optMenu'), { attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] });
+    if (window.ResizeObserver) { const ro = new ResizeObserver(later); ['#hudMid', '#pTitle', '#rxInfo', '#hud .hud-top'].forEach((s) => { const e = $q(s); if (e) ro.observe(e); }); }
+    pl.addEventListener('transitionend', (e) => { if (e.propertyName === 'opacity' && e.target.matches && e.target.matches('.hud-mid, .hud-bot, .rx-info, .hud-top')) later(); });
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(later); } catch (e) { /* old engine */ }
     addEventListener('resize', later);
     // the subtitle box: SubFit's own lift is off since 2.96.3; this one replaces it and follows every new line
     if (window.SubFit) SubFit.lift = function () { later(); };
     const hook = () => { const s = $q('#mkSubs'); if (s && !s._mkHf) { s._mkHf = 1; mo(s, { childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden'] }); } };
-    hook(); setInterval(() => { if (!pl.hidden) hook(); }, 2000);
+    // and a safety net: one fit every 2 s while the controls show, for any other way the layout can change
+    hook(); setInterval(() => { if (!pl.hidden) { hook(); if (!hud.classList.contains('idle')) later(); } }, 2000);
     const rb = $q('#rescueBar'); if (rb) { new MutationObserver(() => tidySound(rb)).observe(rb, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); tidySound(rb); }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

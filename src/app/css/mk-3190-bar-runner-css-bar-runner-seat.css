@@ -18,3 +18,7 @@ html.tv .mkr-chips .mkr-av{width:30px;height:30px}
 .mkr-chips .mkr-off{display:block;position:relative;box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2px solid rgba(var(--kffffff-c,255,255,255),.55)}
 .mkr-chips .mkr-off::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:100%;margin:-50% 0 0 -1px;background:rgba(var(--kffffff-c,255,255,255),.55);transform:rotate(45deg)}
 html.tv .mkr-chips .mkr-off{width:30px;height:30px}
+/* 3.23: the runner's head touched the year line / badges just above the bar: room above the bar while a runner is on */
+html.mk-rx[data-mkrun] #player .rx-info{margin-bottom:26px}
+html.tv.mk-rx[data-mkrun] #player .rx-info{margin-bottom:30px}
+@media (max-height:500px),(max-width:600px){html.mk-rx[data-mkrun]:not(.tv) #player .rx-info{margin-bottom:22px}}

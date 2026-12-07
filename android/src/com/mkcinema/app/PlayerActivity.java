@@ -129,6 +129,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         time = text(15, 0xFFE9E6DE, Typeface.NORMAL);
         note = text(15, 0xFFCDB47E, Typeface.NORMAL);
         title.setText(i.getStringExtra("title")); sub.setText(i.getStringExtra("sub"));
+        // 1.19.7: a very long film name keeps to two lines instead of pushing the bar up the screen
+        title.setMaxLines(2); title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(title); bar.addView(sub);
         // the bar sits in a taller strip so a finger can drag it
         FrameLayout seekBox = new FrameLayout(this);
@@ -157,6 +159,13 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback, 
         bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             float y = bar.getVisibility() == View.VISIBLE ? -Math.max(0, bar.getHeight() - 30 * d) : 0;
             if (subLine.getTranslationY() != y) { subLine.setTranslationY(y); subImg.setTranslationY(y); }
+            // 1.19.7: Skip intro / Next episode sat at a fixed 150 dp, on top of a long film name in the bar: it now
+            // rests just above the bar's words while the bar shows, and back at its spot when the bar hides
+            if (skipBtn != null) {
+                float top = bar.getHeight() - bar.getPaddingTop(); // the bar's words start here, counted from the bottom
+                float sy = bar.getVisibility() == View.VISIBLE ? -Math.max(0, top + 12 * d - 150 * d) : 0;
+                if (skipBtn.getTranslationY() != sy) skipBtn.setTranslationY(sy);
+            }
         });
         // 1.9.0: Skip intro / recap / ending, and Next episode in the credits
         skipBtn = text(17, 0xFF0B0B0C, Typeface.BOLD); skipBtn.setVisibility(View.GONE);

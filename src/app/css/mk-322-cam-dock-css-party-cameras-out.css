@@ -1,0 +1,31 @@
+
+/* 3.22 party cameras out of the way: corners, shrink while watching, per-face hide (transform/opacity only) */
+#camStrip .cam-tiles{transition:transform .4s cubic-bezier(.2,.7,.2,1),opacity .4s ease;transform-origin:left top}
+#camStrip .cam-t{pointer-events:auto;touch-action:none;cursor:grab;transition:border-color .2s,transform .25s ease,opacity .4s ease}
+#camStrip.cd-drag{transition:none;z-index:96}
+#camStrip.cd-drag .cam-t{cursor:grabbing}
+#camStrip .cam-t.cd-gone{display:none}
+#camStrip.cd-tr,#camStrip.cd-br{left:auto;right:max(16px,env(safe-area-inset-right,0px));align-items:flex-end}
+#camStrip.cd-bl,#camStrip.cd-br{top:auto;bottom:calc(232px + env(safe-area-inset-bottom,0px))}
+#camStrip.cd-tr .cam-tiles{transform-origin:right top}
+#camStrip.cd-bl .cam-tiles{transform-origin:left bottom}
+#camStrip.cd-br .cam-tiles{transform-origin:right bottom}
+#camStrip.cd-tr .cam-t,#camStrip.cd-br .cam-t{transform-origin:right center}
+/* while the film plays: small and quiet in the corner, the one talking a little brighter; or gone until a press */
+#camStrip.cd-small .cam-tiles{transform:translateY(-56px) scale(.5)}
+#camStrip.cd-small.cd-bl .cam-tiles,#camStrip.cd-small.cd-br .cam-tiles{transform:translateY(190px) scale(.5)}
+#camStrip.cd-small .cam-t{opacity:.62;pointer-events:none}
+#camStrip.cd-small .cam-t.talk{opacity:1}
+#camStrip.cd-away .cam-tiles{opacity:0;transform:scale(.92)}
+#camStrip.cd-away .cam-t{pointer-events:none}
+/* one face's hide button: on hover with a mouse, after a tap on touch screens */
+#camStrip .cd-x{position:absolute;top:5px;right:5px;width:26px;height:26px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(var(--k000000-c,0,0,0),.66);color:var(--kffffff,#fff);opacity:0;transform:scale(.8);transition:opacity .18s,transform .18s;cursor:pointer}
+#camStrip .cam-t:hover .cd-x,#camStrip .cam-t.cd-tap .cd-x,#camStrip .cd-x:focus-visible{opacity:1;transform:none}
+#camStrip.cd-small .cd-x,#camStrip.cd-away .cd-x,#camStrip.cd-drag .cd-x{opacity:0!important}
+#camStrip .cd-back{pointer-events:auto;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(var(--kffffff-c,255,255,255),.18);background:rgba(var(--k000000-c,0,0,0),.66);color:var(--kffffff,#fff);font:600 calc(12px * var(--ts,1))/1 var(--f-body,inherit);cursor:pointer}
+#camStrip .cd-back[hidden]{display:none}
+.cd-row .cd-lab{flex-basis:100%;font:600 calc(12px * var(--ts,1))/1.2 var(--f-body,inherit);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:2px 0 2px;padding-inline:4px}
+.cd-row .chip.cd-off{opacity:.6}
+.tv #camStrip .cd-x{display:none}
+@media (max-width:700px){#camStrip.cd-small .cam-tiles{transform:translateY(-40px) scale(.6)}#camStrip.cd-small.cd-bl .cam-tiles,#camStrip.cd-small.cd-br .cam-tiles{transform:translateY(60px) scale(.6)}#camStrip.cd-bl,#camStrip.cd-br{bottom:calc(104px + env(safe-area-inset-bottom,0px))}#camStrip .cd-x{width:24px;height:24px}}
+@media (max-height:520px){#camStrip:not(.big) .cam-t{width:84px}#camStrip.cd-bl,#camStrip.cd-br{bottom:calc(112px + env(safe-area-inset-bottom,0px))}#camStrip.cd-small.cd-bl .cam-tiles,#camStrip.cd-small.cd-br .cam-tiles{transform:translateY(80px) scale(.6)}#camStrip.cd-small .cam-tiles{transform:translateY(-40px) scale(.6)}}

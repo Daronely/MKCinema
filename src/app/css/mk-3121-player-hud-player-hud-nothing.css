@@ -7,3 +7,9 @@ html:not(.mk-hud4off) #player .mk-pbdg .pb.mk-hf-off{display:none}
 html:not(.mk-hud4off) #player #pTitle.mk-hf-wrap{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 @media (orientation:landscape) and (max-height:600px){html:not(.mk-hud4off) body.mk-player-on #toasts{top:calc(12px + env(safe-area-inset-top,0px))}}
 html:not(.mk-hud4off).mk-rx #player.pc-panel .skip-btn{opacity:0!important;pointer-events:none!important}
+/* 3.23: smallest phones sideways, the middle buttons draw closer and a little smaller so the film name has room */
+html:not(.mk-hud4off).mk-rx #player .hud-mid.mk-hf-tight{--rx-mid:54px;gap:clamp(22px,5vw,40px)}
+html:not(.mk-hud4off).mk-rx #player .hud-mid.mk-hf-tight .ibtn svg{width:26px;height:26px}
+html:not(.mk-hud4off).mk-rx #player .hud-mid.mk-hf-tight #pmPlay svg{width:32px;height:32px}
+/* 3.23: when the Skip button has to sit low (short screens held sideways), the end time under it steps aside */
+html:not(.mk-hud4off).mk-skip-low.mk-rx #player #rxEnds{opacity:0}

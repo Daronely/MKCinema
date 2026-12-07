@@ -79,6 +79,11 @@
         t.classList.remove('mk-lf-free');
         // a few px of height is glyph overhang (line-height 1.12), not a cut line; a cut line is a whole line taller
         var free = !!(t.clientHeight && t.clientWidth && t.scrollHeight <= t.clientHeight + 6 && t.scrollWidth <= t.clientWidth + 1);
+        // 3.23: a two-line clamped name can report no overflow while lines 3 and 4 hide under the clamp; freeing it
+        // then showed all four lines over the middle buttons. Count the lines the words really take.
+        if (free && t.classList.contains('mk-hf-wrap')) {
+          try { var g = document.createRange(); g.selectNodeContents(t); var rs = g.getClientRects(), tops = {}, n = 0; for (var i = 0; i < rs.length; i++) { if (rs[i].width > 1) { var k = Math.round(rs[i].top / 4); if (!tops[k]) { tops[k] = 1; n++; } } } if (n > 2) free = false; } catch (e3) { /* keep */ }
+        }
         if (free) t.classList.add('mk-lf-free');
         if (mo) mo.takeRecords(); // our own class change must not wake the observer again
       };

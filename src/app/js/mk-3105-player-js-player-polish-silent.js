@@ -43,7 +43,19 @@
             if (!more) break; up += more;
           }
           up = Math.min(up, innerHeight * 0.4);
-        }
+          // 3.23: on short screens held sideways (568x320) that lift put the button on the +10 s button. It stops below
+          // the middle buttons (where they come to rest after their own rise) and the end time steps aside under it.
+          let low = false;
+          const mid = $q('#hudMid');
+          if (up && mid && mid.getClientRects().length && getComputedStyle(mid).visibility !== 'hidden') {
+            const ty = (v) => { const n = String(v || '').trim().split(/\s+/); return n.length > 1 ? parseFloat(n[1]) || 0 : 0; };
+            const adj = TR ? ty(mid.style.translate) - ty(getComputedStyle(mid).translate) : 0;
+            let mb = -Infinity;
+            for (const e of mid.children) { if (!e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue; const m = e.getBoundingClientRect(); if (m.right > r.left - 8 && m.left < r.right + 8) mb = Math.max(mb, m.bottom + adj); }
+            if (mb > -Infinity && B0 - up - r.height < mb + 8) { up = Math.max(0, B0 - r.height - mb - 8); low = true; }
+          }
+          document.documentElement.classList.toggle('mk-skip-low', low);
+        } else document.documentElement.classList.remove('mk-skip-low');
         // the separate translate property: the button's own entrance animation (transform) can't override it
         if (TR) { const want = up ? `0px ${-Math.round(up)}px` : ''; if (sk.style.translate !== want) sk.style.translate = want; }
         else { const want = up ? `translateY(${-Math.round(up)}px)` : ''; if (sk.style.transform !== want) sk.style.transform = want; }
@@ -67,6 +79,8 @@
     const sk = $q('#skipBtn'); if (sk) new MutationObserver(later).observe(sk, { attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'], childList: true, subtree: true });
     new MutationObserver(later).observe(player, { attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] });
     const ends = $q('#rxEnds'); if (ends) new MutationObserver(later).observe(ends, { childList: true, characterData: true, subtree: true });
+    // the middle buttons rise and fall on their own (3.12.1 player HUD): the Skip button follows where they come to rest
+    const hm = $q('#hudMid'); if (hm) new MutationObserver(later).observe(hm, { attributes: true, attributeOldValue: true, attributeFilter: ['style'] });
     addEventListener('resize', later);
     /* ---- 7) the page under the player rests: no looping animations, no poster checks until it shows again ---- */
     const onOff = () => { const on = !player.hidden; document.body.classList.toggle('mk-pp-on', on); if (!on && pendSweep) { pendSweep = false; try { PhoneImgs.sweep(); } catch (e) { /* posters load on scroll */ } } };

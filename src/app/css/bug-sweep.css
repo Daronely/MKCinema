@@ -3,6 +3,8 @@
 @media (max-width:400px){.dock-tools{gap:2px}.dock .dock-tools .ibtn{width:40px}.dock .brand{padding-right:4px}}
 @media (max-width:340px){.dock .dock-tools .ibtn{width:36px}.dock .brand{padding-right:2px}}
 html.tv .rail{margin-left:calc(-1 * var(--tv-g,16px));margin-right:calc(-1 * var(--tv-g,16px));padding-left:var(--tv-g,16px);padding-right:var(--tv-g,16px);scroll-padding-inline:var(--tv-g,16px)}
+/* 3.23.1 phones: rows run to the screen edges, so the next card is cut by the screen, not 16 px inside it */
+body.mk-phone .wrap .rail{--mk-rg:max(16px,env(safe-area-inset-left,0px));--mk-rgr:max(16px,env(safe-area-inset-right,0px));margin-left:calc(-1 * var(--mk-rg));margin-right:calc(-1 * var(--mk-rgr));padding-left:var(--mk-rg);padding-right:var(--mk-rgr);scroll-padding-inline:var(--mk-rg) var(--mk-rgr)}
 .hero-logo.logo-dark,.pk-det-logo.logo-dark,#pLoadArt img.logo-dark{filter:brightness(0) invert(1) drop-shadow(0 4px 18px rgba(var(--k000000-c,0,0,0),.65))!important}
 @media (hover:none){.foot>span:last-child{display:none}}
 html.tv .foot>span:last-child{display:none}

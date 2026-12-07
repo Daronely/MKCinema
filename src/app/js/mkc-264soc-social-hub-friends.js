@@ -48,6 +48,12 @@ const Social = {
     ['liked10', 'Well liked', 'Get 10 kudos from friends', 'heart', 's'],
     ['liked50', 'Fan favourite', 'Get 50 kudos from friends', 'heart', 'g'],
   ],
+  /* 3.24 trophy art: medal picture over the icon (icon shows if the picture is missing). Rollback mkc:troArtOff=1 */
+  troArt(d) {
+    const i = `<i data-lucide="${d[3]}"></i>`;
+    try { if (localStorage.getItem('mkc:troArtOff') === '1') return i; } catch (e) {}
+    return `${i}<img class="soc-art" src="tr/${/^club\d+$/.test(d[0]) ? `club-${d[4]}` : d[0]}.webp" alt="" data-gone="" data-nofb="1" width="60" height="60" decoding="async">`;
+  },
   troDef(id) {
     const d = this.TRO.find((t) => t[0] === id); if (d) return d;
     const y = /^club(\d{1,2})$/.exec(id); if (y) { const n = +y[1]; return [id, `${n}-Year Club`, `${n} year${n > 1 ? 's' : ''} on MKCinema`, 'cake', n >= 5 ? 'g' : n >= 2 ? 's' : 'b']; }
@@ -282,7 +288,7 @@ const Social = {
     const got = Object.entries(tro || {}).map(([id, at]) => [this.troDef(id), at]).filter(([d]) => d);
     const order = { p: 0, g: 1, s: 2, b: 3 };
     got.sort((a, b) => order[a[0][4]] - order[b[0][4]] || (b[1] || 0) - (a[1] || 0));
-    let html = got.map(([d, at]) => `<div class="soc-tro t-${d[4]}" title="${esc(`${d[1]}: ${d[2]}`)}"><span class="soc-med"><i data-lucide="${d[3]}"></i></span><b>${esc(d[1])}</b><small>${esc(at > 1e11 ? new Date(at).toLocaleDateString(appLocale(), { month: 'short', year: 'numeric' }) : this.TIERS[d[4]])}</small></div>`).join('');
+    let html = got.map(([d, at]) => `<div class="soc-tro t-${d[4]}" title="${esc(`${d[1]}: ${d[2]}`)}"><span class="soc-med">${this.troArt(d)}</span><b>${esc(d[1])}</b><small>${esc(at > 1e11 ? new Date(at).toLocaleDateString(appLocale(), { month: 'short', year: 'numeric' }) : this.TIERS[d[4]])}</small></div>`).join('');
     if (withLocked && m) {
       html += this.TRO.filter((d) => d[5] && !tro[d[0]]).map((d) => { const have = Math.min(d[6], Math.floor(m[d[5]] || 0)); return `<div class="soc-tro locked" title="${esc(d[2])}"><span class="soc-med"><i data-lucide="lock"></i></span><b>${esc(d[1])}</b><small>${esc(d[2])}</small><span class="soc-prog" style="--v:${(have / d[6]).toFixed(3)}"><i></i></span><small class="tnum">${have.toLocaleString()} / ${d[6].toLocaleString()}</small></div>`; }).join('');
     }

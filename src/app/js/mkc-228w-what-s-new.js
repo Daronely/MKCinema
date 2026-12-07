@@ -8,6 +8,12 @@
    Add each release at the top of RELEASES when its version goes out. */
 /* 2.67.1 tv-playback */
 const RELEASES = [
+  { v: '3.24.0', date: '2026-12-07', items: [
+    ['new', 'New trophies', 'Every trophy in the Social Hub now has its own medal.'],
+  ] },
+  { v: '3.23.0', date: '2026-12-07', items: [
+    ['new', 'Browse live streams like films', 'Twitch and Kick streams now browse like films and series: rows of streams, a page for each one, and Watch opens full screen and sideways on phones. Add any row to Home with one tap, and find it all in Settings › Live streams.'],
+  ] },
   { v: '3.22.0', date: '2026-12-07', items: [
     ['new', 'Party cameras stay out of the way', 'While the film plays, party cameras shrink into a corner and come back when you pause or press the remote. Drag them to any corner, or hide one person with a tap. Faces now show in full screen on phones too.'],
   ] },

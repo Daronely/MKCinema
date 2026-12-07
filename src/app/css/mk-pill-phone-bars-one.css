@@ -4,7 +4,7 @@
    Motion: transform/opacity only. 2.90.3: the bars step aside the moment a full-screen page opens (no flash). 2.90.2: Miko rises past the top of the bar. 2.90.1: see-through bars, Miko in the bar, a sliding highlight on the sections,
    steady section widths, a softer section change, and the card glow only with a remote or keyboard. */
 html.mk-pill{--mkp-r:18px;--mkp-ri:12px;--mkp-bg:rgba(var(--k0e0e10-c,14,14,16),.9);--mkp-line:rgba(var(--kffffff-c,255,255,255),.12);--mkp-ink:var(--kf4f1ea,#f4f1ea);--mkp-dim:rgba(var(--kffffff-c,255,255,255),0.69);--mkp-lift:78px;--mkp-ease:cubic-bezier(.2,.75,.2,1)}
-html.mk-pill:not(.lite) body.fx-hi{--mkp-bg:rgba(var(--k0e0e10-c,14,14,16),.7)}
+html.mk-pill:not(.lite) body.fx-hi{--mkp-bg:rgba(var(--k0e0e10-c,14,14,16),.92)}/*mk-3231-phone-words*/
 html.mk-pill.mk-pill-down{--mkp-lift:30px}
 html.mk-pill.ezb-bar,html.mk-pill.ezb-bar body{--dock-h:calc(44px + env(safe-area-inset-top,0px))!important}
 body.mk-player-on,body.layer-open,html.mkp-aside body{--mkp-lift:0px}

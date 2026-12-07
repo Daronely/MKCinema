@@ -73,6 +73,9 @@
 .soc-tro.t-s{--tc:var(--kc9ccd3,#c9ccd3)}.soc-tro.t-g{--tc:#d8b46a}.soc-tro.t-p{--tc:#bfe3ee}
 .soc-med{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:var(--k141414,#141414);background:radial-gradient(circle at 32% 28%,rgba(var(--kffffff-c,255,255,255),0.533) 0,transparent 42%),var(--tc);box-shadow:0 0 0 3px rgba(var(--k000000-c,0,0,0),.35),0 0 0 4px rgba(var(--kffffff-c,255,255,255),.14),0 6px 16px rgba(var(--k000000-c,0,0,0),.35)}
 .soc-med i{width:22px;height:22px}
+.soc-med{position:relative}
+.soc-tro:not(.locked) .soc-med{width:56px;height:56px}
+.soc-med .soc-art{position:absolute;left:-2px;top:-2px;width:60px;height:60px;max-width:none;pointer-events:none}
 .soc-tro b{font-size:calc(13px * var(--ts,1));font-weight:600;line-height:1.25}
 .soc-tro small{font-size:calc(11px * var(--ts,1));color:var(--text-3,rgba(var(--kffffff-c,255,255,255),.45));line-height:1.3}
 .soc-tro.locked{opacity:.6}

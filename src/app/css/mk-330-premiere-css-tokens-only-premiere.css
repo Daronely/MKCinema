@@ -258,8 +258,8 @@ html.pv #heroEyebrow::before{display:none}
 html.pv-web #heroEyebrow{display:flex;width:max-content;max-width:100%;height:auto!important;min-height:0;overflow:visible;gap:7px;padding:5px 12px 5px 8px;margin-bottom:12px;border-radius:var(--r-pill);background:rgba(var(--ground-rgb),.8);border:1px solid rgba(var(--brand-rgb),.5);color:var(--brand);font-size:calc(var(--fs-label) * var(--ts,1));font-weight:var(--fw-bold,700);line-height:1.25;letter-spacing:.12em;box-shadow:0 2px 10px rgba(var(--ground-rgb),.35)}
 html.pv #heroEyebrow .pv-new{display:block;width:16px;height:16px;flex:none}
 html.pv #heroEyebrow:not(.pv-isnew){visibility:hidden}
-/* phones: two lines of story (as the clamp shows), so the banner's words sit lower on the picture */
-@media (max-width:699px){html.pv-web.pv-home:not(.pv-rows) #hero .hero-desc{-webkit-line-clamp:2;line-clamp:2;height:3em!important;max-height:3em}}
+/* phones: three lines of story, the same room the banner keeps for it (3.23.1: two left an empty line on iPhone) */
+@media (max-width:699px){html.pv-web.pv-home:not(.pv-rows) #hero .hero-desc{-webkit-line-clamp:3;line-clamp:3;height:4.5em!important;max-height:4.5em}}
 /* phones: the menu bar's hide tab sits on the bar's edge, so it covers less of the page */
 html.pv.mk-pill #mkPillTog{height:20px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 /* Home drawn again with the same title on the banner: no fade, it simply stays */
